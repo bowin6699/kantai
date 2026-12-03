@@ -216,6 +216,7 @@ check("parseCliArgs 默认值与钳制", () => {
   assert.equal(parsed.dryRun, true);
   assert.equal(parsed.force, true);
   assert.equal(parsed.timeoutSec, DEFAULT_TIMEOUT_SEC);
+  assert.equal(parseCliArgs(["--no-cache-only"]).noCacheOnly, true);
   const targeted = parseCliArgs(["--page-url", "https://hoofoot.net/full-matches/x", "--match-id", "123"]);
   assert.equal(targeted.pageUrl, "https://hoofoot.net/full-matches/x");
   assert.equal(targeted.matchId, "123");

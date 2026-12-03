@@ -132,3 +132,24 @@ bash scripts/install-highlight-resolver-cron.sh --remove
 - 22:25 cron 触发：`candidates=32 toProcess=6 backedOff=2`，运行期间目录锁生效，`elapsedMs=112880`。
 - 汇总：`{"ok":true,"resolved":2,"failed":0,"skipped":4}` —— 新解析巴萨 vs 马竞 `pfz18qkdqu04`、布伦特福德 vs 阿森纳 `gx9m6wn5hrec`；4 场旧比赛无视频按钮跳过（12h 退避）；锁正常释放。
 - `/api/highlights/stream` 复查两场均 `ok:true, cached:true`；首场冷启动超时问题在 cron 轮中未再出现（30s + 重试生效）。
+
+## 10. 追平 backlog（2026-12-03 23:55 起）
+- 现象：上线初期只缓存了 26/53 场有集锦的页面，其余页面点击播放会走「无缓存→慢速兜底」，用户侧看到「暂无法站内播放」。
+- 新增 `--no-cache-only`：只处理「matched=1 但尚无流缓存」的页面，不动已有缓存；用于一次性追平。
+- cron 调整为 `*/10 * * * * --limit 12`：backlog 期每 10 分钟补 12 场，追平后每轮只做少量新比赛 + 探活，开销很低。
+- 追平后应满足：所有近期 matched 页面都有 `match_highlight_streams` 行，播放不再依赖现场解析。
+
+## 11. 死缓存清理与「假播放按钮」修复（2026-12-03 23:58）
+- 排查发现：`match_highlight_streams` 26 条缓存中 **19 条 videoId 已 404**（均为 11-22~11-25 的旧比赛，Round 45 时期缓存），7 条可用；用户点击旧比赛时接口返回 `ok:true` 但播放器拉 master 404 → fallback「暂无法站内播放」，形成「有视频界面却点不开」。
+- 根因：旧比赛上游视频被删，解析器重试得到 `no_video_button` 后只写退避状态，未清死缓存、未隐藏卡片。
+- 修复：`no_video_button` 时若存在缓存 → 删除该 `match_highlight_streams` 行并把 `match_highlights.payload.matched` 置 0（同时写 `unavailable:true`），前端不再渲染诱饵播放按钮；无缓存但无视频的页面同样隐藏卡片。
+- 预期：可播放的比赛（11-29 之后解析出的 7 场+后续新比赛）正常站内播放；上游已删视频的旧比赛不再出现假播放按钮。
+
+## 12. 上线后用户反馈排查与最终状态（2026-12-04 00:20）
+- 用户反馈「只有切尔西能播，曼城等其他比赛点开有视频界面但加载不出来，跳原站」。
+- 排查结论（两个独立原因）：
+  1. **死缓存**：11-22~11-25 的 19 场旧比赛（含 Man City vs Napoli 11-24）上游视频已被删，但 Round 45 留下的缓存行仍返回 `ok:true` 的旧 videoId → 播放器拉 master 404 → fallback。已全部清理并隐藏卡片（`matched=0`、`unavailable=1`），不再出现诱饵播放按钮。
+  2. **补录时差**：12-02 新比赛在 22:14–23:55 陆续解析，用户 23:45 点击时部分页面尚未补录（无缓存 → 慢兜底 → fallback）。现 10 分钟一轮追平，新比赛完赛 10–20 分钟内可播。
+- 清理结果（生产库）：`cleaned=19`、`skipped/hidden=20`，`match_highlight_streams` 26→7；`matched=1` 从 53→7（= 全部有可播放流），`matchedWithoutStream=0`。
+- 最终 7 场可站内播放：Chelsea-Crystal Palace、Newcastle-Man Utd、Hull-Nottm Forest、Man City-Leeds、Barcelona-Atlético、Brentford-Arsenal、Liverpool-Sunderland（真实 Chrome 逐场点播验证 readyState=4、时长 500–1000s、0 console error）。
+- 运维：cron `*/10 * * * * --limit 12`；旧比赛（无视频）不再重试；新比赛自动进入候选。

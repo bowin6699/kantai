@@ -11,6 +11,7 @@
  *   node scripts/resolve-highlight-streams.mjs [--limit 6] [--stale-hours 6]
  *     [--db .data/onefootball.db] [--dry-run] [--force] [--timeout-sec 75]
  *     [--page-url URL | --match-id ID]   # 定向修复单个页（忽略候选/状态退避）
+ *     [--no-cache-only]                 # 只处理「尚无流缓存」的页面（追平 backlog）
  *
  * 输出：stdout 一行 JSON 汇总；stderr 诊断。退出码 0=跑完（含单页失败），2=前置条件失败。
  *
@@ -227,6 +228,7 @@ export function parseCliArgs(argv) {
     timeoutSec: DEFAULT_TIMEOUT_SEC,
     pageUrl: null,
     matchId: null,
+    noCacheOnly: false,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const item = argv[i];
@@ -256,6 +258,8 @@ export function parseCliArgs(argv) {
       args.dryRun = true;
     } else if (item === "--force") {
       args.force = true;
+    } else if (item === "--no-cache-only") {
+      args.noCacheOnly = true;
     }
   }
   return args;
@@ -893,6 +897,16 @@ function upsertStreamRow(db, pageUrl, preferred, variants) {
   ).run(pageUrl, preferred.videoId, JSON.stringify(variants), Date.now());
 }
 
+/** 上游已无视频可解析：清掉死缓存并隐藏集锦卡（matched=0），避免「有播放按钮但永远播不出来」。 */
+function clearUnavailableStream(db, pageUrl) {
+  db.prepare("DELETE FROM match_highlight_streams WHERE page_url = ?").run(pageUrl);
+  db.prepare(
+    `UPDATE match_highlights
+        SET payload = json_set(payload, '$.matched', 0, '$.unavailable', 1)
+      WHERE json_extract(payload, '$.pageUrl') = ?`,
+  ).run(pageUrl);
+}
+
 function refreshStreamRow(db, pageUrl) {
   db.prepare("UPDATE match_highlight_streams SET updated_at = ? WHERE page_url = ?").run(
     Date.now(),
@@ -977,6 +991,7 @@ async function main() {
     resolved: 0,
     failed: 0,
     skipped: 0,
+    cleaned: 0,
     dryRun: args.dryRun,
     rows: [],
   };
@@ -1033,6 +1048,9 @@ async function main() {
       const row = findRowByMatchId(db, args.matchId);
       if (row) rows = [row];
       else log(`[resolver] 定向 match_id 无 hoofoot 记录: ${args.matchId}`);
+    } else if (args.noCacheOnly) {
+      // 追平模式：只补「有集锦但还没缓存流」的页面，不动已有缓存。
+      rows = listNoCacheRows(db, Math.max(args.limit, 64), cutoffIso);
     } else {
       rows = [
         ...listStaleCachedRows(db, args.limit),
@@ -1108,9 +1126,12 @@ async function main() {
         if (!result.ok) {
           const reason = result.reason;
           if (reason === "no_video_button") {
-            summary.skipped += 1;
+            // 死缓存 + 上游已无视频：清缓存并隐藏卡片；无缓存 + 无视频：同样隐藏，避免假播放按钮。
+            if (!args.dryRun) clearUnavailableStream(db, pageUrl);
+            if (row.cachedVideoId) summary.cleaned = (summary.cleaned ?? 0) + 1;
+            else summary.skipped += 1;
             state[pageUrl] = { lastAttempt: Date.now(), result: "no_video_button" };
-            summary.rows.push({ ...rowInfo, action: "skipped", reason });
+            summary.rows.push({ ...rowInfo, action: row.cachedVideoId ? "cleaned" : "skipped", reason });
           } else {
             summary.failed += 1;
             consecutiveFailures += 1;
