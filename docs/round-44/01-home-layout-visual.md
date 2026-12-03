@@ -69,8 +69,8 @@ node scripts/test-round44-layout.mjs --base=http://localhost:3101 --shots=/tmp/r
 - [x] 本地 `NODE_OPTIONS=--max-old-space-size=3000 next build` → BUILD_ID `4gs8wSlzDcirHDGI4vaHs`
 - [x] 本地视觉回归 `test-round44-layout.mjs` 27/27（localhost:3101 生产构建）
 - [x] 本地 38/38 门禁（142.5s）
-- [ ] `bash scripts/release.sh --local-build`（GitHub 镜像 → 服务器）
-- [ ] 线上 38/38 门禁
+- [x] `DEPLOY_KEY=<user-home>/.ssh/<ssh-key> bash scripts/release.sh --local-build`：GitHub 镜像 `e2749a8..75bee8c`；服务器 `f9fef68..29b4e8c`；远端 BUILD_ID=`4gs8wSlzDcirHDGI4vaHs` 与本地一致
+- [x] 线上 38/38 门禁（150.1s）
 
 ### Review 反馈处理（P1-1）
 
@@ -90,3 +90,36 @@ md 断点（768–1023）头卡只有 120px，而统计胶囊在 column 布局�
 - 移动端（<lg）状态仍为纯文字、比分为 compact 14px：避免 52px 状态列与窄行比分溢出（设计规格面向桌面列表）。
 - 280px 右栏下限仅作用于 lg；1280 起任何内容若依赖 368 宽度，行为与旧版完全一致。
 - 回滚：`git revert <round44 代码 commit>` → `bash scripts/deploy.sh --local-build`。
+
+## 7. 上线验收
+
+### 7.1 线上真实数值（https://kantai.bwin369.fun）
+
+| 项目 | 改动前 | 改动后 |
+|---|---|---|
+| 1112×834 三栏宽度 | `[212, 412, 368]` | `[212, 500, 280]`（右栏 280 下限生效，中栏 +88） |
+| 1279 右栏 | 368（25% 低于下限） | 302（贴合 `clamp(280px,25%,430px)`） |
+| 1280 / 1440 右栏 | 368 | 368（xl 不变） |
+| 390×844 | 无横向溢出 | 无横向溢出（`scrollWidth=390`） |
+| 比分（桌面） | 16px/600 | 19px/800，颜色仍 `--fm-ink`（19px 宽度比 16px 多 17px，比分列 62px 容纳 58px 上限，已实测不溢出） |
+| 联赛名 | `--fm-ink` 16px/520 | `--fm-ink-4`（#8b96a8）/500 |
+| 状态 | 纯文字 | 直播 chip（日间 `#b3294f`/`rgba(200,54,95,.12)`；暗色 `#ff9db3`/`rgba(255,111,143,.18)`）、完场 chip（日间 `#eef1f6`/`--fm-ink-3`）；< lg 保持纯文字 |
+| 首屏数据 | 数字内联 `#FDA4AF`、标签 16px、无脉冲点 | 数字 `#ff6f8f` 30px、标签 17px、8px 呼吸脉冲点（2s） |
+| 头卡遮罩 | 95deg 深蓝渐变 | `linear-gradient(90deg,#15213a 0%,#1d2a44 42%,rgba(29,42,68,.55) 70%,rgba(29,42,68,.15) 100%)` |
+
+### 7.2 线上自动化验收
+
+- 视觉回归 `scripts/test-round44-layout.mjs --base=https://kantai.bwin369.fun`：**27/27 PASS**（断点 1112/1279/1280/1440、computed style 数值、390 零溢出、0 console error）。
+- 38/38 验收门禁全绿（150.1s）。
+- 线上截图（`docs/round-44/shots/`）：`before-1112-day.png` / `after-1112-day.png` / `after-1112-dark.png` / `after-1280-day.png` / `after-390-day.png`。
+
+### 7.3 已知限制
+
+- 1279→1280 存在右栏宽度台阶（302→368），属需求规格（lg vs xl）固有，Review 已记录。
+- 联赛名对比度 2.9:1（#8b96a8 于白底）低于 WCAG AA，但这是 Round 44 规格指定值，按规格执行并记录。
+- 极端比分（如 `10 - 10`）在 62px 比分列内可能贴近队名，暂无实际数据触发；已于 Review 记录，后续可把桌面比分列加宽 2px 或降字号。
+- 顺带修复：`.fm-hero-inner` 的 row 布局断点从 1024 下放到 768（Review P1-1：md 断点头卡高度 120px 会裁切统计胶囊；30px 数字使裁切从 12.3px 增至 22.3px）。该改动只影响 md 断点的头卡内部排列，不影响 ≥1024 视觉。
+
+### 7.4 回滚方式
+
+`git revert 29b4e8c && DEPLOY_KEY=<user-home>/.ssh/<ssh-key> bash scripts/release.sh --local-build`。
