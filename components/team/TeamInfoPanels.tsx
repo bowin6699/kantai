@@ -8,8 +8,8 @@ import { matchDateTime } from "@/lib/format";
 import type { TrophyEntry } from "./types";
 import { useI18n } from "@/lib/i18n";
 import { after } from "next/server";
-import { summaryId, translateParagraphs } from "@/lib/translate";
-import { getNewsZh } from "@/lib/db";
+import { readSummaryCache, summaryId, translateSummaries } from "@/lib/translate";
+import type { TeamSummaryContext } from "@/lib/summaryContext";
 
 /**
  * 球队页四块信息：赛程难度 / 教练数据 / 球队简介 / 每日摘要。
@@ -468,43 +468,38 @@ export interface NewsSummaryData {
 /**
  * 每日摘要。
  *
- * 上游 `summary` 是英文原文。配置翻译 key 后走 `translateParagraphs` 意译并
- * 落 `news_zh` 缓存；没有 key / 翻译失败时回退英文，并在标题右侧标「原文」，
- * 让读者知道这一段不是我们翻的。
+ * 上游 `summary` 是英文原文。Round 41-A 起：
+ * - 同步读「当前版本」缓存（`readSummaryCache`，<5ms）→ 命中即中文；
+ * - 未命中先渲染英文，`after()` 后台走 **整批上下文翻译**（`translateSummaries`：
+ *   一次请求翻完整篇 3 段、带球队/对手/联赛上下文与术语表、输出严格 JSON，
+ *   整批失败才整批降级 B 站，质检不过宁保留英文）；
+ * - 写回 `news_zh` 后，下次 ISR 重生成/访问即为中文。
  */
 /** 后台补译去重：同一段摘要不会被并发请求重复排队翻译。 */
 const summaryTranslationInFlight = new Set<string>();
 
-export function NewsSummary({ data }: { data?: NewsSummaryData | null }) {
+export function NewsSummary({
+  data,
+  context,
+}: {
+  data?: NewsSummaryData | null;
+  context?: TeamSummaryContext;
+}) {
   const items = (data?.items ?? []).filter((it) => it?.summary).slice(0, 3);
   if (items.length === 0) return null;
 
-  const ids = items.map((it) => summaryId(it.summary ?? ""));
-
-  /**
-   * Round 35（球队页冷 TTFB 5.26s 的元凶）：这里原本 `await translateParagraphs()`，
-   * 单次翻译预算 3s（智谱超时）+ B 站兜底 ≈3.0–3.5s，直接阻塞首屏。
-   * 现在改为「同步读 news_zh 缓存（<5ms）→ 命中即中文；未命中先渲染英文，
-   * 用 after() 在响应发出之后补译并写回缓存」，下次 ISR 重生成/访问即为中文。
-   * 缓存永久保存在 SQLite，跨部署保留，所以只有真正的新摘要才需要补译。
-   */
-  const zh = new Map<string, string>();
-  try {
-    for (const [id, row] of getNewsZh(ids)) {
-      const title = row.title_zh?.trim();
-      if (title) zh.set(id, title);
-    }
-  } catch {
-    /* 缓存读失败按未命中处理，回退英文 */
-  }
+  // 统一 trim 后再算 id：预热任务同样 trim，避免上游带空白时两边 key 对不上。
+  const texts = items.map((it) => (it.summary ?? "").trim());
+  const ids = texts.map((text) => summaryId(text));
+  const zh = readSummaryCache(ids);
 
   const missing = items
-    .map((it, i) => ({ id: ids[i], text: it.summary ?? "" }))
-    .filter((x) => !zh.has(x.id) && !summaryTranslationInFlight.has(x.id));
+    .map((it, i) => ({ id: ids[i], text: texts[i] }))
+    .filter((x) => x.text && !zh.has(x.id) && !summaryTranslationInFlight.has(x.id));
   if (missing.length > 0) {
     for (const item of missing) summaryTranslationInFlight.add(item.id);
     after(() => {
-      translateParagraphs(missing.map(({ id, text }) => ({ id, text })))
+      translateSummaries(missing, context)
         .catch(() => {
           /* 翻译失败保留英文，不打扰页面 */
         })

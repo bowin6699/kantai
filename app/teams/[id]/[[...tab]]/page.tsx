@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fm, teamLogo } from "@/lib/fotmob";
 import { fmCached } from "@/lib/entityData";
+import { buildTeamSummaryContext } from "@/lib/summaryContext";
 import { TabsBar } from "@/components/match/TabsBar";
 import { TeamFixtures, SquadList, FormPills } from "@/components/team/TeamPanels";
 import { TeamStatsPanel } from "@/components/team/TeamStatsPanel";
@@ -241,7 +242,10 @@ export default async function TeamPage({
               <div className="min-w-0 lg:col-start-1 lg:row-start-1">
                 {/* P9 每日摘要放最上面，像新闻摘要 */}
                 <Suspense fallback={null}>
-                  <NewsSummary data={data.overview?.newsSummary} />
+                  <NewsSummary
+                    data={data.overview?.newsSummary}
+                    context={buildTeamSummaryContext(data)}
+                  />
                 </Suspense>
                 {upcoming.length > 0 && (
                   <>

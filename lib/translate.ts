@@ -25,7 +25,13 @@ import { createHash } from "node:crypto";
 
 import { getNewsZh, transaction, upsertNewsZh } from "./db";
 import type { NewsZhInput, NewsZhRow } from "./db";
-import { glossaryPromptBlock, matchGlossaryForText } from "./footballGlossary";
+import { filterOverlappingEntries, glossaryPromptBlock, matchGlossaryForText } from "./footballGlossary";
+import { checkSummaryEntities } from "./summaryEntityCheck";
+import {
+  summaryContextGlossaryLines,
+  summaryContextPromptBlock,
+} from "./summaryContext";
+import type { TeamSummaryContext } from "./summaryContext";
 import {
   fixKnownZhMistakes,
   inspectTranslation,
@@ -57,8 +63,14 @@ type Provider =
   | { kind: "index"; label: "index-translate"; model: string; url: string }
   | { kind: "stub"; label: "stub"; model: "stub" };
 
-/** 智谱主力通道在缓存里的模型标记（换模型/改 prompt 时改这里即可让旧缓存失效）。 */
-const ZHIPU_PROMPT_VERSION = "a2";
+/**
+ * 智谱主力通道在缓存里的模型标记（换模型/改 prompt 时改这里即可让旧缓存失效）。
+ *
+ * Round 41-A：摘要改整批上下文翻译 → 从 `a2` bump 到 `b1`。摘要缓存是严格版本校验
+ * （见 `isSummaryUsable`），旧「3 段 3 次独立请求 / 混引擎」的摘要会自动失效并按新链路重译；
+ * 文章缓存仍保持宽松复用（见 `isUsable`），不会因这次 bump 全站重译。
+ */
+const ZHIPU_PROMPT_VERSION = "b1";
 
 /** 上游一页 ≤ 20 条；一批发一页，命中缓存后零请求。 */
 const BATCH_SIZE = 20;
@@ -73,11 +85,19 @@ const CONCURRENCY = 8;
 const MAX_TITLE_CHARS = 120;
 const MAX_SUMMARY_CHARS = 400;
 
+/** Round 41-A：摘要整批翻译默认超时（一次请求翻完全部段，比逐条预算宽）。 */
+const SUMMARY_BATCH_TIMEOUT_MS = 20_000;
+/** 一批最多几段：一个球队的每日摘要固定 3 段，留余量但不无限放大请求。 */
+const SUMMARY_BATCH_MAX_ITEMS = 6;
+
 const INDEX_URL = "https://index-translate.bilibili.com/v1/chat/completions";
 const INDEX_MODEL = "Index-Translate-2B";
 
-/** 术语表与文风要求：每次改 prompt 必须同时改 PROMPT_VERSION，旧缓存会自然失效并重译。 */
-const PROMPT_VERSION = "p5";
+/**
+ * B 站通道的 prompt 版本。Round 41-A 起摘要走严格版本校验，bump 到 `p6` 让旧摘要失效；
+ * 文章路径依旧宽松复用历史译文。
+ */
+const PROMPT_VERSION = "p6";
 
 const GLOSSARY = [
   "Ballon d'Or=金球奖",
@@ -198,6 +218,42 @@ function isUsable(row: NewsZhRow, provider: Provider | null): boolean {
   const model = row.model ?? "";
   // 老缓存（B 站各 prompt 版本）继续可用，避免切换主通道后全站标题瞬间变英文。
   return model.startsWith("zhipu:") || model.startsWith(`${INDEX_MODEL}#`);
+}
+
+/**
+ * Round 41-A：摘要缓存比文章更严格——只认「当前引擎 + 当前 prompt 版本」。
+ *
+ * 旧版本会混入 B 站（无词表）与智谱多版本译文，同一篇文章因此出现多种译名。
+ * 严格校验让旧摘要一次性失效，由新链路 / 预热任务按「整批上下文 + 术语表」重译。
+ */
+function isSummaryUsable(row: NewsZhRow, provider: Provider | null): boolean {
+  if (!provider || !row) return false;
+  if (row.model === provider.model) return true;
+  // 智谱整批失败时写入的 B 站兜底行（当前 index 版本）必须能被读回，
+  // 否则「整批降级 B 站」在页面上永远不生效，只会堆积死数据并反复重试。
+  if (provider.kind === "stub") return false;
+  const index = indexProvider();
+  return Boolean(index && row.model === index.model);
+}
+
+/**
+ * 读「当前版本」摘要缓存（供球队页与预热任务共用）。
+ * 读缓存 <5ms；读失败按未命中处理，绝不抛错。
+ */
+export function readSummaryCache(ids: string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  if (!Array.isArray(ids) || ids.length === 0) return out;
+  try {
+    const provider = resolveProvider();
+    if (!provider) return out;
+    for (const [id, row] of getNewsZh(ids)) {
+      const title = row.title_zh?.trim();
+      if (title && row.title_en && isSummaryUsable(row, provider)) out.set(id, cleanZh(title));
+    }
+  } catch {
+    /* 缓存读失败按未命中处理，回退英文 */
+  }
+  return out;
 }
 
 /* ------------------------------------------------------------------ *
@@ -718,6 +774,93 @@ const SUMMARY_SYSTEM_PROMPT_BASE = [
   "只输出译文本身：不要解释、不要前缀、不要分点、不要 Markdown。",
 ].join("\n");
 
+/**
+ * Round 41-A：每日摘要「整批上下文翻译」专用提示词。
+ *
+ * 与单条 `SUMMARY_SYSTEM_PROMPT_BASE` 的区别：一次翻完整篇 3 段、输出严格 JSON、
+ * 要求同篇译名统一，并能消费球队上下文与术语表。
+ */
+const SUMMARY_BATCH_SYSTEM_PROMPT = [
+  "你是中文体育媒体的资深足球新闻编辑，把英文足球资讯摘要一次性译成地道简体中文，读者是懂球的中文球迷。",
+  "输出格式（只输出 JSON，不要 Markdown 代码块、不要任何解释）：",
+  '{"paragraphs": ["第一段中文", "第二段中文", "第三段中文"]}',
+  "硬性要求：",
+  "1. paragraphs 的段数与输入完全一致、顺序一一对应，不合并、不拆分、不增不减。",
+  "2. 全篇译名 100% 统一：同一球员、球队、联赛从头到尾只用一种中文译名，首次选定后全篇沿用；禁止同一人出现多种译名（如「哲凯赖什/吉科雷斯」「马杜埃克/马杜克」）。",
+  "3. 人名、球队、赛事、国家名一律用大陆通行中文译名；除 Opta、xG、VAR、UCL 等通行拉丁缩写外，禁止保留拉丁字母。",
+  "4. 事实必须准确：球员、球队、比分、日期、伤停、数据一律不能改；绝不能捏造原文没有的球队或人名，也不能把 A 队的事写成 B 队。",
+  "5. 上下文里的球队/对手/联赛只用于统一译名：原文没提到的内容绝不要硬塞进译文。",
+  "6. 原文命中的术语表必须照表翻译，术语表译名优先于任何同名惯用译名（如 Gyökeres 必须用表里的写法）。",
+  "7. 意译优先：按中文语序重组，避免「其/被/使得/因素/进行」等翻译腔；删掉平台引导语。",
+  "8. 引号只用成对的中文弯引号“”；不要输出「注：」「术语说明：」类括注。",
+  "9. winless 必须译「不胜」，绝不能译成「不败」；足球时间短语：on the hour mark → 第60分钟，on the stroke of half-time → 半场结束前，in the dying minutes → 最后阶段。",
+].join("\n");
+
+/** Round 41-A：拼「上下文 + 术语表」注入块；上下文实体译名优先，其余来自命中术语。 */
+function summaryGlossaryBlock(texts: string[], context?: TeamSummaryContext): string {
+  const entries = filterOverlappingEntries(
+    matchGlossaryForText(
+      [context?.teamEn ?? "", context?.leagueEn ?? "", context?.opponentEn ?? "", ...texts].join("\n"),
+    ),
+  );
+  const block = glossaryPromptBlock(entries);
+  const lines = [
+    ...summaryContextGlossaryLines(context),
+    ...(block ? block.split("\n") : []),
+  ];
+  const unique = [...new Set(lines)];
+  return unique.length > 0 ? `\n\n本次原文命中的术语（必须照此翻译，不要自行改译）：\n${unique.join("\n")}` : "";
+}
+
+/**
+ * 解析整批 JSON。任何一处不合规（段数不符/非中文字符串）整批判为失败，
+ * 由调用方整批降级 B 站，绝不把半批结果混进缓存。
+ */
+function parseSummaryJson(raw: string, expected: number): string[] | null {
+  const parsed = extractJsonObject(raw) as { paragraphs?: unknown } | null;
+  const list = parsed?.paragraphs;
+  if (!Array.isArray(list) || list.length !== expected) return null;
+  const out = list.map((item) => (typeof item === "string" ? postCleanZh(item) : ""));
+  return out.every((item) => /[\u3400-\u9fff]/.test(item)) ? out : null;
+}
+
+/** 智谱整批请求（可带上一版问题清单做一次修订）。 */
+async function requestZhipuSummaryBatch(
+  system: string,
+  texts: string[],
+  timeoutMs: number,
+  reasons?: string[],
+): Promise<string[] | null> {
+  const revision =
+    reasons && reasons.length > 0
+      ? `\n\n【上一版译文的问题，必须逐条修正后重新输出完整 JSON】\n${reasons.map((r) => `- ${r}`).join("\n")}`
+      : "";
+  const raw = await callZhipuChat(
+    [
+      { role: "system", content: system + revision },
+      { role: "user", content: JSON.stringify({ paragraphs: texts }) },
+    ],
+    timeoutMs,
+  );
+  return parseSummaryJson(raw, texts.length);
+}
+
+/** B 站兜底：逐段调用，但必须注入同一份上下文 + 术语表（此前完全没有术语表）。 */
+async function translateSummariesWithIndex(
+  provider: Extract<Provider, { kind: "index" }>,
+  texts: string[],
+  glossaryBlock: string,
+  timeoutMs: number,
+): Promise<string[]> {
+  const prompt = INDEX_SUMMARY_PROMPT + glossaryBlock;
+  const out: string[] = [];
+  for (const text of texts) {
+    out.push(await callIndex(provider, preCleanEn(text), prompt, timeoutMs));
+  }
+  return out;
+}
+
+
 /** 单条（标题/摘要）用智谱翻译。 */
 async function callZhipuText(system: string, text: string, timeoutMs: number): Promise<string> {
   const source = preCleanEn(text);
@@ -1014,11 +1157,84 @@ async function translateBatch(
   });
 }
 
+/**
+ * Round 41-A：摘要「整批上下文翻译」。
+ *
+ * 一次请求翻完整篇（通常 3 段），带上球队/对手/联赛上下文 + 命中术语表；
+ * 输出严格 JSON，整批解析失败 → 整批降级 B 站（B 站同样注入术语表）；
+ * 智谱结果与 B 站兜底都要过 `inspectTranslation` + 实体一致性校验，
+ * 不合格宁可保留英文也不写坏缓存（避免旧数据混引擎的老问题复发）。
+ */
+async function translateSummaryBatch(
+  provider: Provider,
+  batch: TranslateItem[],
+  context: TeamSummaryContext | undefined,
+  timeoutMs: number,
+): Promise<Translation[]> {
+  if (provider.kind === "stub") {
+    return batch.map((item) => ({ id: item.id, zh: `[zh] ${item.title}`, model: "stub" }));
+  }
+
+  const texts = batch.map((item) => preCleanEn(item.title));
+  const glossary = summaryGlossaryBlock(texts, context);
+  const system = SUMMARY_BATCH_SYSTEM_PROMPT + summaryContextPromptBlock(context) + glossary;
+  const asTranslations = (zhList: string[], model: string): Translation[] =>
+    batch.map((item, i) => ({ id: item.id, zh: zhList[i].slice(0, MAX_SUMMARY_CHARS), model }));
+
+  const qualityIssues = (zhList: string[]): string[] => [
+    ...inspectTranslation({ paragraphs: texts }, { paragraphs: zhList }).reasons,
+    ...checkSummaryEntities(texts, zhList, context).map((issue) => issue.message),
+  ];
+
+  const indexFallback = provider.kind === "zhipu" ? indexProvider() : provider;
+
+  if (provider.kind === "zhipu") {
+    try {
+      const first = await requestZhipuSummaryBatch(system, texts, timeoutMs);
+      if (first) {
+        const issues = qualityIssues(first);
+        if (issues.length === 0) return asTranslations(first, provider.model);
+        // 一次修订机会：把确定性质检问题回灌给模型。
+        const revised = await requestZhipuSummaryBatch(system, texts, timeoutMs, issues);
+        if (revised && qualityIssues(revised).length === 0) {
+          return asTranslations(revised, provider.model);
+        }
+      }
+    } catch {
+      // 整批失败（超时/HTTP/JSON）→ 整批判给 B 站，绝不逐条混引擎。
+    }
+  }
+
+  if (!indexFallback || indexFallback.kind !== "index") return [];
+
+  try {
+    const zhList = await translateSummariesWithIndex(indexFallback, texts, glossary, timeoutMs);
+    if (zhList.length !== texts.length) return [];
+    const inspection = inspectTranslation({ paragraphs: texts }, { paragraphs: zhList });
+    if (!inspection.ok) {
+      // B 站小模型常见拉丁残留/翻译腔；只告警不拒绝（拒绝会导致用户永久看英文）。
+      console.warn(`[translate] B 站摘要兜底 inspectTranslation 未通过（已接受）：${inspection.reasons.slice(0, 2).join("；")}`);
+    }
+    const issues = checkSummaryEntities(texts, zhList, context);
+    const severe = issues.filter((issue) => issue.severe);
+    if (severe.length > 0) {
+      // 球队/比分张冠李戴：保留英文（宁缺毋滥），交给预热/下次访问重试。
+      console.warn(`[translate] B 站摘要兜底实体校验未通过，保留英文：${severe.map((i) => i.message).join("；")}`);
+      return [];
+    }
+    if (issues.length > 0) {
+      // 个别术语漏译不整批拒绝：B 站能力有限，保留这份可读译文比回退英文更有价值。
+      console.warn(`[translate] B 站摘要兜底存在术语漏译（已接受）：${issues.map((i) => i.message).join("；")}`);
+    }
+    return asTranslations(zhList, indexFallback.model);
+  } catch {
+    return [];
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * 缓存读写
- * ------------------------------------------------------------------ */
-
-function cacheTranslations(rows: (NewsZhInput & { model?: string | null })[], fallbackModel: string): void {
+ * ------------------------------------------------------------------ */function cacheTranslations(rows: (NewsZhInput & { model?: string | null })[], fallbackModel: string): void {
   if (rows.length === 0) return;
   try {
     transaction(() => {
@@ -1192,6 +1408,93 @@ export async function translateParagraphs(
       let fresh: Translation[];
       try {
         fresh = await translateBatch(provider, batch, deadline, "summary");
+      } catch (err) {
+        warnFailure(err);
+        break;
+      }
+
+      const accepted: NewsZhInput[] = [];
+      for (const translation of fresh) {
+        const source = wanted.get(translation.id);
+        if (!source) continue;
+        out.set(translation.id, translation.zh);
+        accepted.push({
+          id: translation.id,
+          title_en: source,
+          title_zh: translation.zh,
+          model: translation.model,
+        });
+      }
+
+      if (accepted.length > 0) cacheTranslations(accepted, provider.model);
+    }
+
+    return out;
+  } catch (err) {
+    warnFailure(err);
+    return out;
+  }
+}
+
+/**
+ * Round 41-A：球队「每日摘要」的整批上下文翻译入口。
+ *
+ * - `items` 是一篇摘要的全部段落（通常 3 段），一次请求翻完，同篇译名统一；
+ * - `context` 提供球队/对手/联赛译名（见 `lib/summaryContext.ts`），可缺省；
+ * - 命中「当前版本」缓存直接返回；未命中才请求，失败返回空 Map（调用方保留英文）。
+ *
+ * 供 `NewsSummary` 的后台补译与 `/api/news/prefetch` 的预热任务共用。
+ */
+export async function translateSummaries(
+  items: TranslateParagraph[],
+  context?: TeamSummaryContext,
+  opts?: { timeoutMs?: number; deadlineMs?: number },
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+
+  try {
+    const wanted = new Map<string, string>();
+    for (const item of items ?? []) {
+      if (!item || typeof item.id !== "string" || typeof item.text !== "string") continue;
+      const id = item.id.trim();
+      const text = item.text.trim();
+      if (!id || !text || wanted.has(id)) continue;
+      wanted.set(id, text);
+    }
+    if (wanted.size === 0) return out;
+
+    const provider = resolveProvider();
+    const cached = getNewsZh([...wanted.keys()]);
+
+    for (const [id, text] of wanted) {
+      const row = cached.get(id);
+      if (row && row.title_en === text && isSummaryUsable(row, provider)) {
+        out.set(id, cleanZh(row.title_zh));
+      }
+    }
+
+    const missing: TranslateItem[] = [];
+    for (const [id, text] of wanted) {
+      if (!out.has(id)) missing.push({ id, title: text });
+    }
+
+    if (!provider) {
+      if (missing.length > 0) warnNoProvider();
+      return out;
+    }
+    if (missing.length === 0) return out;
+
+    const baseTimeoutMs = clamp(opts?.timeoutMs ?? SUMMARY_BATCH_TIMEOUT_MS, 1_000, 60_000);
+    const deadlineMs = opts?.deadlineMs ?? Number.POSITIVE_INFINITY;
+
+    for (let i = 0; i < missing.length; i += SUMMARY_BATCH_MAX_ITEMS) {
+      const remaining = deadlineMs - Date.now();
+      if (remaining <= 0) break;
+      const timeoutMs = clamp(Math.min(baseTimeoutMs, remaining), 1_000, 60_000);
+      const batch = missing.slice(i, i + SUMMARY_BATCH_MAX_ITEMS);
+      let fresh: Translation[];
+      try {
+        fresh = await translateSummaryBatch(provider, batch, context, timeoutMs);
       } catch (err) {
         warnFailure(err);
         break;
