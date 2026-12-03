@@ -36,7 +36,10 @@ import {
   fixKnownZhMistakes,
   inspectTranslation,
   postCleanZh,
-  preCleanEn, restoreLeadingTeam,
+  preCleanEn,
+  protectProperNouns,
+  restoreLeadingTeam,
+  restoreProperNouns,
 } from "./translateGuard";
 import { ZHIPU_ENDPOINT, redactKey, zhipuConfig } from "./translateConfig";
 
@@ -486,8 +489,14 @@ function stripResidualLatin(text: string): string {
 export function cleanBodyResidue(text: string): string {
   if (!text) return text;
 
+  // 专名（裁判机构简称等）先整体换成占位符：下面的斜杠/半译名/拉丁残渣规则
+  // 都按「紧贴汉字的拉丁串」清扫，多词专名（Pro Ref）会被逐 token 删掉。
+  // 只有 protect 真正生效（原文不含 PUA 定界符）时才 restore，避免误还原。
+  const guarded = protectProperNouns(text);
+  const didProtect = guarded !== text;
+
   // 半译名先修（“博德/Glimt”“德布劳yne”这类中文词干 + 拉丁尾巴）。
-  let out = text;
+  let out = didProtect ? guarded : text;
   for (const [re, zh] of MIXED_FIXES) out = out.replace(re, zh);
 
   // 「中文 + 斜杠 + 拉丁词（可含空格分隔的多个词）」：保留中文那半。
@@ -498,7 +507,8 @@ export function cleanBodyResidue(text: string): string {
   // 词典把斜杠两边都换成中文后可能出现「英超/英超」：去掉重复的一半。
   out = out.replace(/([\u3400-\u9fff]{2,8})\s*\/\s*\1/g, "$1");
 
-  return stripResidualLatin(out);
+  const cleaned = stripResidualLatin(out);
+  return didProtect ? restoreProperNouns(cleaned) : cleaned;
 }
 
 /**

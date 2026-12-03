@@ -42,6 +42,92 @@ const LATIN_ALLOWLIST = new Set([
   "ID",
 ]);
 
+/* ------------------------------------------------------------------ *
+ * 专有名词保护：中文语境里必须原样保留的拉丁专名
+ *
+ * 为什么需要：
+ *  - 译后清洗 stripGluedLatin()（本文件）与 stripResidualLatin()（translate.ts）
+ *    会删掉「紧贴汉字的拉丁串」，而自然中文不带空格。裁判机构简称这类专名
+ *    一旦夹在汉字之间就会被逐 token 删掉：
+ *      「曼城已正式向Pro Ref投诉」→ 先删 Pro（“向Pro”命中）再删 Ref（“Ref投”命中）
+ *      →「曼城已正式向 投诉」；「机构PGMOL对此」→「机构对此」。
+ *  - LATIN_ALLOWLIST 只按单 token 放行，保不住 "Pro Ref" 这种多词专名。
+ *    这里在清洗前把命中短语整体换成私有区占位符，清洗完再原样还原。
+ *
+ * 如何新增词条：直接往 PROPER_NOUN_ALLOWLIST 数组里加字符串即可——
+ *  - 单词条目（如 "PGMOL"）按词边界、大小写精确匹配，不会命中 "PGMOLX" / "pgmol"；
+ *  - 多词条目（如 "Pro Ref"）词间允许一个或多个空格（兼容 "Pro   Ref"）；
+ *  - 只收「中文译文里本来就该保留拉丁写法」的固定专名（裁判机构/品牌简称）。
+ *    大小写不固定的普通英文词、技术缩写继续走 LATIN_ALLOWLIST，不要加到这里，
+ *    否则会把本该清掉的噪声一起放行。
+ * ------------------------------------------------------------------ */
+
+export const PROPER_NOUN_ALLOWLIST: readonly string[] = [
+  // 英超裁判机构 Professional Game Match Officials Limited，中文稿里常原样出现。
+  "PGMOL",
+  // PGMOL 在中文语境里的另一种常见写法。
+  "Pro Ref",
+];
+
+/** 占位符定界符（Unicode 私有区）：\uE000 + 白名单下标 + \uE001。 */
+const PROTECT_START = "\uE000";
+const PROTECT_END = "\uE001";
+const PROTECT_MARK_RE = /\uE000(\d+)\uE001/g;
+
+/** 专名两侧的拉丁词边界：不能紧贴拉丁字母/变音字母/数字。 */
+const LATIN_EDGE = "A-Za-zÀ-ÿ0-9";
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * 白名单条目 → 匹配器。大小写精确（避免保护普通小写词）、词边界、词间 `\s+`；
+ * 长条目优先，防止将来加入 "Pro" 这类短条目把 "Pro Ref" 抢走。
+ */
+const PROPER_NOUN_MATCHERS: { index: number; pattern: string }[] = PROPER_NOUN_ALLOWLIST.map(
+  (term, index) => ({
+    index,
+    pattern: `(?<![${LATIN_EDGE}])${term
+      .trim()
+      .split(/\s+/)
+      .map((word) => escapeRegExp(word))
+      .join("\\s+")}(?![${LATIN_EDGE}])`,
+  }),
+).sort((a, b) => b.pattern.length - a.pattern.length);
+
+/**
+ * 把白名单里的专名整体换成私有区占位符，让清洗规则“看不见”它们。
+ *
+ * 纯函数、幂等安全：
+ *  - 原文没有命中时原样返回（不会产生占位符）；
+ *  - 对同一段文本重复调用是幂等的：第二次检测到占位符直接返回；
+ *  - 正文本来含 \uE000/\uE001 时无法区分占位符与原文，原样返回并跳过保护
+ *    （不清洗比误还原安全；这类字符正常译文里不会出现）。
+ */
+export function protectProperNouns(text: string): string {
+  const source = text ?? "";
+  if (!source) return source;
+  if (source.includes(PROTECT_START) || source.includes(PROTECT_END)) return source;
+
+  let out = source;
+  for (const { index, pattern } of PROPER_NOUN_MATCHERS) {
+    out = out.replace(new RegExp(pattern, "g"), `${PROTECT_START}${index}${PROTECT_END}`);
+  }
+  return out;
+}
+
+/** 还原 protectProperNouns 插入的占位符；没有占位符时原样返回（幂等）。 */
+export function restoreProperNouns(text: string): string {
+  const source = text ?? "";
+  if (!source || !source.includes(PROTECT_START)) return source;
+  return source.replace(PROTECT_MARK_RE, (whole: string, digits: string) => {
+    const term = PROPER_NOUN_ALLOWLIST[Number(digits)];
+    // 非法下标（如原文本来就含类似字符）原样保留，绝不误改。
+    return term ?? whole;
+  });
+}
+
 const LATIN_WORD_RE = /(?<![A-Za-zÀ-ÿ])[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’-]{0,24}(?![A-Za-zÀ-ÿ])/g;
 const CJK_RE = /[\u3400-\u9fff]/;
 
@@ -236,6 +322,14 @@ export function postCleanZh(text: string): string {
   out = normalizeQuotes(out);
   out = squeezeCjkSpaces(out);
   out = fixKnownZhMistakes(out);
+
+  // 专名（PGMOL / Pro Ref 等）先整体换成占位符，避免被下面的「紧贴汉字的
+  // 拉丁残渣」与方括号标签规则逐 token 删掉；清理完再还原。
+  // 只有 protect 真正生效（原文不含 PUA 定界符）时才 restore，否则原文里恰好
+  // 出现的 `\uE0000\uE001` 这类字符会被误还原成白名单词条。
+  const guarded = protectProperNouns(out);
+  const didProtect = guarded !== out;
+  if (didProtect) out = guarded;
   out = stripGluedLatin(out);
 
   // 方括号包裹的英文小标签（如 [Viking]）在译后仍然出现时删掉。
@@ -243,6 +337,8 @@ export function postCleanZh(text: string): string {
     const token = inner.trim().split(/\s+/)[0];
     return LATIN_ALLOWLIST.has(token) ? match : "";
   });
+
+  if (didProtect) out = restoreProperNouns(out);
 
   out = out.replace(/[ \t]+$/gm, "").replace(/\n{3,}/g, "\n\n").trim();
   return out;
