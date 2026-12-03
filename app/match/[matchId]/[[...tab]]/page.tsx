@@ -102,6 +102,12 @@ async function loadMatchDetail(matchId: string): Promise<MatchDetail> {
     revalidate: matchDetailsRevalidate(matchId) ?? 20,
     ttlMs,
     ...(ttlMs <= 20_000 ? { staleMaxMs: 60_000 } : {}),
+    // Round 40：上游 JSON 接口被 x-mas 门禁拦截（401）时，用比赛页 HTML 的
+    // `__NEXT_DATA__.pageProps` 兜底 —— 它与 data/matchDetails 的返回结构同构
+    // （general/header/nav/content/seo…，已逐键核对），常规 200 时完全不会走到这里。
+    // 不引入 no-store：LIVE 20s / staleMax 60s 与 FT 6h 秒开语义保持不变；
+    // `?cb=1` 只用于稳定 CDN 缓存键，HTML 侧仍是 60s 可缓存语义（一致带宽友好）。
+    pageFallback: { path: `/match/${matchId}?cb=1`, pick: (pp) => pp },
   });
 }
 

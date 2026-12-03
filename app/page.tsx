@@ -1,5 +1,6 @@
 import type { FmMatchesResponse } from "@/lib/fotmob";
 import { fm } from "@/lib/fotmob";
+import { readSnapshot, TODAY_SNAPSHOT_MAX_AGE_MS } from "@/lib/fmSnapshot";
 import { MATCHES_TODAY_LIVE_REVALIDATE, matchesDateRevalidate } from "@/lib/matchTtl";
 import { mergeTodayLiveIfNeeded, siteYmd } from "@/lib/todayLiveMerge";
 import HomeClient from "@/components/home/HomeClient";
@@ -39,7 +40,17 @@ export default async function Page() {
       revalidate: matchesDateRevalidate(date) ?? MATCHES_TODAY_LIVE_REVALIDATE,
     });
   } catch {
-    initialData = null; // 上游抖动时交给客户端补取 / 备用源
+    // Round 40：上游 401/抖动时不再直接退成空首屏 —— 先尝试读同 key 的近期本机快照
+    // 兜底（≤120s，避免把开球前的陈旧静态比分当实时数据）。客户端拿到 initialData 后
+    // 仍会按 30s 轮询静默刷新并用实时数据覆盖，无 JS 场景也至少能看到赛程骨架。
+    try {
+      const snap = await readSnapshot(`data/matches?date=${date}`, {
+        maxAgeMs: TODAY_SNAPSHOT_MAX_AGE_MS,
+      });
+      if (snap) initialData = JSON.parse(snap) as FmMatchesResponse;
+    } catch {
+      initialData = null; // 快照也不可用时交给客户端补取 / 备用源
+    }
   }
 
   if (initialData) {

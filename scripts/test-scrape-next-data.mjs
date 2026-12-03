@@ -62,6 +62,14 @@ function stubFetch(handler) {
   };
 }
 
+
+/** fetchWithXmas 会给 init.headers 注入 x-mas 头，可能把普通对象升级成 Headers；统一取值。 */
+function headerValue(init, name) {
+  if (!init.headers) return undefined;
+  if (typeof init.headers.get === "function") return init.headers.get(name);
+  return init.headers[name];
+}
+
 function restoreFetch() {
   globalThis.fetch = globalFetch;
 }
@@ -285,8 +293,8 @@ test("[fm] 失败重试改用 next.revalidate（matches=30s），不再 no-store
   assert.equal(retry.cache, undefined, "retry 不得出现 cache: no-store");
   assert.equal(retry.next?.revalidate, 30, "retry 复用本次调用的 revalidate（matches=30）");
   assert.ok(retry.signal instanceof AbortSignal, "retry 仍保留 9s 超时");
-  assert.match(retry.headers["User-Agent"], /Mozilla\/5\.0/, "retry 保留 UA");
-  assert.equal(retry.headers.Referer, `${FM}/`, "retry 保留 Referer");
+  assert.match(headerValue(retry, "User-Agent"), /Mozilla\/5\.0/, "retry 保留 UA");
+  assert.equal(headerValue(retry, "Referer"), `${FM}/`, "retry 保留 Referer");
 });
 
 test("[fm] 失败重试对 matchDetails 使用 20s 短缓存", async () => {

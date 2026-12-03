@@ -22,6 +22,8 @@
  * 只有 fotmob 的正整数 matchId 有热区；ESPN 备用源的负数 id 直接返回 null，不发请求。
  */
 
+import { signedHeaders } from "@/lib/fotmobXmas";
+
 const FM_HEATMAP_BASE = "https://www.fotmob.com/api/data/heatmap/match";
 const PUB_HEATMAP_BASE = "https://pub.fotmob.com/prod/db/api/heatmap/match";
 
@@ -73,8 +75,11 @@ export async function getMatchHeatmaps(
   try {
     const heatmapUrl = `${PUB_HEATMAP_BASE}/${id}`;
     const url = `${FM_HEATMAP_BASE}/${id}/heatmaps?heatmapUrl=${encodeURIComponent(heatmapUrl)}`;
+    // 上游 /api/data/* 已加 x-mas 签名门禁；签名由 lib/fotmobXmas 统一注入（从不抛错）。
+    const signed = await signedHeaders(url);
     const res = await fetch(url, {
       headers: {
+        ...signed,
         "User-Agent": UA,
         Referer: "https://www.fotmob.com/",
         Accept: "application/json, text/plain, */*",

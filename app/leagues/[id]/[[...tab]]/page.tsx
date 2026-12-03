@@ -466,6 +466,30 @@ export default async function LeaguePage({
                   </a>
                 </div>
               )}
+              {tables.all.length === 0 && !hasBracket && (
+                <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+                  <SectionTitle>赛事概览</SectionTitle>
+                  <div
+                    className="rounded-[12px] border p-4 fs-14 leading-relaxed break-words"
+                    style={{
+                      background: "var(--fm-card)",
+                      borderColor: "var(--fm-line)",
+                      color: "var(--fm-ink-3)",
+                    }}
+                  >
+                    本赛事为淘汰制杯赛，暂无联赛积分榜。
+                    <br />
+                    赛程与赛果见右侧；也可切换到「赛程」标签查看全部比赛。
+                    <a
+                      href={leagueHref("fixtures")}
+                      className="mt-2 block font-medium"
+                      style={{ color: "var(--link)" }}
+                    >
+                      查看全部赛程 →
+                    </a>
+                  </div>
+                </div>
+              )}
               {overviewFixtures.length > 0 && (
                 <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[110px]">
                   <SectionTitle>赛程与赛果</SectionTitle>

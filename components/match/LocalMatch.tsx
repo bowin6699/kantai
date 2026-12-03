@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getLeague, getMatch, getTeam, listMatchEvents } from "@/lib/db";
+import { formatLocalMirrorUpdatedAt } from "@/lib/localMatchTime";
 import { zhLeague, zhRound, zhTeam } from "@/lib/zhNames";
 
 /**
@@ -60,13 +61,7 @@ export function LocalMatch({ matchId }: { matchId: number }) {
           className="mb-4 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 fs-14"
           style={{ background: "var(--fm-surface-2)", color: "var(--fm-ink-3)" }}
         >
-          本地镜像 · 数据截至 {new Date(Number(m.updated_at) * 1000).toLocaleString("zh-CN", {
-            timeZone: "Asia/Shanghai",
-            month: "numeric",
-            day: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          })}
+          本地镜像 · 数据截至 {formatLocalMirrorUpdatedAt(m.updated_at)}
         </div>
 
         <div className="mb-3 text-center fs-14" style={{ color: "var(--fm-ink-3)" }}>
@@ -111,7 +106,7 @@ export function LocalMatch({ matchId }: { matchId: number }) {
                 style={{ color: "var(--fm-ink-2)" }}
               >
                 <span className="w-8 shrink-0 text-right tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
-                  {e.minute ?? ""}'
+                  {e.minute ?? ""}&apos;
                 </span>
                 <span>{e.player_zh ?? e.player_name ?? ""}</span>
                 <span style={{ color: "var(--fm-ink-4)" }}>{e.type === "Goal" ? "进球" : e.type}</span>

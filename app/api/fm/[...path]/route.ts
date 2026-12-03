@@ -22,7 +22,8 @@ import {
 import { mergeTodayLiveIfNeeded } from "@/lib/todayLiveMerge";
 import { peekSingleflight, singleFlightJson } from "@/lib/matchesSingleflight";
 import { allowUpstream, noteCoalesced, noteError, noteSnapshot } from "@/lib/upstreamGuard";
-import { readSnapshot, saveSnapshot } from "@/lib/fmSnapshot";
+import { readSnapshot, saveSnapshot, TODAY_SNAPSHOT_MAX_AGE_MS } from "@/lib/fmSnapshot";
+import { fetchWithXmas } from "@/lib/fotmobXmas";
 import { NextRequest } from "next/server";
 
 /**
@@ -58,7 +59,8 @@ function forceSource(req: NextRequest): "espn" | "fotmob" | null {
 
 async function upstream(key: string, revalidate: number): Promise<Response> {
   if (process.env.FM_FORCE_FAIL === "1") throw new Error("fotmob disabled by FM_FORCE_FAIL");
-  return fetch(upstreamUrl(key), {
+  // Round 40：x-mas 签名门禁 + 401 自愈（fetchWithXmas 内部重试一次）。
+  return fetchWithXmas(upstreamUrl(key), {
     headers: {
       "User-Agent": UA,
       Accept: "application/json, text/plain, */*",
@@ -73,6 +75,8 @@ interface CoalescedResult {
   status: number;
   ok: boolean;
   body: string;
+  /** 上游 401 时带的 `x-mas-rejected` 原因（missing / bad-signature / code-expired …）。 */
+  xmasRejected?: string | null;
 }
 
 /**
@@ -91,7 +95,12 @@ function fetchCoalesced(key: string, revalidate: number): Promise<CoalescedResul
   const pending = (async (): Promise<CoalescedResult> => {
     const res = await upstream(key, revalidate);
     const body = await res.text();
-    return { status: res.status, ok: res.ok, body };
+    return {
+      status: res.status,
+      ok: res.ok,
+      body,
+      xmasRejected: res.headers.get("x-mas-rejected"),
+    };
   })();
   inFlight.set(key, pending);
   const clear = () => {
@@ -423,7 +432,11 @@ export async function GET(
           if (shaped) return shaped;
         }
         // 新闻要按 lang 整形，存原文快照没有意义；其余接口存原文即可。
-        if (!NEWS_TARGETS.has(target)) saveSnapshot(key, out.body);
+        // 命中 25s 微缓存时 body 只是「刚取过的同一份上游数据」，不要刷新快照 mtime——
+        // 否则 isTodaySchedule 的 120s 新鲜度门槛会把「最后一次请求时间」误当「数据时间」。
+        if (!NEWS_TARGETS.has(target) && (upstreamFetched || !isHotSchedule)) {
+          saveSnapshot(key, out.body);
+        }
         // 今天视图：把昨天桶里仍在踢的场次并进来（跨零点 LIVE 修复）。
         if (isTodaySchedule) {
           const merged = await applyTodayLiveMerge(
@@ -451,9 +464,17 @@ export async function GET(
         // 或 data/coach 直接 404），把它们计进熔断会让整站被误判为故障并全局降级
         // 到 ESPN —— 曾因此导致首页/比赛页整片英文。
         // 真故障（网络层失败）走下面的 catch；上游全站 5xx 时每个请求也会自然回落到备用源。
+        //
+        // Round 40：401（x-mas 签名门禁）必须计失败。此前 401 落进 else 记成
+        // recordOk，健康检查显示 fails:0，故障被静默掩盖，熔断永不触发。
         noteError();
         if (out.status === 403 || out.status === 429) {
           recordFail("fotmob", `HTTP ${out.status}`);
+        } else if (out.status === 401) {
+          recordFail(
+            "fotmob",
+            `HTTP 401${out.xmasRejected ? ` (x-mas-rejected: ${out.xmasRejected})` : ""}`,
+          );
         } else {
           recordOk("fotmob");
         }
@@ -467,7 +488,15 @@ export async function GET(
     }
 
     // 限流或上游报错：先看有没有同一 key 的历史快照，有就先顶上。
-    const snap = await readSnapshot(key);
+    // Round 40：「今天」的赛程视图加 ≤120s 新鲜度门槛 —— 上游 401 时若命中几个小时前
+    // 的陈旧快照（开球前 0-0），会把首页实时比分锁死在静态状态；过期就跳过，
+    // 继续走下面的 ESPN 实时备用源。历史日期/非今日仍用 7 天默认快照。
+    const snap = await readSnapshot(
+      key,
+      isTodaySchedule || isHotSchedule
+        ? { maxAgeMs: TODAY_SNAPSHOT_MAX_AGE_MS }
+        : undefined,
+    );
     if (snap) {
       noteSnapshot();
       if (isTodaySchedule) {

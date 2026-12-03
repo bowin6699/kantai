@@ -7,17 +7,38 @@
  *
  * 存储：`.data/fm-cache/<sha1(key)>.json`，只存 fotmob 的 2xx JSON 原文
  * （新闻列表除外 —— 它要按 lang 做翻译整形）。默认 7 天过期，单条上限 1.5MB。
+ * 「今天」的 data/matches 调度视图可以要求 ≤120s 的新鲜度（见
+ * TODAY_SNAPSHOT_MAX_AGE_MS）：陈旧快照不能当实时比分顶上，过期视作无快照。
  *
  * 运维开关：`FM_SNAPSHOT=0` 关闭快照（读写都跳过）。
+ * 目录覆盖：`FM_SNAPSHOT_DIR` 可改默认目录，仅供离线单测指向临时目录；线上不设置。
  */
 
 import fs from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
 
-const SNAPSHOT_DIR = path.resolve(".data/fm-cache");
+/**
+ * 快照目录：默认 `.data/fm-cache`（相对 Next 工作目录解析）。
+ * `FM_SNAPSHOT_DIR` 只给离线单测把读写重定向到 os.tmpdir() 下的临时目录用，
+ * 线上不设置该变量，默认行为完全不变。
+ */
+const SNAPSHOT_DIR = path.resolve(process.env.FM_SNAPSHOT_DIR || ".data/fm-cache");
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const MAX_BYTES = 1_500_000;
+
+/**
+ * 「今天」的 `data/matches` 调度视图允许的快照最大年龄：120 秒。
+ *
+ * 只给今天的赛程/实时比分用：上游 401/限流时 BFF 会先读同一 key 的磁盘快照，
+ * 如果快照是几个小时前（例如开球前 0-0）的，直接顶上会把首页实时比分锁死在
+ * 静态状态（Round 40 事故根因之一）。超过 120s 就视作「无快照」，让调用方
+ * 继续走 ESPN 实时备用源；历史日期/非今日 key 不传 maxAgeMs，仍用 7 天默认值。
+ *
+ * 调用方在 app/api/fm/[...path]/route.ts 统一传参（本模块不判断日期），
+ * 这里只提供门槛常量与 readSnapshot 的覆盖入口。
+ */
+export const TODAY_SNAPSHOT_MAX_AGE_MS = 120_000;
 
 function enabled(): boolean {
   return process.env.FM_SNAPSHOT !== "0";
@@ -74,13 +95,23 @@ export function saveSnapshot(key: string, body: string): void {
   })();
 }
 
-/** 读取快照；不存在/过期/损坏都返回 null。 */
-export async function readSnapshot(key: string): Promise<string | null> {
+/**
+ * 读取快照；不存在/过期/损坏都返回 null。
+ *
+ * `opts.maxAgeMs` 覆盖默认的 7 天过期时间。≤120s 的新鲜度门槛只给「今天」的
+ * data/matches 调度视图用（见 TODAY_SNAPSHOT_MAX_AGE_MS）；过期视作没有快照，
+ * 让调用方继续走 ESPN 实时备用源。历史日期/非今日的 key 不传参，行为不变。
+ */
+export async function readSnapshot(
+  key: string,
+  opts?: { maxAgeMs?: number },
+): Promise<string | null> {
   if (!enabled()) return null;
+  const maxAge = opts?.maxAgeMs ?? MAX_AGE_MS;
   try {
     const file = fileFor(key);
     const stat = await fs.stat(file);
-    if (!stat.isFile() || Date.now() - stat.mtimeMs > MAX_AGE_MS) return null;
+    if (!stat.isFile() || Date.now() - stat.mtimeMs > maxAge) return null;
     const body = await fs.readFile(file, "utf8");
     return body.length > 0 ? body : null;
   } catch {

@@ -10,6 +10,7 @@
  */
 
 import { localImage } from "./imageCache";
+import { fetchWithXmas } from "./fotmobXmas";
 
 export const FM_ORIGIN = "https://www.fotmob.com";
 export const IMG_ORIGIN = "https://images.fotmob.com";
@@ -62,7 +63,10 @@ function fmSignal(): AbortSignal | undefined {
 }
 
 async function direct(path: string, revalidate: Revalidate): Promise<Response> {
-  return fetch(upstreamUrl(path), {
+  // Round 40：上游 /api/data/* 加了 x-mas 签名门禁（无签名 401）。
+  // 用 fetchWithXmas 统一注入签名，并在 401 bad-signature/build-too-old/code-expired
+  // 时自动刷新常量/校正时钟后重试一次；FM_XMAS=0 时等价于旧的无签名行为。
+  return fetchWithXmas(upstreamUrl(path), {
     headers: {
       "User-Agent": UA,
       Accept: "application/json, text/plain, */*",
@@ -111,7 +115,7 @@ export async function fm<T = unknown>(
     // 判成 dynamic 并抛 "Page changed from static to dynamic at runtime"。
     // revalidate 沿用本次调用的值（matches=30s / matchDetails=20s 仍是短缓存）。
     try {
-      res = await fetch(upstreamUrl(path), {
+      res = await fetchWithXmas(upstreamUrl(path), {
         headers: { "User-Agent": UA, Referer: `${FM_ORIGIN}/` },
         next: { revalidate },
         signal: fmSignal(),
@@ -131,7 +135,7 @@ export async function fm<T = unknown>(
  * 失败时抛错，调用方保留旧缓存。
  */
 export async function fmRefresh(path: string): Promise<string> {
-  const res = await fetch(upstreamUrl(path), {
+  const res = await fetchWithXmas(upstreamUrl(path), {
     headers: {
       "User-Agent": UA,
       Accept: "application/json, text/plain, */*",
