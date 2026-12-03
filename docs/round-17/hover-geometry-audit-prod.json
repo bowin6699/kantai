@@ -1,0 +1,159 @@
+{
+ "generatedAt": "2026-11-23",
+ "base": "https://onefootball.bwin369.fun",
+ "pages": {
+  "all-leagues": {
+   "tested": 25,
+   "bad": 0
+  },
+  "best-rated": {
+   "tested": 25,
+   "bad": 0
+  },
+  "datestrip-arrows": {
+   "tested": 2,
+   "bad": 0
+  },
+  "faq": {
+   "tested": 15,
+   "bad": 0
+  },
+  "favourites": {
+   "tested": 15,
+   "bad": 0
+  },
+  "fifaranking": {
+   "tested": 17,
+   "bad": 0
+  },
+  "home": {
+   "tested": 30,
+   "bad": 0
+  },
+  "league-fixtures": {
+   "tested": 25,
+   "bad": 0
+  },
+  "league-overview": {
+   "tested": 30,
+   "bad": 0
+  },
+  "league-stats": {
+   "tested": 25,
+   "bad": 0
+  },
+  "league-table": {
+   "tested": 30,
+   "bad": 0
+  },
+  "league-transfers": {
+   "tested": 25,
+   "bad": 0
+  },
+  "lineup-builder": {
+   "tested": 20,
+   "bad": 0
+  },
+  "lineup-nodes": {
+   "tested": 12,
+   "bad": 0
+  },
+  "match-h2h": {
+   "tested": 25,
+   "bad": 0
+  },
+  "match-lineups": {
+   "tested": 25,
+   "bad": 0
+  },
+  "match-playbyplay": {
+   "tested": 25,
+   "bad": 0
+  },
+  "match-stats": {
+   "tested": 25,
+   "bad": 0
+  },
+  "match-summary": {
+   "tested": 25,
+   "bad": 0
+  },
+  "match-table": {
+   "tested": 25,
+   "bad": 0
+  },
+  "news": {
+   "tested": 25,
+   "bad": 0
+  },
+  "player-career": {
+   "tested": 25,
+   "bad": 0
+  },
+  "player-matches": {
+   "tested": 25,
+   "bad": 0
+  },
+  "player-overview": {
+   "tested": 25,
+   "bad": 0
+  },
+  "player-stats": {
+   "tested": 25,
+   "bad": 0
+  },
+  "rumours": {
+   "tested": 20,
+   "bad": 0
+  },
+  "search": {
+   "tested": 25,
+   "bad": 0
+  },
+  "settings": {
+   "tested": 20,
+   "bad": 0
+  },
+  "tabs-league": {
+   "tested": 0,
+   "bad": 0
+  },
+  "tabs-match": {
+   "tested": 0,
+   "bad": 0
+  },
+  "team-fixtures": {
+   "tested": 25,
+   "bad": 0
+  },
+  "team-overview": {
+   "tested": 25,
+   "bad": 0
+  },
+  "team-squad": {
+   "tested": 25,
+   "bad": 0
+  },
+  "team-stats": {
+   "tested": 21,
+   "bad": 0
+  },
+  "team-transfers": {
+   "tested": 21,
+   "bad": 0
+  },
+  "topnews": {
+   "tested": 20,
+   "bad": 0
+  },
+  "transfers": {
+   "tested": 25,
+   "bad": 0
+  },
+  "tv-guide": {
+   "tested": 25,
+   "bad": 0
+  }
+ },
+ "tabs": {}
+}

@@ -1,0 +1,93 @@
+{
+  "base": {
+    "state": "playing",
+    "vs": {
+      "readyState": 4,
+      "duration": 629.9960270000015,
+      "t": 0.76411,
+      "paused": false
+    },
+    "bar": true,
+    "items": [
+      {
+        "q": "auto",
+        "text": "自动",
+        "active": true,
+        "rect": {
+          "w": 42,
+          "h": 23
+        }
+      },
+      {
+        "q": "1080",
+        "text": "1080p",
+        "active": false,
+        "rect": {
+          "w": 56,
+          "h": 23
+        }
+      },
+      {
+        "q": "720",
+        "text": "720p",
+        "active": false,
+        "rect": {
+          "w": 49,
+          "h": 23
+        }
+      },
+      {
+        "q": "480",
+        "text": "480p",
+        "active": false,
+        "rect": {
+          "w": 49,
+          "h": 23
+        }
+      },
+      {
+        "q": "360",
+        "text": "360p",
+        "active": false,
+        "rect": {
+          "w": 49,
+          "h": 23
+        }
+      }
+    ],
+    "store": null
+  },
+  "targetQ": "1080",
+  "afterSwitch": {
+    "t": 2.080863,
+    "readyState": 4,
+    "paused": false,
+    "active": {
+      "q": "1080",
+      "active": true
+    },
+    "items": [
+      {
+        "q": "auto",
+        "active": false
+      },
+      {
+        "q": "1080",
+        "active": true
+      },
+      {
+        "q": "720",
+        "active": false
+      },
+      {
+        "q": "480",
+        "active": false
+      },
+      {
+        "q": "360",
+        "active": false
+      }
+    ],
+    "store": "1080"
+  }
+}

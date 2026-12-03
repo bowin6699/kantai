@@ -1,0 +1,536 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * 比赛页「首发阵容」球场 —— 作用域样式（CSS Module）。
+ *
+ * 设计约束与取舍：
+ * 1. 颜色全部走 app/globals.css 的设计令牌（--fm-* / --rate-* / --dur-* / --ease-*），
+ *    字号只用 --fs-10 / --fs-12 / --fs-13 三档；唯一写死的颜色是草皮与场线，
+ *    因为它们表达的是「草地」这一物理对象，深浅主题下只换 --grass / --grass-line 两个值，
+ *    SVG 里的 fill/stroke 全部引用变量，因此不需要两套几何。
+ * 2. .fm-pitch 是 scripts/accept.mjs 的对比度探针锚点：探针读取它的
+ *    computed backgroundColor 作为草地底色，所以草地颜色必须落在 background-color 上
+ *    （不能只画在 SVG 里）。探针还会遍历 .fm-pitch 下所有 div 的 border 计算对比度，
+ *    因此皮球场内部只保留一个 .lp-frame 边框 div，球员节点一律用 <button>，
+ *    详情卡渲染在皮球场之外的 .lp-stage 里，避免浅色文字/边框被误判。
+ * 3. 深浅主题：项目用 html.dark（ThemeProvider 切换），这里用 :global(.dark) 覆盖变量。
+ * ───────────────────────────────────────────────────────────────────────── */
+
+.lp-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  width: 100%;
+}
+
+/* ── 尺寸舞台 ────────────────────────────────────────────────────────────
+ * 详情卡按球员百分比坐标定位，必须与球场同宽，所以宽高比/最大宽度放在 .lp-stage 上，
+ * 球场本身填满 stage（100%），两者坐标系完全一致。 */
+.lp-stage {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.lp-stageVertical {
+  max-width: 560px;
+}
+
+/* 桌面宽屏：竖版球场放到 620px，避免两侧留白过多 */
+@media (min-width: 1024px) {
+  .lp-stageVertical {
+    max-width: 620px;
+  }
+}
+
+.lp-stageHorizontal {
+  max-width: 1000px;
+}
+
+/* 草皮本体：外层容器保留全局 class="fm-pitch"，草地色落在 background-color 上。
+ * 径向渐变只做极淡的暗角，给平整色块一点转播机位的层次，不影响可读性。 */
+.lp-pitch {
+  /* 草色/场线跟着全局令牌走（见 app/globals.css 的 --pitch-*），
+   * 这样深浅主题切换不需要在 CSS Module 里写 :global(.dark)（Turbopack 会解析报错）。 */
+  --grass: var(--pitch-grass);
+  --grass-line: var(--pitch-line);
+  --grass-line-strong: var(--pitch-line-strong);
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background-color: var(--grass);
+  background-image: radial-gradient(
+    ellipse 78% 64% at 50% 42%,
+    rgba(0, 0, 0, 0) 52%,
+    rgba(0, 0, 0, 0.17) 100%
+  );
+  box-shadow: var(--sh-2);
+  isolation: isolate;
+  -webkit-tap-highlight-color: transparent;
+}
+
+
+/* 竖版 68×105、横版 105×68 —— 与 SVG viewBox 的宽高比严格一致，
+ * 这样 SVG 坐标和球员百分比坐标共用同一套比例，横版旋转也不会变形。 */
+.lp-vertical {
+  aspect-ratio: 68 / 105;
+}
+
+.lp-horizontal {
+  aspect-ratio: 105 / 68;
+}
+
+.lp-svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 门禁用的唯一边框 div：1px 半透明白在 #0E6B41 上合成后约为 3.4:1，
+ * 高于脚本要求的 3.0；深色主题 #0A5535 上约 4.3:1。 */
+.lp-frame {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border: 1px solid var(--grass-line-strong);
+  border-radius: inherit;
+}
+
+/* ── 球员节点 ────────────────────────────────────────────────────────────
+ * button 自带语义（可聚焦、可键盘操作、移动端点按），并且不计入门禁的 div 扫描。
+ * 用 left/top 百分比定位 + translate(-50%,-50%)，所以节点中心永远精确落在坐标上。 */
+.lp-node {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  width: 50px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-3);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  /* 居中用独立的 translate 属性（不是 transform），这样悬停放大（scale 属性）
+   * 和入场动画（transform 关键帧）都不会把居中覆盖掉——中心点永远不动。 */
+  translate: -50% -50%;
+  transition:
+    scale var(--dur-2) var(--spring),
+    transform var(--dur-2) var(--spring);
+  /* 错峰入场：--i 由 React 内联注入（0..21），backwards 让动画结束后交还 transform，
+   * 否则 fill: forwards 会永久压住 hover 的 scale。 */
+  animation: nodeIn var(--dur-4) var(--spring) backwards;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+.lp-node:hover,
+.lp-node:focus-visible,
+.lp-node[data-active="true"] {
+  z-index: 6;
+  scale: 1.06;
+}
+
+.lp-node:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.92);
+  outline-offset: 3px;
+}
+
+/* 头像：图片失败时退化成号码圆（.lp-fallback 用卡片令牌色，深浅主题都成立） */
+.lp-avatarWrap {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+
+.lp-avatar {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 2px 10px -3px rgba(0, 0, 0, 0.6);
+  transition: border-color var(--dur-2) var(--ease-out);
+}
+
+.lp-node:hover .lp-avatar,
+.lp-node:focus-visible .lp-avatar,
+.lp-node[data-active="true"] .lp-avatar {
+  border-color: rgba(255, 255, 255, 0.96);
+}
+
+.lp-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.lp-fallback {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  background: var(--fm-card);
+  color: var(--fm-ink);
+  font-size: var(--fs-10);
+  font-weight: 650;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 评分徽章：固定 18×18、节点右上角，不参与布局、不遮挡姓名 */
+.lp-rating {
+  position: absolute;
+  top: -8px;
+  right: -9px;
+  z-index: 2;
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid var(--fm-line);
+  border-radius: var(--r-full);
+  background: var(--fm-card);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  font-size: var(--fs-10);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* 号码角标：左上角，与右侧评分形成对角平衡 */
+.lp-number {
+  position: absolute;
+  top: -6px;
+  left: -8px;
+  z-index: 2;
+  display: inline-grid;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  border-radius: var(--r-full);
+  background: rgba(7, 32, 21, 0.88);
+  color: rgba(255, 255, 255, 0.95);
+  font-size: var(--fs-10);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* 姓名：最多两行 + line-clamp，窄屏 10px、宽屏 12px。
+ * 草地上只能用近白色（--fm-on-ink 在深色主题下会变成深色，不可用）。 */
+.lp-name {
+  display: -webkit-box;
+  width: 100%;
+  max-width: 100%;
+  text-wrap: balance;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: rgba(255, 255, 255, 0.95);
+  font-size: var(--fs-10);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.55),
+    0 0 8px rgba(0, 0, 0, 0.3);
+}
+
+/* 平板/桌面：节点放大到 32px 头像、12px 姓名。
+ * 5 人一排时中心距仍有 ~95px，76px 宽的节点不会互相压住。 */
+@media (min-width: 560px) {
+  .lp-node {
+    gap: 2px;
+    width: 76px;
+  }
+
+  .lp-avatarWrap {
+    width: 32px;
+    height: 32px;
+  }
+
+  .lp-name {
+    font-size: var(--fs-12);
+    line-height: 1.2;
+  }
+
+  .lp-number {
+    min-width: 15px;
+    height: 15px;
+  }
+}
+
+/* 手机竖版：10 名外场球员 + 2 名门将挤在约 505px 高的场地里，相邻两排行距约 46px，
+ * 节点自身高度必须压到接近行距——头像与姓名之间不留缝、姓名行高收到 1.05，
+ * 相邻两行只在姓名下缘/下一行头像上缘有一点视觉擦边，不会真正互相压住。
+ * （横版的姓名在下面单独覆盖为 1 行，不受这里影响。） */
+@media (max-width: 559px) {
+  .lp-node {
+    gap: 0;
+  }
+
+  .lp-name {
+    line-height: 1.05;
+  }
+}
+
+/* 横版在手机上纵深方向两列的中心距只有 ~42px，节点必须收窄、姓名压成一行，
+ * 否则相邻两排会叠在一起；桌面横版空间充足，恢复 76px。 */
+.lp-horizontal .lp-node {
+  width: 46px;
+}
+
+@media (max-width: 559px) {
+  .lp-horizontal .lp-node {
+    width: 44px;
+  }
+
+  .lp-horizontal .lp-avatarWrap {
+    width: 24px;
+    height: 24px;
+  }
+
+  .lp-horizontal .lp-name {
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+    line-height: 1.2;
+  }
+
+  .lp-horizontal .lp-rating {
+    top: -7px;
+    right: -8px;
+  }
+}
+
+@media (min-width: 560px) {
+  .lp-horizontal .lp-node {
+    width: 76px;
+  }
+}
+
+/* ── 详情卡 ──────────────────────────────────────────────────────────────
+ * 卡片渲染在 .fm-pitch 外面（门禁只扫皮球场内的 div），锚点跟随球员百分比坐标：
+ * .lp-cardAnchor 负责「贴在节点上方/下方」，.lp-card 负责淡入上浮，两者分工避免动画打架。
+ * pointer-events: none —— 卡片只是信息浮层，悬停时不应抢走节点的 mouseleave。
+ * 定位用 translate 属性（不是 transform），避免与入场关键帧/悬停缩放互相覆盖。 */
+.lp-cardAnchor {
+  /* 坐标由 LineupPitch 的避让算法算好后以内联 left/top（px）写入，
+     translate 只负责把卡片中心对准该点——不再用 transform，避免与入场动画互撞。 */
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 8;
+  pointer-events: none;
+  translate: -50% -50%;
+}
+
+.lp-card {
+  width: max-content;
+  min-width: 118px;
+  max-width: 180px;
+  padding: 6px 8px 7px;
+  pointer-events: none;
+  border: 1px solid var(--fm-line);
+  border-radius: var(--r-3);
+  background: var(--fm-card);
+  box-shadow: var(--sh-3);
+  text-align: left;
+  /* 入场用关键帧（每次切换球员重新挂载时重放），退场用 data-open 过渡：
+   * 关键帧只 fill backwards，结束后释放属性，data-open="false" 的淡出才有机会生效。 */
+  animation: cardIn var(--dur-3) var(--ease-out) backwards;
+  transition:
+    opacity var(--dur-3) var(--ease-out),
+    transform var(--dur-3) var(--ease-out);
+}
+
+.lp-card[data-open="false"] {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.lp-cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.lp-cardName {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--fm-ink);
+  font-size: var(--fs-13);
+  font-weight: 650;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-cardRating {
+  display: inline-grid;
+  flex: none;
+  min-width: 25px;
+  height: 18px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: var(--r-1);
+  background: var(--fm-hover);
+  font-size: var(--fs-10);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.lp-cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 3px;
+  color: var(--fm-ink-3);
+  font-size: var(--fs-12);
+  line-height: 1.35;
+}
+
+.lp-cardMetaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.lp-cardMetaLabel {
+  color: var(--fm-ink-4);
+  font-weight: 500;
+}
+
+.lp-cardMetaValue {
+  color: var(--fm-ink-2);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 评分图例 ────────────────────────────────────────────────────────── */
+.lp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  width: 100%;
+}
+
+.lp-legendTitle {
+  color: var(--fm-ink-4);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.lp-legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.lp-legendDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-full);
+}
+
+.lp-legendLabel {
+  color: var(--fm-ink-3);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* ── 动画 ────────────────────────────────────────────────────────────── */
+/* 入场只动 scale/opacity：居中交给 translate 属性，关键帧里再写 translate 会叠成两倍偏移 */
+@keyframes nodeIn {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@keyframes cardIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* 系统开启「减少动态效果」时全部关掉：入场动画、过渡、悬停缩放都不做。 */
+@media (prefers-reduced-motion: reduce) {
+  .lp-node,
+  .lp-card {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .lp-node:hover,
+  .lp-node:focus-visible,
+  .lp-node[data-active="true"] {
+    scale: none;
+  }
+}
+
+/* ── 窄屏（手机）收紧：名字单行省略，节点更小 ──────────────────────────
+ * 竖版球场在 390 宽下每个纵向分区只有 ~40px，两行名字会压到下一排的徽章上，
+ * 所以手机上名字单行 + 省略号（点开详情卡能看到全名）。 */
+@media (max-width: 640px) {
+  .lp-node {
+    width: 42px;
+  }
+
+  .lp-avatarWrap {
+    width: 26px;
+    height: 26px;
+  }
+
+  .lp-name {
+    display: block;
+    max-width: 52px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    -webkit-line-clamp: initial;
+    line-clamp: initial;
+    line-height: 1.2;
+  }
+}

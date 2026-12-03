@@ -1,0 +1,89 @@
+/*
+ * /lineup-builder 专属样式（普通 CSS，全局引入，类名统一 lb- 前缀）。
+ *
+ * 设计 token 全部来自 app/globals.css（冷雾钛白 / .dark），这里只声明本页局部变量：
+ * 低饱和草皮渐变、白色草坪线、节点名字的半透明底托。不改任何全局样式。
+ */
+
+/* ── 球场局部变量 ─────────────────────────────────────────────── */
+.lb-pitch {
+  --lb-grass-1: #63917a;
+  --lb-grass-2: #547f68;
+  --lb-grass-line: rgba(255, 255, 255, 0.92);
+  --lb-stripe: rgba(0, 0, 0, 0.035);
+  --lb-node-size: clamp(34px, 4.8vw, 46px);
+  /* 选中节点（蓝底）上的号码颜色：浅色主题白字，深色主题深字 */
+  --lb-node-ink: #ffffff;
+}
+
+.dark .lb-pitch {
+  --lb-grass-1: #1f3d2e;
+  --lb-grass-2: #183526;
+  --lb-grass-line: rgba(255, 255, 255, 0.78);
+  --lb-stripe: rgba(255, 255, 255, 0.03);
+  --lb-node-ink: #0f131a;
+}
+
+/* ── 位置节点 ─────────────────────────────────────────────────── */
+.lb-node {
+  touch-action: manipulation;
+}
+
+/* 圆圈正下方的中文简称底托：半透明冷雾卡片色 + 轻微毛玻璃，不截断、最多两行 */
+.lb-node-name {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  transform: translateX(-50%);
+  z-index: 1;
+  /* 绝对定位元素在 flex 圆钮内是 shrink-to-fit（可用宽度只有半个圆），
+     不显式给宽度会被压成 20px 一列、每个汉字单独换行——必须 width:max-content。 */
+  width: max-content;
+  max-width: none;
+  padding: 1px 5px;
+  border: 1px solid color-mix(in srgb, var(--fm-line) 72%, transparent);
+  border-radius: 4px;
+  background: var(--fm-card);
+  background: color-mix(in srgb, var(--fm-card) 84%, transparent);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  color: var(--fm-ink);
+  font-size: var(--fs-12);
+  line-height: 1.15;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  word-break: keep-all;
+  pointer-events: none;
+}
+
+/* 空位：底托用页面底色，文字弱一档 */
+.lb-node-name-empty {
+  background: var(--fm-page);
+  background: color-mix(in srgb, var(--fm-page) 82%, transparent);
+  color: var(--fm-ink-2);
+  font-weight: 500;
+}
+
+@media (max-width: 640px) {
+  .lb-pitch {
+    --lb-node-size: clamp(26px, 7vw, 34px);
+  }
+
+  .lb-node-name {
+    top: calc(100% + 2px);
+    max-width: none;
+    padding: 0 3px;
+    font-size: var(--fs-10);
+    line-height: 1.1;
+  }
+}
+
+/* ── 自定义球队下拉 ───────────────────────────────────────────── */
+.lb-select-panel {
+  overflow: hidden;
+  border: 1px solid var(--fm-line);
+  border-radius: 10px;
+  background: var(--fm-card);
+  box-shadow: var(--fm-shadow-lg);
+}

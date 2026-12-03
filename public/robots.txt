@@ -1,0 +1,132 @@
+# 看台 THE STAND (kantai.bwin369.fun)
+# 公开入口（首页/新闻/联赛/转会等）对搜索引擎与 AI 开放；
+# 深层 ISR 动态页（比赛/球员/球队/球场/教练/裁判）对爬虫关闭：
+# 2026-11-28 单日 7 万次爬虫抓取这些页面曾把 .next 运行时缓存撑爆至 22GB 导致磁盘满站。
+
+User-agent: *
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: GPTBot
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: CCBot
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+User-agent: Bytespider
+Allow: /
+Disallow: /match/
+Disallow: /players/
+Disallow: /teams/
+Disallow: /stadium/
+Disallow: /coach/
+Disallow: /referee/
+
+Sitemap: https://kantai.bwin369.fun/sitemap.xml

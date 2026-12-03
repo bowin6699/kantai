@@ -1,0 +1,1688 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------
+   FotMob design tokens — extracted from fotmob.com
+   /_next/static/css/f9589bd053ad6509.css (Tailwind v4, oklch palette)
+   brand greens #00985f / #33c771 / #61df6e, live red #dd3636,
+   orange #f08022, navy #0f356e
+------------------------------------------------------------------- */
+@theme {
+  /* 字体族（2026-11-23 用户要求显式定义，全站只用这两个，不再局部覆盖）
+     拉丁/数字：Inter（Google Fonts，字重 400/500/600/700）
+     中文：苹方 → 思源黑 → 微软雅黑 → 系统黑体（按平台回退） */
+  --font-sans: Inter, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC",
+    "Source Han Sans SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui,
+    -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-num: Inter, "SF Pro Text", "PingFang SC", "Noto Sans SC",
+    "Microsoft YaHei", system-ui, sans-serif;
+
+  /* 2026-11 视觉重构：墨黑品牌 + 暖纸底 + 单一信号红。
+     参考 FieldRank（暖纸 #FAF9F6 / 墨 #161513 / Geist Mono 数字 / 近乎零阴影）。 */
+  --color-navy: #1d2a44;
+
+  --color-ink: #1a1f2c;
+  --color-ink-2: #2f3644;
+  --color-ink-3: #647084;
+  --color-ink-4: #8b96a8;
+
+  --color-page: #f5f7fa;
+  --color-card: #ffffff;
+  --color-line: #e4e9f0;
+  --color-line-soft: #eef1f6;
+
+  --color-win: #12855a;
+  --color-draw: #9e998e;
+  --color-loss: var(--fm-red, #c8365f);
+
+  --radius-card: 8px;
+}
+
+/* ------------------------------------------------------------------
+   shadcn/ui token bridge
+   shadcn 组件用 --color-background / --color-card / --color-border 这类
+   语义 token；这里把它们映射到项目自己的 --fm-* 变量，深浅色自动跟随。
+------------------------------------------------------------------- */
+@theme inline {
+  /* 品牌强调色 = 深靛蓝（选中态、链接、激活态）；语义色另有 win/loss/draw。
+     压在强调色块上的文字用 --fm-on-accent，压在墨色块上用 --fm-on-ink。 */
+  --color-brand: var(--fm-accent);
+  --color-brand-mid: var(--fm-accent-2);
+  --color-brand-light: var(--fm-accent-soft);
+  --color-live: var(--garnet);
+  --color-live-light: var(--garnet);
+  --color-warn: var(--fm-warn);
+  --color-background: var(--fm-page);
+  --color-foreground: var(--fm-ink);
+  --color-card: var(--fm-card);
+  --color-card-foreground: var(--fm-ink);
+  --color-popover: var(--fm-card);
+  --color-popover-foreground: var(--fm-ink);
+  --color-primary: var(--fm-accent);
+  --color-primary-foreground: var(--fm-on-accent);
+  --color-secondary: var(--fm-hover);
+  --color-secondary-foreground: var(--fm-ink);
+  --color-muted: var(--fm-hover);
+  --color-muted-foreground: var(--fm-ink-3);
+  --color-accent: var(--fm-hover);
+  --color-accent-foreground: var(--fm-ink);
+  --color-destructive: #dd3636;
+  --color-destructive-foreground: #ffffff;
+  --color-border: var(--fm-line);
+  --color-input: var(--fm-line);
+  --color-ring: var(--fm-ink);
+}
+
+:root {
+  --fm-page: #f5f7fa;
+  --fm-card: #ffffff;
+  --fm-surface-2: #f3f5f9;
+  --fm-line: #e4e9f0;
+  --fm-ink: #1a1f2c;
+  --fm-ink-2: #2f3644;
+  --fm-ink-3: #647084;
+  --fm-ink-4: #8b96a8;
+  --fm-line-soft: #eef1f6;
+  --fm-nav: #f5f7fa;
+  --fm-hover: #eef2f7;
+  --fm-skeleton: #e9edf3;
+  --fm-skeleton-shine: #f3f6fa;
+  --fm-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  --fm-shadow-lg: 0 18px 40px -28px rgba(15, 23, 42, 0.25);
+  --fm-radius: 8px;
+  --fm-signal: #e2402b;
+  --fm-on-ink: #ffffff;
+  --fm-warn: #b8791a;
+  /* 冷雾钛白：毛玻璃层与头图遮罩 */
+  --fm-glass: rgba(245, 247, 250, 0.8);
+  --fm-glass-strong: rgba(245, 247, 250, 0.88);
+  --fm-hero-scrim: 245, 247, 250;
+  --fm-radius-chip: 4px;
+  /* 巴萨系配色（2026-11-23 用户指定，比官方色更亮更清爽）：
+     蓝为主（约 70%）、酒红点缀（约 25%）、金极少（约 5%）。 */
+  --blue: #3470d0; /* 白字对比 4.80:1（用户要求 ≥4.5） */
+  --blue-light: #5b9bd5; /* 欧联资格等次级赛事：用户 m14779 要求「浅蓝/天蓝」，不再与墨色混 */
+  --blue-hover: #2f66c8;
+  --link: #2f6bd0;
+  --blue-tint: #eaf1fb;
+  --blue-tint-border: #cfe0f7;
+  --garnet: #c8365f;
+  --garnet-hover: #b3294f;
+  --garnet-tint: #fbeaef;
+  --garnet-tint-border: #f2cad6;
+  --gold: #f2c230;
+  --on-blue: #ffffff;
+  /* 红色体系统一（2026-11-23）：酒红 = 品牌红 = 负/低评分红，只保留一个色相 */
+  --fm-red: #c8365f;
+  --fm-red-text: #b3294f;
+  /* 实色底上的文字（胜/平/负小球、按钮）：两种主题都是白色 */
+  --fm-on-solid: #ffffff; /* 纸底上 ≥4.5:1 */
+  --fm-red-soft: rgba(200, 54, 95, 0.12);
+  /* 蓝→红渐变：标志、导航指示线、顶部装饰线 */
+  --of-grad: linear-gradient(90deg, var(--blue), var(--garnet));
+  /* 硬分割版本：给文字用（渐变中间会发紫，文字上不好看）。
+   * 2026-11-24：交界点收到正中 50% 两侧（36→64），配合字标自身的 w-fit，
+   * 才能做到「一个」偏蓝、「足球」偏红，与左侧 52/60 的圆盘图标呼应。 */
+  --of-grad-split: linear-gradient(
+    90deg,
+    var(--blue) 0%,
+    var(--blue) 36%,
+    var(--garnet) 64%,
+    var(--garnet) 100%
+  );
+  --fm-accent: var(--blue);
+  --fm-accent-2: var(--blue-hover);
+  --fm-accent-soft: var(--blue-tint);
+  --fm-on-accent: var(--on-blue);
+  /* 赛果语义色：绿=胜、灰=平、红=负 */
+  --fm-win: #12855a;
+  --fm-win-soft: rgba(18, 133, 90, 0.12);
+  --fm-draw: #9e998e;
+  --fm-draw-soft: rgba(158, 153, 142, 0.16);
+  --fm-loss: var(--fm-red);
+  --fm-loss-soft: var(--fm-red-soft);
+  /* 评分徽标色阶：8+ 绿 / 7+ 浅绿 / 6+ 灰 / <6 红（用户要求彩色，不要黑块） */
+  --fm-rate-8: #12855a;
+  --fm-rate-7: #46a07c;
+  --fm-rate-6: #9e998e;
+  --fm-rate-5: var(--fm-red);
+  --fm-rate-ink: #ffffff;
+
+  color-scheme: light;
+}
+
+.dark {
+  --fm-page: #0f131a;
+  --fm-card: #171d26;
+  --fm-surface-2: #1b222d;
+  --fm-line: #263040;
+  --fm-ink: #f0f4f8;
+  --fm-ink-2: #d3dae5;
+  --fm-ink-3: #8e9bae;
+  --fm-ink-4: #64718a;
+  --fm-line-soft: #202836;
+  --fm-nav: #0f131a;
+  --fm-hover: #1e2633;
+  --fm-skeleton: #1b222d;
+  --fm-skeleton-shine: #232c3a;
+  --fm-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --fm-shadow-lg: 0 18px 40px -28px rgba(0, 0, 0, 0.8);
+  --fm-radius: 8px;
+  --fm-signal: #ff5a45;
+  --fm-on-ink: #0f131a;
+  --fm-warn: #e0a63a;
+  --fm-glass: rgba(15, 19, 26, 0.8);
+  --fm-glass-strong: rgba(15, 19, 26, 0.9);
+  --fm-hero-scrim: 15, 19, 26;
+  --fm-radius-chip: 4px;
+  --blue: #5f92e8;
+  --blue-light: #6ea8fe; /* 深色主题下的天蓝，与 --blue 同色相更亮一档 */
+  --blue-hover: #8fb3f2;
+  --link: #93b7f5; /* 深色底 ≥9:1（要求 ≥4.5） */
+  --blue-tint: rgba(95, 146, 232, 0.16);
+  --blue-tint-border: rgba(95, 146, 232, 0.36);
+  --garnet: #e0708f;
+  --garnet-hover: #f0a0b6;
+  --fm-red: #e0708f;
+  --fm-red-text: #ec8ba6;
+  --fm-red-soft: rgba(224, 112, 143, 0.18);
+  --garnet-tint: rgba(224, 112, 143, 0.16);
+  --garnet-tint-border: rgba(224, 112, 143, 0.36);
+  --gold: #f2c230;
+  --on-blue: #0f1526;
+  --of-grad: linear-gradient(90deg, var(--blue), var(--garnet));
+  --fm-accent: var(--blue);
+  --fm-accent-2: var(--blue-hover);
+  --fm-accent-soft: var(--blue-tint);
+  --fm-on-accent: var(--on-blue);
+  --fm-win: #3fbe8d;
+  --fm-win-soft: rgba(63, 190, 141, 0.16);
+  --fm-draw: #8f8a80;
+  --fm-draw-soft: rgba(143, 138, 128, 0.2);
+  --fm-loss: var(--fm-red);
+  --fm-loss-soft: var(--fm-red-soft);
+  --fm-rate-8: #3fbe8d;
+  --fm-rate-7: #8fd2b7;
+  --fm-rate-6: #8f8a80;
+  --fm-rate-5: var(--fm-red);
+  --fm-rate-ink: #0e1512;
+
+  color-scheme: dark;
+}
+
+/* ==================================================================
+   设计令牌（Design Tokens）— Round 15 视觉/交互重构
+   规则：字号只允许下面 10 档，所有文字必须引用 --fs-* 变量或 .fs-* 类，
+        不允许在组件里写 text-[13px] / text-[0.8125rem] 这类散值。
+   ================================================================== */
+:root {
+  /* 字号档位（受「外观 → 字号」滑杆影响：--fm-fs 只缩放文字，不缩放间距） */
+  /* 全站字号档位（2026-11-23 用户要求：
+     10 角标 / 12 次要 / 13 辅助说明 / 14 正文 / 15 主导航 / 16 主信息 / 20 展示 / 24 页面大标题） */
+  --fs-10: calc(10px * var(--fm-fs, 1));
+  --fs-12: calc(12px * var(--fm-fs, 1));
+  --fs-13: calc(13px * var(--fm-fs, 1));
+  --fs-14: calc(14px * var(--fm-fs, 1));
+  --fs-15: calc(15px * var(--fm-fs, 1));
+  --fs-16: calc(16px * var(--fm-fs, 1));
+  --fs-20: calc(20px * var(--fm-fs, 1));
+  --fs-24: calc(24px * var(--fm-fs, 1));
+
+  /* 语义字号（组件里只引用这 5 个变量 + 上面档位，不要再写死 px）
+     h1 = 页面大标题 24/700 · h2 = 区块标题 20/600 · h3 = 卡片标题 16/600
+     body = 正文 14/400/1.6 · small = 次要说明 12
+     另有 nav = 主导航 15/600、tab = 二级标签 14/500、more = 查看更多链接 13/500 */
+  --fs-h1: var(--fs-24);
+  --fs-h2: var(--fs-20);
+  --fs-h3: var(--fs-16);
+  --fs-body: var(--fs-14);
+  --fs-small: var(--fs-12);
+  --fs-nav: var(--fs-15);
+  --fs-tab: var(--fs-14);
+  --fs-more: var(--fs-13);
+  --lh-h1: 1.22;
+  --lh-h2: 1.2;
+  --lh-h3: 1.35;
+  --lh-body: 1.6;
+
+  /* 与字号成对的行高，避免「同字号不同行高」 */
+  --lh-10: 1.4;
+  --lh-12: 1.45;
+  --lh-14: 1.55;
+  --lh-16: 1.45;
+  --lh-20: 1.15;
+
+  /* 字重只用 4 档 */
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 560;
+  --fw-bold: 650;
+
+  /* 间距（4px 基准） */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-10: 40px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+
+  /* 圆角 */
+  --r-1: 4px;
+  --r-2: 6px;
+  --r-3: 8px;
+  --r-4: 12px;
+  --r-5: 16px;
+  --r-full: 999px;
+
+  /* 阴影（极轻，靠发丝线与留白分层） */
+  --sh-1: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --sh-2: 0 6px 16px -12px rgba(15, 23, 42, 0.16);
+  --sh-3: 0 18px 40px -28px rgba(15, 23, 42, 0.3);
+
+  /* 动效：时长 5 档 + 3 条缓动（含轻弹簧） */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 240ms;
+  --dur-4: 320ms;
+  --dur-5: 480ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* 评分色阶（低 → 高）：<6 红 / 6 琥珀 / 7 中性 / 8 冷绿 / 9+ 墨绿 */
+  --rate-1: #b4453a;
+  --rate-2: #b07a25;
+  --rate-3: #7a7568;
+  --rate-4: #4c6b57;
+  --rate-5: #1e3a2e;
+  --rate-6: #101c17;
+
+  /* 阵容球场（LineupPitch.module.css 用；深浅主题两套草色） */
+  --pitch-grass: #0e6b41;
+  --pitch-line: rgba(255, 255, 255, 0.5);
+  --pitch-line-strong: rgba(255, 255, 255, 0.6);
+}
+
+.dark {
+  --pitch-grass: #0a5535;
+  --pitch-line: rgba(255, 255, 255, 0.52);
+  --pitch-line-strong: rgba(255, 255, 255, 0.6);
+
+  --rate-1: #e2705f;
+  --rate-2: #d9a15e;
+  --rate-3: #a29c90;
+  --rate-4: #7fa08a;
+  --rate-5: #a8c9b4;
+  --rate-6: #dfeee5;
+}
+
+/* Tailwind v4 默认 border-color 是 currentColor；shadcn 组件依赖 base 层的 border-border。 */
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--fm-line);
+  }
+}
+
+html {
+  height: 100%;
+  /* 全站字号档位：站内字号全是 rem（`text-[0.9688rem]` = 15.5px @16px 根字号），
+     根字号一变整站字号跟着变；Tailwind 的间距也是 rem，所以整体一起缩放。
+     档位由右上角「A」菜单写入 `--fm-fs`（见 components/layout/FontScaleMenu.tsx）。 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* 文字缩放交给 --fs-* 令牌，rem 间距不再跟着变，避免布局抖动 */
+  font-size: 16px;
+}
+
+/* body 不能是 height:100% —— 那样 body 只有一屏高，
+   里面 position: sticky 的顶栏会随 body 走完就消失（滚动后 navTop = -89 实测）。
+   用 min-height 保底一屏，同时允许内容撑高。 */
+body {
+  min-height: 100%;
+}
+
+body {
+  background: var(--fm-page);
+  color: var(--fm-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 放进 base 层：否则未分层规则会压过所有 @layer utilities 的 text-* 类
+   （Tailwind v4 的 utilities 在层里，未分层声明按 CSS Cascade Layers 规则必胜），
+   导致 <Link className="text-white"> 这类写法静默失效、文字继承 --fm-ink。 */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--fm-signal) 22%, transparent);
+}
+
+.fm-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #cfcfcf transparent;
+}
+.fm-scroll::-webkit-scrollbar {
+  height: 4px;
+  width: 4px;
+}
+.fm-scroll::-webkit-scrollbar-thumb {
+  background: #cfcfcf;
+  border-radius: 999px;
+}
+.fm-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.fm-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ============================ animations ============================ */
+
+@keyframes fm-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+.fm-pulse {
+  position: relative;
+  animation: fm-pulse 1.4s ease-in-out infinite;
+}
+/* 直播红点的柔和扩散环：2s 周期，透明度低，不刺眼 */
+.fm-pulse::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 999px;
+  border: 1px solid var(--color-live);
+  opacity: 0;
+  animation: fm-live-ring 2s ease-out infinite;
+}
+@keyframes fm-live-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.45;
+  }
+  70%,
+  100% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes fm-flash {
+  0% {
+    background-color: color-mix(in srgb, var(--fm-signal) 18%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+.fm-flash {
+  animation: fm-flash 0.9s ease-out forwards;
+}
+
+/* 进球/比分变化：数字翻一次（克制版，只做一次） */
+@keyframes fm-score-flip {
+  0% {
+    transform: translateY(58%);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+.fm-score-flip {
+  animation: fm-score-flip 0.32s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+/* 列表逐行进场：stagger 由内联 --i 控制（最多 10 行用，见 MatchRow） */
+@keyframes fm-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fm-row-in {
+  animation: fm-row-in 0.24s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  animation-delay: calc(var(--i, 0) * 14ms);
+}
+
+@keyframes fm-shimmer {
+  0% {
+    background-position: -420px 0;
+  }
+  100% {
+    background-position: 420px 0;
+  }
+}
+.fm-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--fm-skeleton) 0%,
+    var(--fm-skeleton-shine) 50%,
+    var(--fm-skeleton) 100%
+  );
+  background-size: 840px 100%;
+  animation: fm-shimmer 1.4s linear infinite;
+  border-radius: 4px;
+}
+
+@keyframes fm-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fm-rise {
+  animation: fm-rise 0.28s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+@keyframes fm-sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+.fm-sheet {
+  animation: fm-sheet-up 0.26s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes fm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.fm-fade {
+  animation: fm-fade 0.2s ease-out both;
+}
+
+.fm-bar {
+  transition: width 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.fm-underline {
+  transition: transform 0.24s cubic-bezier(0.22, 0.61, 0.36, 1),
+    width 0.24s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-pulse,
+  .fm-flash,
+  .fm-skeleton,
+  .fm-rise,
+  .fm-sheet,
+  .fm-fade {
+    animation: none !important;
+  }
+  .fm-pulse::after {
+    display: none;
+  }
+  .fm-bar,
+  .fm-underline {
+    transition: none !important;
+  }
+}
+
+.fm-pitch {
+  background-color: #0f7a4a;
+  background-image: repeating-linear-gradient(
+    180deg,
+    #0f7a4a 0 8.33%,
+    #0d6f43 8.33% 16.66%
+  );
+}
+
+/* ============================ 设计系统补丁 ============================
+   2026-11-17：桌面端重排。统一卡片、段标题、等宽数字与焦点环，
+   让列表页在 ≥1440 宽度下也能保持信息密度，而不是把手机版拉宽。
+------------------------------------------------------------------- */
+.fm-card {
+  background: var(--fm-card);
+  border: 1px solid var(--fm-line);
+  border-radius: var(--fm-radius);
+}
+
+.fm-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--fm-line-soft);
+  font-size: var(--fs-14);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+/* ============================ 分层（无模糊） ============================
+   L1（卡片层）：整块卡片，实色 + 1px 描边 + 极轻投影。
+   L2（分组层）：列表里的一组比赛，比卡片低一档的底色，靠“色调差”而不是模糊分层。
+   之前的 backdrop-filter 玻璃方案在这里全部去掉：模糊在纯色底上既看不出，
+   又让深色下的文字边缘发虚。
+------------------------------------------------------------------- */
+.fm-glass {
+  background: var(--fm-card);
+  border: 1px solid var(--fm-line);
+  border-radius: var(--fm-radius);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.fm-glass-soft {
+  background: var(--fm-surface-2);
+  border: 1px solid var(--fm-line);
+  border-radius: 12px;
+}
+
+/* 吸顶条：滚动时行从下面“滑进去”，必须不透明 + 底部细线 + 一点投影，
+   否则会透出被切一半的比赛行（就是用户截图里那个 bug 的观感）。 */
+.fm-sticky-bar {
+  /* 冷雾毛玻璃：0.88 透明度 + 18px 模糊，既保留穿透氛围，
+     又不会像早期 0.5 半透那样透出「被切一半的比赛行」。 */
+  background: var(--fm-glass-strong);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+  border-bottom: 1px solid var(--fm-line-soft);
+  /* Round 32：吸顶时给下方赛程一个明确的裁切边界（1px 细线 + 极轻投影），
+     避免滚动内容直接穿过去显得生硬。 */
+  transition: box-shadow 160ms ease, border-color 160ms ease;
+}
+.fm-sticky-bar[data-stuck="true"] {
+  border-bottom-color: var(--fm-line);
+  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.28);
+}
+.dark .fm-sticky-bar[data-stuck="true"] {
+  border-bottom-color: var(--fm-line);
+  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.55);
+}
+.fm-glass-nav,
+.fm-glass-bar {
+  background: var(--fm-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+@supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .fm-glass-nav,
+  .fm-glass-bar,
+  .fm-sticky-bar {
+    background: var(--fm-card);
+  }
+}
+/* 顶部主导航底缘 1px 蓝红渐变装饰线（比顶部 2px 更淡，只在边缘提亮） */
+.fm-glass-nav::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(58, 118, 216, 0.28),
+    rgba(200, 54, 95, 0.28),
+    transparent
+  );
+}
+
+/* 分组不再套卡片：联赛分组用一条 --fm-surface-2 的浅底带 + 上下细线分隔
+   （见 components/match/LeagueSection.tsx），长列表因此是一整块连续面。 */
+
+.fm-kbd {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* 冷雾钛白：全站数字等宽（比分 / 时间 / xG / 积分 / 跑动 / 转会费） */
+body {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.fm-focus:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+@media (min-width: 1024px) {
+  .fm-dense {
+    font-size: var(--fs-14);
+  }
+}
+
+
+/* ============================ 编辑式排版（2026-11 重构） ============================
+   为什么用语义类而不是到处写 text-[0.Nrem]：
+   上一轮虽然把字号收敛到 8 档，但同一个角色在不同页面仍会被写成 13/13.5/14，
+   于是又出现「每页字号不一样」。这里把「角色 → 字号」固定成类，
+   页面只声明角色，不再各自写数字。新增页面也必须用这些类。
+--------------------------------------------------------------------------------- */
+@layer components {
+  /* 展示级：首页 hero 的一句大标题 */
+  .t-display {
+    font-size: var(--fs-20);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  @media (min-width: 1024px) {
+    .t-display {
+      font-size: var(--fs-20);
+    }
+  }
+
+  /* 页面大标题（二级页 PageHead）：24 / 700 */
+  .t-h1 {
+    font-size: var(--fs-h1);
+    line-height: var(--lh-h1);
+    letter-spacing: -0.015em;
+    font-weight: 700;
+  }
+
+  /* 区块标题：20 / 600 */
+  .t-h2 {
+    font-size: var(--fs-h2);
+    line-height: var(--lh-h2);
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+
+  /* 卡片标题：16 / 600 */
+  .t-h3 {
+    font-size: var(--fs-h3);
+    line-height: var(--lh-h3);
+    font-weight: 600;
+  }
+
+  /* 主导航：15 / 600 —— 必须明显强于二级标签（14 / 500） */
+  .t-nav {
+    font-size: var(--fs-nav);
+    line-height: 1.2;
+    font-weight: 600;
+  }
+
+  /* 二级标签（联赛/比赛/球队/球员 tabs）：14 / 500，选中 600 */
+  .t-tab {
+    font-size: var(--fs-tab);
+    line-height: 1.2;
+    font-weight: 500;
+    /* 悬停时轻浮起 + 柔和阴影：用独立的 translate 属性，不写 transform，
+       避免和定位 / 独立 scale 机制互相覆盖。 */
+    transition:
+      color var(--dur-2) var(--ease-out),
+      translate var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+  .t-tab[aria-current="page"],
+  .t-tab[data-active="true"] {
+    font-weight: 600;
+  }
+
+  /* 「查看全部 / 查看完整」类跳转：13 / 500 */
+  .t-more {
+    font-size: var(--fs-more);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+
+  /* 行主信息：队名、球员名、新闻标题、联赛名 */
+  .t-title {
+    font-size: var(--fs-16);
+    line-height: 1.35;
+    font-weight: 520;
+  }
+
+  /* 正文/说明：14 / 400 / 1.6 */
+  .t-body {
+    font-size: var(--fs-body);
+    line-height: var(--lh-body);
+    font-weight: 400;
+  }
+
+  /* 次要信息：俱乐部、日期、来源、注释 */
+  .t-meta {
+    font-size: var(--fs-12);
+    line-height: 1.45;
+    font-weight: 420;
+    color: var(--fm-ink-3);
+  }
+
+  /* 微标签：分组头、表头、徽标（等宽大写 + 字距） */
+  .t-label {
+    font-size: var(--fs-12);
+    line-height: 1.2;
+    font-weight: 560;
+    /* 中文不能用 .08em 的字距，会变成「英 格 兰」；
+       拉丁字母需要疏排时用 .t-label-latin。 */
+    letter-spacing: 0.02em;
+    color: var(--fm-ink-3);
+  }
+  .t-label-latin {
+    font-size: var(--fs-12);
+    line-height: 1.2;
+    font-weight: 560;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fm-ink-3);
+  }
+
+  /* 数字：比分、积分、xG、时间 —— 一律等宽对齐 */
+  .t-num {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    letter-spacing: -0.01em;
+  }
+}
+
+/* 发丝线分区：代替卡片阴影 */
+.fm-rule {
+  border-top: 1px solid var(--fm-line);
+}
+
+/* 区块表皮：白面直铺，不是卡片 */
+.fm-surface {
+  background: var(--fm-card);
+}
+
+/* 分组头：薄条 + 细线，吸顶时像“抽屉口” */
+.fm-grouphead {
+  background: var(--fm-surface-2);
+  border-top: 1px solid var(--fm-line);
+  border-bottom: 1px solid var(--fm-line);
+}
+
+/* 实心按钮/标签：墨底白字（替代绿色胶囊） */
+.fm-solid {
+  background: var(--fm-ink);
+  color: var(--fm-card);
+}
+.fm-solid:hover {
+  background: var(--fm-ink-2);
+}
+
+/* ============================ 字号工具类 ============================
+   全站唯一允许的字号入口。nearest-tier：
+   10 = 极小角标 / 10–12  • 12 = 图例、副标、表头
+   13 = 次要说明            • 14 = 正文（默认）
+   15 = 正文强调            • 16 = 列表主信息 / 卡片标题
+   17 = 小标题              • 18 = 区块标题
+   19 = 重点数字            • 20 = 页面主标题 / 评分大数字
+=================================================================== */
+@layer utilities {
+  .fs-10 { font-size: var(--fs-10); line-height: var(--lh-10); }
+  .fs-12 { font-size: var(--fs-12); line-height: var(--lh-12); }
+  .fs-14 { font-size: var(--fs-14); line-height: var(--lh-14); }
+  .fs-16 { font-size: var(--fs-16); line-height: var(--lh-16); }
+  .fs-13 { font-size: var(--fs-13); line-height: 1.45; }
+  .fs-15 { font-size: var(--fs-15); line-height: 1.4; }
+  .fs-20 { font-size: var(--fs-20); line-height: var(--lh-20); }
+  .fs-24 { font-size: var(--fs-24); line-height: var(--lh-h1); }
+
+  /* 数字必须等宽，避免比分/评分跳动 */
+  .num {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+  }
+
+  /* 入场：默认可见；只有 JS 跑起来（html.js）才隐藏，
+     由 MotionRoot 的 IntersectionObserver 打 data-inview="true" 渐显。
+     这样脚本失败 / 无 JS 时内容不会消失（内容优先于动画）。 */
+  .js [data-reveal]:not([data-inview="true"]) {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  [data-reveal] {
+    transition:
+      opacity var(--dur-5) var(--ease-out),
+      transform var(--dur-5) var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  /* 可点卡片的统一微交互：悬停轻微上浮 + 按下回弹 */
+  .fm-lift {
+    transition:
+      transform var(--dur-2) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out),
+      border-color var(--dur-2) var(--ease-out),
+      box-shadow var(--dur-2) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .fm-lift:hover {
+      /* 只用 scale 与阴影反馈：位移会让「悬停前后中心点不变」的约束失效 */
+      scale: 1.012;
+      box-shadow: var(--sh-2);
+    }
+  }
+  .fm-lift:active {
+    scale: 0.985;
+    transition-duration: var(--dur-1);
+  }
+
+  /* 按钮按下：只做压感，不位移父级 */
+  .fm-press {
+    transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-1) linear;
+  }
+  .fm-press:active {
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js [data-reveal]:not([data-inview="true"]) {
+    opacity: 1;
+    transform: none;
+  }
+  [data-reveal] {
+    transition: none;
+  }
+  .fm-lift,
+  .fm-press,
+  .fm-row-in,
+  .fm-flash,
+  .fm-score-flip {
+    animation: none !important;
+    transition-duration: 1ms !important;
+    transform: none !important;
+  }
+}
+
+/* ============================ 可访问性与细节 ============================
+   焦点环用墨色 2px，键盘操作可见；`:focus-visible` 不会在鼠标点击时出现。
+   链接/按钮统一 4px 圆角偏移，和卡片圆角体系一致。
+------------------------------------------------------------------- */
+:where(a, button, [role="button"], input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--fm-ink);
+  outline-offset: 2px;
+  border-radius: var(--r-1);
+}
+
+/* 搜索框：外层容器用 :focus-within 画圆角蓝色聚焦环，内层 input 不允许再出现
+   浏览器默认的黑色直角 outline（:where() 规则在 cascade 上压过了 outline-none 工具类）。 */
+[data-search-shell] {
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+[data-search-shell]:focus-within {
+  border-color: var(--blue) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent) !important;
+}
+
+[data-search-shell] input,
+[data-search-shell] input:hover,
+[data-search-shell] input:focus,
+[data-search-shell] input:focus-visible {
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+  border: 0;
+  background: transparent;
+}
+
+/* 滚动条跟随主题，浅色下不再出现刺眼灰条 */
+.fm-scroll {
+  scrollbar-color: var(--fm-ink-4) transparent;
+}
+.fm-scroll::-webkit-scrollbar-thumb {
+  background: var(--fm-ink-4);
+}
+
+/* 队徽底座：第三方队徽 PNG 常自带白边，深色主题下垫一层极浅中性底，
+ * 光照感更统一；浅色主题不加（白底上反而会显脏）。 */
+.crest {
+  display: inline-grid;
+  place-items: center;
+  border-radius: var(--r-full);
+}
+/* 深色主题下，欧冠这类「深色线条」队徽/联赛标志糊进背景。
+   给一层浅色圆底衬（不是反相：反相会把巴萨队徽之类的彩色 logo 弄坏）。 */
+.dark img[data-league-logo] {
+  background: #f4f3ef;
+  border-radius: 999px;
+  padding: 1.5px;
+  box-sizing: border-box;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.dark .crest {
+  background: color-mix(in srgb, var(--fm-ink) 6%, transparent);
+  padding: 2px;
+}
+
+/* ------------------------------------------------------------------
+   巴萨系点缀工具类（2026-11-23）
+   .of-grad-text  蓝→红渐变文字（标志字标）
+   .of-grad-bar   蓝→红渐变细线（顶部装饰线 / 导航指示线）
+   .of-garnet     酒红文字
+   .of-garnet-chip  浅红底 + 红边的次要标签
+   .of-blue-chip  浅蓝底 + 蓝边的次要标签
+------------------------------------------------------------------- */
+.of-grad-text {
+  background: var(--of-grad-split);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.of-grad-bar {
+  background: var(--of-grad);
+}
+.of-garnet {
+  color: var(--garnet);
+}
+.of-garnet-chip {
+  background: var(--garnet-tint);
+  border: 1px solid var(--garnet-tint-border);
+  color: var(--garnet-hover);
+}
+.of-blue-chip {
+  background: var(--blue-tint);
+  border: 1px solid var(--blue-tint-border);
+  color: var(--link);
+}
+
+/* ------------------------------------------------------------------
+   悬停「放大镜」微交互（用户 2026-11-23 指定：改为全局生效，新页面自动继承）
+   - 默认：所有可点击元素（a / button / [role=button] / summary）放大 1.02
+   - .hv：卡片、媒体块 → 1.02；.hv-sm：小元素（按钮、chip、头像）→ 1.04
+   - 行内文字链接不缩放（只加下划线），避免段落抖动
+   - 表格行、整行列表项不缩放（父级 overflow-clip 会裁切，改用底色高亮）
+   - 只动 transform / box-shadow，不改盒模型；触屏与「减少动画」全部关闭
+------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  /* 全站悬停规范（v4，2026-11-23）：
+     · 只用独立的 scale 属性（不是 transform: scale），这样不会覆盖元素自身的
+       transform / translate（球员头像的 translate(-50%,-50%) 居中、箭头的 -translate-y-1/2、
+       入场动画的 transform 关键帧都靠这个保住）
+     · 绝对定位元素（箭头、角标、弹层）禁止在悬停时改 position，否则会掉回文档流造成整块跳动
+     · 大元素（卡片 / 整行列表 / 模块）scale 1.03；小元素（按钮 / 标签页 / 导航项 / chip / 头像 / 队徽 / 星标）1.05
+     · 积分榜行：整行 scale 1.02 + 浅色高亮 + 阴影
+     · transition 一并带上 color/background/opacity，覆盖工具类的 transition-colors，避免「跳一下」
+     · 只在 hover:hover + pointer:fine 生效；prefers-reduced-motion 全关 */
+  a[href]:not([data-no-hover]),
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  summary {
+    transition: scale var(--dur-3) var(--ease-out),
+      transform var(--dur-3) var(--ease-out),
+      box-shadow var(--dur-3) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out),
+      color var(--dur-2) var(--ease-out),
+      opacity var(--dur-2) var(--ease-out);
+  }
+  a[href]:not([data-no-hover]):hover,
+  [role="tab"]:hover,
+  summary:hover,
+  button:not(:disabled):hover,
+  [role="button"]:not([aria-disabled="true"]):hover {
+    scale: 1.03;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    z-index: 5;
+  }
+  /* 小元素放大 5%：按钮、chip、头像、队徽、星标、标签页 */
+  button:not(:disabled):hover,
+  [role="tab"]:hover,
+  summary:hover,
+  .hv-sm:hover,
+  .crest:hover {
+    scale: 1.05;
+  }
+  /* 段落/标题里的行内链接：不缩放，只给下划线反馈 */
+  :where(p, li, .t-body, .t-title, .t-meta, .t-label) a[href]:hover {
+    scale: none;
+    box-shadow: none;
+    z-index: auto;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  /* 表格行内的链接不缩放（列会错位），行缩放交给 tr[data-srow] */
+  tr a[href]:hover,
+  [data-row] a[href]:hover,
+  a[href][data-row]:hover,
+  a[href][data-srow]:hover {
+    scale: none;
+    box-shadow: none;
+    z-index: auto;
+  }
+  /* 积分榜行（全站统一）：整行 scale 1.02 + 浅色高亮 + 阴影
+     · 用 scale 属性，不碰 transform（<tr> 本身没有 transform，但保持全站一致）
+     · table 外层在 lg 下 overflow-x: visible（components/ui/table.tsx），
+       放大后由卡片圆角裁掉最多 13px 背景，不会出现横向滚动条 */
+  tr[data-srow],
+  [data-srow] {
+    transition: scale var(--dur-3) var(--ease-out),
+      background-color var(--dur-3) var(--ease-out),
+      box-shadow var(--dur-3) var(--ease-out);
+  }
+  tr[data-srow]:hover,
+  [data-srow]:hover {
+    scale: 1.02;
+    background-color: var(--fm-hover);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    /* 表格行本身在文档流里，relative 只为让阴影压在相邻行之上；
+       不会改变盒子尺寸或位置（几何审计里行中心点位移 = 0）。 */
+    position: relative;
+    z-index: 5;
+  }
+  a.hv {
+    position: relative;
+    z-index: 0;
+  }
+  a.hv:hover,
+  .hv:hover {
+    scale: 1.03;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    z-index: 5;
+  }
+  .hv-sm {
+    position: relative;
+    z-index: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(a[href], button, [role="button"], summary),
+  .hv,
+  .hv-sm,
+  [data-srow],
+  .hv:hover,
+  .hv-sm:hover,
+  [data-srow]:hover {
+    transition: none;
+    scale: none;
+    transform: none;
+    box-shadow: none;
+  }
+}
+
+/* ==================================================================
+   悬停放大补充（2026-11-23 用户要求：全站可点击元素统一生效）
+   · 大元素（卡片/整行列表）→ 3%；小元素（标签页/按钮/胶囊/导航项）→ 5%
+   · 只用独立的 scale 属性（不写 transform，避免覆盖 translate 定位，
+     这是「阵容头像悬停偏移 / 日期条箭头抖动」两个 bug 的根因）
+   · 全宽整行在卡片里会被 overflow-clip 裁掉横向放大，视觉上看不出来，
+     所以这类行改为「外层高亮 + 内层内容缩放」（data-zoom-inner）
+   ================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  /* 二级标签页 / 筛选胶囊 / 顶部导航：5%
+     基础规则是 a[href]:not([data-no-hover]):hover（特异度 0,3,1），
+     所以这里必须写成 a[href][data-tab]:hover 才能打平并靠文件顺序覆盖（1.05），
+     否则会被基础规则的 1.03 压回去。 */
+  a[href][data-tab]:hover,
+  a[href][data-chip]:hover,
+  a[href][data-nav]:hover,
+  button[data-tab]:hover,
+  button[data-chip]:hover,
+  button[data-nav]:hover,
+  [role="button"][data-tab]:hover,
+  [role="button"][data-chip]:hover {
+    scale: 1.05;
+    z-index: 6;
+  }
+
+  /* 二级标签「轻浮起」：上移 1px + 冷色柔和阴影（容器 lg 下不裁切，见 TabsBar）。
+     只写在二级标签上，导航项/胶囊保持原样。 */
+  a[href][data-tab]:hover {
+    translate: 0 -1px;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  /* 全宽列表行：行本身不缩放（会被卡片 overflow-clip 裁掉横向部分，看不出效果），
+     只做高亮 + 阴影；内容内层缩放 3%。 */
+  .hv-row {
+    position: relative;
+    transition: box-shadow var(--dur-3) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+  a[href].hv-row:hover,
+  .hv-row:hover {
+    scale: none;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    background-color: var(--fm-hover);
+    position: relative;
+    z-index: 5;
+  }
+  .hv-row [data-zoom-inner] {
+    transition: scale var(--dur-3) var(--ease-out);
+    transform-origin: center center;
+  }
+  .hv-row:hover [data-zoom-inner] {
+    scale: 1.03;
+  }
+
+  /* 整行悬停时，行内的小标签/链接不要重复缩放 */
+  .hv-row:hover [data-zoom-inner] [data-tab],
+  .hv-row:hover [data-zoom-inner] [data-chip] {
+    scale: none;
+  }
+  .hv-row:hover [data-zoom-inner] a[href]:hover {
+    scale: none;
+  }
+
+  /* 比赛页补充（2026-11-24 用户要求）：
+     · .hv-card —— 可点击卡片（全场最佳、最佳球员行、主客队块）：底色 + 8% 阴影 + 内层 2%
+     · .hv-line —— 纯阅读行（事件时间轴、数据统计、洞察/战绩/关于比赛）：底色 + 6% 阴影 + 内层 1.5%
+     与 .hv-row 同理，外层不缩放，避免被卡片 overflow-clip 裁掉横向放大。 */
+  .hv-card {
+    transition: box-shadow var(--dur-3) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+  .hv-card:hover,
+  a[href].hv-card:hover {
+    scale: none;
+    background-color: var(--fm-hover);
+    /* 带链接的卡片：基础规则 a[href]:hover（0,3,1）比 .hv-card（0,1,0）更具体，
+       不写成 a[href].hv-card:hover 的话阴影会被基础规则的黑 10% 盖掉 */
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    position: relative;
+    z-index: 4;
+  }
+  .hv-card [data-zoom-inner] {
+    transition: scale var(--dur-3) var(--ease-out);
+    transform-origin: center center;
+  }
+  .hv-card:hover [data-zoom-inner] {
+    scale: 1.02;
+  }
+
+  .hv-line {
+    transition: box-shadow var(--dur-3) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+  .hv-line:hover,
+  a[href].hv-line:hover,
+  summary.hv-line:hover {
+    scale: none;
+    background-color: var(--fm-hover);
+    /* 同上：链接行/摘要行带 a[href]/summary 时基础 hover 更具体 */
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    position: relative;
+    z-index: 3;
+  }
+  .hv-line [data-zoom-inner] {
+    transition: scale var(--dur-3) var(--ease-out);
+    transform-origin: center center;
+  }
+  .hv-line:hover [data-zoom-inner] {
+    scale: 1.015;
+  }
+
+  /* 卡片内的积分榜行（球队页迷你积分榜）：外层高亮 + 8% 阴影 + 内层 2%。
+     当前球队行本身已有浅蓝底色（data-me），悬停时再加深一档，
+     否则「本来就有底色 → 悬停看不出任何反馈」。 */
+  .hv-srow {
+    transition: box-shadow var(--dur-3) var(--ease-out),
+      background-color var(--dur-2) var(--ease-out);
+  }
+  a[href].hv-srow:hover,
+  .hv-srow:hover {
+    scale: none;
+    background-color: var(--fm-hover);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    position: relative;
+    z-index: 5;
+  }
+  /* 当前球队行有 inline 底色，hover 的 background-color 会被 inline 压掉，
+     改用 inset 阴影叠一层淡蓝，保证「悬停一定看得出加深」。 */
+  a[href].hv-srow[data-me]:hover {
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08),
+      inset 0 0 0 999px color-mix(in srgb, var(--blue) 9%, transparent);
+  }
+  .hv-srow [data-zoom-inner] {
+    transition: scale var(--dur-3) var(--ease-out);
+    transform-origin: center center;
+  }
+  .hv-srow:hover [data-zoom-inner] {
+    scale: 1.02;
+  }
+
+  /* 基础规则 a[href]:not([data-no-hover]):hover（特异度 0,3,1）比 .hv-card/.hv-line（0,1,0）高，
+     会把整张卡片放大而不是内层，导致超宽卡片被 overflow-clip 裁边。这里用同等特异度覆盖回 none。 */
+  a[href].hv-card:hover,
+  a[href].hv-line:hover,
+  button.hv-card:hover,
+  button.hv-line:hover,
+  summary.hv-card:hover,
+  summary.hv-line:hover,
+  [role="button"].hv-card:hover {
+    scale: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv-row:hover [data-zoom-inner],
+  .hv-card:hover [data-zoom-inner],
+  .hv-line:hover [data-zoom-inner],
+  .hv-srow:hover [data-zoom-inner] {
+    scale: none;
+  }
+  [data-tab]:hover,
+  [data-chip]:hover,
+  [data-nav]:hover {
+    scale: none;
+  }
+}
+
+/* 射门图圆点 / 攻势图节点：悬停放大高亮（数据层有点位明细，见 <title> 提示） */
+.shot-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: scale var(--dur-2) var(--ease-out), filter var(--dur-2) var(--ease-out);
+  cursor: pointer;
+}
+.shot-dot:hover {
+  scale: 1.7;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.95)) brightness(1.2);
+}
+.mom-dot {
+  transition: fill var(--dur-2) var(--ease-out);
+  cursor: default;
+}
+.mom-dot:hover {
+  fill: rgba(52, 112, 208, 0.12);
+}
+.mom-dot[data-side="away"]:hover {
+  fill: rgba(200, 54, 95, 0.12);
+}
+
+/* ==================================================================
+   比分组件（全站统一）：首页赛程行与联赛页「赛程与赛果」共用
+   · 白底/浅底 + 1px 边框 + 4px 圆角 + 等宽数字，16 / 600
+   ================================================================== */
+.score-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 54px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: var(--r-1);
+  border: 1px solid var(--fm-line-soft);
+  background: var(--fm-surface-2);
+  color: var(--fm-ink);
+  font-size: var(--fs-16);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+.score-pill[data-live="true"] {
+  color: var(--fm-red-text);
+  border-color: var(--fm-red-soft);
+  background: color-mix(in srgb, var(--fm-red) 8%, var(--fm-card));
+}
+.score-pill[data-dim="true"] {
+  color: var(--fm-ink-4);
+}
+.score-pill--wide {
+  min-width: 58px;
+}
+.score-pill--compact {
+  min-width: 46px;
+  height: 22px;
+  padding: 0 4px;
+  font-size: var(--fs-14);
+}
+
+/* 「查看全部 →」统一：13 / 500，颜色 --link，悬停 --blue-hover */
+.link-more {
+  font-size: var(--fs-more);
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--link);
+  transition: color var(--dur-2) var(--ease-out);
+}
+.link-more:hover {
+  color: var(--blue-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* 金色点缀（克制使用）：榜首编号、射手榜第一、收藏星标 */
+.gold-mark {
+  color: var(--gold);
+}
+
+
+/* ============================ 冷雾钛白：首页氛围头图 ============================
+   21:9 球场全景（public/images/hero-stadium.webp，143KB，2160×926 WebP）。
+   全视口宽（full-bleed）铺满：背景层脱离居中容器，文字层仍与三栏对齐；
+   高度随屏宽平滑变化 clamp(140px, 13.5vw, 210px)（移动端 140px、1920 屏 210px）。
+   左侧用 --fm-page 柔和渐隐保护文字对比度（不糊白球场）；底部 56px 融进页面底色；
+   深色模式叠夜场暗幕。子页面不叠加头图。
+----------------------------------------------------------------------------- */
+/* 品牌标识（Round 31.1）：中文主标单色 + 英文副标中性灰，两行紧凑左对齐。
+   字距/字号集中在这里，390×844 断点单独收紧，避免行内样式无法响应式。 */
+.of-brand {
+  line-height: 1;
+}
+.of-brand-lines {
+  line-height: 1;
+}
+/* Round 32：品牌块改成 56px 矩形，中文两字两端对齐、英文副标 9px 撑满同宽。
+   组件里用内联/Tailwind 精确控制，这里保留同名基础样式做兜底与 390 收紧。 */
+.of-brand-name {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.15;
+  color: var(--fm-ink);
+  white-space: nowrap;
+}
+.of-brand-sub {
+  display: block;
+  width: 100%;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--fm-ink-3);
+  white-space: nowrap;
+}
+.dark .of-brand-sub {
+  color: #9fb0c7;
+}
+@media (max-width: 639px) {
+  .of-brand-name {
+    font-size: 15px;
+    letter-spacing: 0.14em;
+  }
+  .of-brand-sub {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+  }
+}
+
+/* Round 32.1：导航栏品牌改为「单枚图标」，桌面 36×36、移动 32×32，
+   与 56px 顶栏垂直居中；文字标识只保留在首页头卡/设置页/页脚。 */
+.brand-lockup-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+}
+@media (max-width: 767px) {
+  .brand-lockup-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+  }
+}
+
+.fm-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* 全视口宽（full-bleed）：外层 <main> 有 max-w 约束，用对称负外边距把它撑到 100vw。
+     width:auto 才能让负外边距生效（width:100% 会被 100% 的父宽度锁死）。 */
+  width: auto;
+  margin-inline: calc(50% - 50vw);
+  height: clamp(140px, 13.5vw, 210px);
+}
+/* 文字层：与下方三栏同宽同内距，垂直铺满头图 */
+.fm-hero-inner {
+  height: 100%;
+}
+.fm-hero-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  object-position: 50% 80%;
+}
+/* 1024–1439 区间 <main> 没有达到 max-w-1400，头图两侧比内容区各宽半个滚动条，
+   文字层多加 8px 内距保持与三栏左缘对齐（≥1440 时两者天然对齐） */
+@media (min-width: 1024px) and (max-width: 1439px) {
+  .fm-hero-inner {
+    padding-inline: 44px;
+  }
+}
+/* 手机端头图很矮（140px）：取景上移一点，让蓝红灯带与草皮上沿露出来 */
+@media (max-width: 639px) {
+  .fm-hero-img {
+    object-position: 50% 62%;
+  }
+}
+/* ============================================================
+   Hero 头卡（Round 31.2）：居中圆角 · 深蓝球场头卡
+   与下方三栏严格同宽同左缘；满屏暗黑通栏改为 16px 圆角卡片
+   ============================================================ */
+.fm-hero-wrap {
+  width: 100%;
+  margin-top: 16px;
+}
+.fm-hero-card {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+}
+@media (min-width: 768px) {
+  .fm-hero-card {
+    height: 120px;
+    min-height: 116px;
+    box-shadow: 0 8px 24px rgba(15, 36, 84, 0.14);
+  }
+}
+.dark .fm-hero-card {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.fm-hero-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 55%;
+}
+/* 品牌深蓝渐变遮罩（不再用死黑）：与 #3A76D8 主色同色温 */
+.fm-hero-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    95deg,
+    rgba(11, 28, 66, 0.94) 0%,
+    rgba(13, 35, 82, 0.78) 38%,
+    rgba(13, 35, 82, 0.28) 68%,
+    rgba(10, 20, 45, 0.22) 100%
+  );
+}
+@media (max-width: 639px) {
+  .fm-hero-card::before {
+    background: linear-gradient(
+      105deg,
+      rgba(11, 28, 66, 0.92) 0%,
+      rgba(13, 35, 82, 0.78) 60%,
+      rgba(10, 20, 45, 0.45) 100%
+    );
+  }
+}
+.fm-hero-inner {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+@media (min-width: 1024px) {
+  .fm-hero-inner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 28px;
+  }
+}
+/* 左侧文案（强制白字体系，亮/暗一致） */
+.of-hero-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #93c5fd;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+.of-hero-title {
+  margin: 0;
+  font-size: calc(20px * var(--fm-fs, 1));
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.15;
+  color: #ffffff;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+@media (min-width: 1024px) {
+  .of-hero-title {
+    font-size: calc(25px * var(--fm-fs, 1));
+  }
+}
+.of-hero-sub {
+  margin-top: 8px;
+  font-size: calc(12px * var(--fm-fs, 1));
+  font-weight: 500;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.86);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+@media (min-width: 1024px) {
+  .of-hero-sub {
+    font-size: calc(13px * var(--fm-fs, 1));
+  }
+}
+/* 右侧统计：深蓝半透明毛玻璃胶囊 */
+.fm-hero-stats {
+  display: inline-flex;
+  width: fit-content;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  background: rgba(9, 19, 44, 0.68);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+}
+.fm-hero-stats-divider {
+  width: 1px;
+  height: 28px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.fm-hero-stat-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: calc(11px * var(--fm-fs, 1));
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: rgba(255, 255, 255, 0.72);
+}
+.fm-hero-stat-num {
+  margin-top: 2px;
+  font-size: calc(20px * var(--fm-fs, 1));
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.fm-hero-stat-unit {
+  margin-left: 2px;
+  font-size: calc(11px * var(--fm-fs, 1));
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+}
+.fm-hero-live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #fb7185;
+  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.18);
+}
+.of-hero-date {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: rgba(255, 255, 255, 0.66);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+}
+@media (min-width: 1024px) {
+  .fm-hero-stats {
+    gap: 16px;
+    padding: 12px 20px;
+  }
+}
+
+
+
+/* full-bleed 头图可能在有传统滚动条的平台上多出 1 个滚动条宽度，裁掉横向溢出 */
+html {
+  overflow-x: clip;
+}
+
+/* ------------------------------------------------------------------
+   Telegram Mini App（Round 36）
+   仅在桥接组件确认「真实 TG 环境」后给 <html> 挂 data-tg-webapp="1"；
+   普通浏览器不会有这个属性，以下两条规则零命中、零影响。
+   ------------------------------------------------------------------ */
+html[data-tg-webapp="1"] body {
+  /* 底部安全区：iPhone Home Indicator / Android 手势条 */
+  padding-bottom: max(12px, env(safe-area-inset-bottom), var(--tg-safe-bottom, 0px));
+}

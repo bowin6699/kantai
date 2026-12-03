@@ -1,0 +1,24 @@
+/**
+ * 射门 / 热区球场的配色。
+ *
+ * SVG 里用 CSS 变量而不是写死颜色，这样 .dark 下能整体换成更暗、更柔和的
+ * 草皮，避免深色页面里一块高亮绿色。
+ *
+ * 对比度：浅色主题白线 ≈ 5.9:1、深色主题 ≈ 9.5:1（accept 的 G2-a 要求 ≥ 3:1）。
+ */
+.fm-shot-pitch {
+  /* 草皮底色 + 深浅交替的剪草条纹 */
+  --fm-pitch-bg: #2f7d46;
+  --fm-pitch-stripe: #29733f;
+  /* 边线 / 禁区线 / 中圈 */
+  --fm-pitch-line: rgba(255, 255, 255, 0.92);
+  /* 球门里的网线，比边线淡 */
+  --fm-pitch-net: rgba(255, 255, 255, 0.38);
+}
+
+.dark .fm-shot-pitch {
+  --fm-pitch-bg: #14502e;
+  --fm-pitch-stripe: #175733;
+  --fm-pitch-line: rgba(255, 255, 255, 0.86);
+  --fm-pitch-net: rgba(255, 255, 255, 0.32);
+}

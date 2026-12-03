@@ -1,0 +1,55 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * 比赛页「事件时间轴」手机端对称网格（只在 <640px 生效）
+ *
+ * 问题（2026-11-25 用户报「手机端换人事件主客队左右错位」）：
+ * 时间轴行原本是 flex：[主队 flex-1] [分钟] [客队 flex-1]。
+ * 换人事件的球员名很长（如「利内凯尔·罗德里古埃斯·多斯桑托斯 / 塞尔吉·索兰斯」），
+ * 客队列作为 flex 项默认 min-width:auto，缩不到文字宽度以下；负空间只能从
+ * 空着的主队列里扣，于是分钟被推到屏幕左侧、客队名字左半截落进左半场。
+ * 390×844 实测：85' 换人行客队列 left≈72 / right≈417（中线在 187，视口 390）。
+ *
+ * 修复：<640px 下整行改为固定三列网格 —— 左右各 minmax(0,1fr) 等宽、中间 36px
+ * 留给分钟。列宽由网格定死，主队永远在第 1 列右侧对齐、客队永远在第 3 列左侧
+ * 对齐，内容再长也只能在自己的列里省略号截断，不可能把对面挤走或换到左边。
+ *
+ * 桌面端（≥640px）本文件不写任何规则：原 flex 行、gap、pr-1/pl-1 视觉零回退。
+ * 依赖：Tailwind v4 把 utilities 放在 @layer 里，本文件未分层（unlayered），
+ * 同属性下未分层样式优先，因此 display/align-items/column-gap 能覆盖
+ * `.flex` / `.items-stretch` / `.gap-2`；再叠加 `.et-timeline` 前缀提高特异度兜底。
+ * ───────────────────────────────────────────────────────────────────────── */
+
+@media (max-width: 639.98px) {
+  /* 行外壳：桌面是 flex，手机改成「中轴对称」的三列网格。
+     中轴由父级 absolute left-1/2 的竖线给出，36px 中列正好跨在中线上。 */
+  .et-timeline .et-row-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0;
+  }
+
+  /* 主/客列：min-width:0 是长名字能真正 truncate 的关键（grid item 与内部
+     flex 容器的自动最小尺寸都要归零），否则列宽仍会被内容撑破。 */
+  .et-timeline .et-col-home,
+  .et-timeline .et-col-away {
+    min-width: 0;
+  }
+
+  /* 名字：占满本列剩余宽度，超长一律省略号，绝不越过中轴。
+     .truncate 已提供 overflow:hidden / nowrap / ellipsis，这里补 min-width。 */
+  .et-timeline .et-name {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  /* 分钟胶囊：占满中间 36px 列并保持内容居中；36px 内容宽足够放下
+     12px 字号下 "45+1'"（实测文字宽 35px），所以左右不留 padding，
+     避免带补时的分钟数顶出胶囊背景。 */
+  .et-timeline .et-minute {
+    justify-self: center;
+    width: 36px;
+    min-width: 36px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+}
