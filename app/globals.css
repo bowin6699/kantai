@@ -112,6 +112,13 @@
   --garnet-hover: #b3294f;
   --garnet-tint: #fbeaef;
   --garnet-tint-border: #f2cad6;
+  /* Round 44：garnet 强调色的亮色派生（仅首屏焦点区/直播语义用，不作为新主色） */
+  --garnet-bright: #ff6f8f;
+  --garnet-bright-dark: #ff9db3;
+  /* Round 44：比赛状态 chip */
+  --chip-live-bg: rgba(200, 54, 95, 0.12);
+  --chip-live-ink: #b3294f;
+  --chip-ft-bg: #eef1f6;
   --gold: #f2c230;
   --on-blue: #ffffff;
   /* 红色体系统一（2026-11-23）：酒红 = 品牌红 = 负/低评分红，只保留一个色相 */
@@ -190,6 +197,10 @@
   --fm-red-soft: rgba(224, 112, 143, 0.18);
   --garnet-tint: rgba(224, 112, 143, 0.16);
   --garnet-tint-border: rgba(224, 112, 143, 0.36);
+  /* Round 44：暗色下直播 chip 需要更亮的文字（#b3294f 在深底发灰） */
+  --chip-live-bg: rgba(255, 111, 143, 0.18);
+  --chip-live-ink: var(--garnet-bright-dark);
+  --chip-ft-bg: #1b222d;
   --gold: #f2c230;
   --on-blue: #0f1526;
   --of-grad: linear-gradient(90deg, var(--blue), var(--garnet));
@@ -1366,6 +1377,65 @@ body {
   padding: 0 4px;
   font-size: var(--fs-14);
 }
+/* Round 44：桌面比赛列表的比分强调（19px/800，保持 --fm-ink 与等宽数字） */
+@media (min-width: 1024px) {
+  .score-pill--list {
+    min-width: 58px;
+    height: 26px;
+    padding: 0 7px;
+    font-size: calc(19px * var(--fm-fs, 1));
+    font-weight: 800;
+  }
+}
+
+/* ==================================================================
+   Round 44：比赛状态 chip（桌面列表）
+   · 直播中：garnet-tint 底 + garnet-hover 字；暗色换成亮字保证对比度
+   · 完场：浅灰底 + --fm-ink-3 字；未开赛维持纯文字（不改）
+   ================================================================== */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-14);
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  white-space: nowrap;
+}
+.status-chip--live {
+  color: var(--color-live);
+}
+.status-chip--ft {
+  color: var(--fm-ink-3);
+}
+@media (min-width: 1024px) {
+  .status-chip {
+    border-radius: var(--fm-radius-chip);
+    padding: 2px 7px;
+  }
+  .status-chip--live {
+    background: var(--chip-live-bg);
+    color: var(--chip-live-ink);
+  }
+  .status-chip--ft {
+    background: var(--chip-ft-bg);
+    color: var(--fm-ink-3);
+  }
+}
+.status-chip-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-live);
+}
+@media (min-width: 1024px) {
+  .status-chip-dot {
+    background: currentColor;
+  }
+}
 
 /* 「查看全部 →」统一：13 / 500，颜色 --link，悬停 --blue-hover */
 .link-more {
@@ -1530,23 +1600,14 @@ body {
   inset: 0;
   z-index: 1;
   pointer-events: none;
+  /* Round 44：左深右透，让右侧露出球场图层次 */
   background: linear-gradient(
-    95deg,
-    rgba(11, 28, 66, 0.94) 0%,
-    rgba(13, 35, 82, 0.78) 38%,
-    rgba(13, 35, 82, 0.28) 68%,
-    rgba(10, 20, 45, 0.22) 100%
+    90deg,
+    #15213a 0%,
+    #1d2a44 42%,
+    rgba(29, 42, 68, 0.55) 70%,
+    rgba(29, 42, 68, 0.15) 100%
   );
-}
-@media (max-width: 639px) {
-  .fm-hero-card::before {
-    background: linear-gradient(
-      105deg,
-      rgba(11, 28, 66, 0.92) 0%,
-      rgba(13, 35, 82, 0.78) 60%,
-      rgba(10, 20, 45, 0.45) 100%
-    );
-  }
 }
 .fm-hero-inner {
   position: relative;
@@ -1557,7 +1618,10 @@ body {
   gap: 10px;
   padding: 16px;
 }
-@media (min-width: 1024px) {
+/* Round 44 Review P1-1：row 断点从 1024 下放到 768。
+   768–1023 的「今日焦点」卡高只有 120px，column 布局会把统计胶囊顶出卡外被裁；
+   row 布局在 768 即可容纳（左文 ~303px + stats ~169px）。 */
+@media (min-width: 768px) {
   .fm-hero-inner {
     flex-direction: row;
     align-items: center;
@@ -1647,13 +1711,48 @@ body {
   font-weight: 500;
   color: rgba(255, 255, 255, 0.72);
 }
-.fm-hero-live-dot {
+/* Round 44：首屏焦点数字（精确规格） */
+.fm-hero-stat-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fm-hero-stat-num--live {
+  color: var(--garnet-bright);
+  font-size: calc(30px * var(--fm-fs, 1));
+}
+.fm-hero-stat-num--idle {
+  color: rgba(255, 255, 255, 0.62);
+}
+.fm-hero-stat-num--comps {
+  font-size: calc(17px * var(--fm-fs, 1));
+  color: rgba(255, 255, 255, 0.75);
+}
+/* 8px 呼吸脉冲圆点：2s 循环，box-shadow 扩散 */
+.fm-hero-pulse-dot {
   display: inline-block;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
   border-radius: 999px;
-  background: #fb7185;
-  box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.18);
+  background: var(--garnet-bright);
+  animation: fm-hero-breath 2s ease-out infinite;
+}
+@keyframes fm-hero-breath {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 111, 143, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(255, 111, 143, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 8px rgba(255, 111, 143, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fm-hero-pulse-dot {
+    animation: none;
+  }
 }
 .of-hero-date {
   font-size: 11px;

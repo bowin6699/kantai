@@ -637,20 +637,23 @@ export default function HomeClient({
             <div className="fm-hero-stats">
               <div>
                 <div className="fm-hero-stat-label">
-                  {liveCount > 0 ? (
-                    <span className="fm-hero-live-dot" aria-hidden />
-                  ) : null}
                   {lang === "zh" ? "正在进行" : "Live now"}
                 </div>
-                <div
-                  className="fm-hero-stat-num"
-                  style={{
-                    color: liveCount > 0 ? "#FDA4AF" : "rgba(255,255,255,0.62)",
-                  }}
-                >
-                  {liveCount}
-                  <span className="fm-hero-stat-unit">
-                    {lang === "zh" ? "场" : " games"}
+                <div className="fm-hero-stat-line">
+                  {liveCount > 0 ? (
+                    <span className="fm-hero-pulse-dot" aria-hidden />
+                  ) : null}
+                  <span
+                    className={
+                      liveCount > 0
+                        ? "fm-hero-stat-num fm-hero-stat-num--live"
+                        : "fm-hero-stat-num fm-hero-stat-num--idle"
+                    }
+                  >
+                    {liveCount}
+                    <span className="fm-hero-stat-unit">
+                      {lang === "zh" ? "场" : " games"}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -659,10 +662,12 @@ export default function HomeClient({
                 <div className="fm-hero-stat-label">
                   {lang === "zh" ? "覆盖赛事" : "Competitions"}
                 </div>
-                <div className="fm-hero-stat-num">
-                  {heroLeagueCount}
-                  <span className="fm-hero-stat-unit">
-                    {lang === "zh" ? "项" : " comps"}
+                <div className="fm-hero-stat-line">
+                  <span className="fm-hero-stat-num fm-hero-stat-num--comps">
+                    {heroLeagueCount}
+                    <span className="fm-hero-stat-unit">
+                      {lang === "zh" ? "项" : " comps"}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -677,7 +682,7 @@ export default function HomeClient({
         data-home-sync-at={syncAt}
         data-home-poll-count={pollCount}
       >
-      <div className="lg:mt-4 lg:grid lg:grid-cols-[212px_minmax(0,1fr)_clamp(368px,25%,430px)] lg:items-start lg:gap-6">
+      <div className="lg:mt-4 lg:grid lg:grid-cols-[212px_minmax(0,1fr)_clamp(280px,25%,430px)] xl:grid-cols-[212px_minmax(0,1fr)_clamp(368px,25%,430px)] lg:items-start lg:gap-6">
         {/* 左栏：fotmob 桌面版格局 —— 收藏球队/联赛 + 顶级联赛入口 */}
         <aside
           data-reveal

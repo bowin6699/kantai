@@ -57,26 +57,15 @@ function StatusCell({
 
   if (live) {
     return (
-      <span className="flex items-center gap-1.5">
-        <span
-          className="fm-pulse inline-block h-[6px] w-[6px] rounded-full"
-          style={{ background: "var(--color-live)" }}
-        />
-        <span
-          className="fs-14 font-semibold tabular-nums"
-          style={{ color: "var(--color-live)" }}
-        >
-          {liveClockLabel(match.status)}
-        </span>
+      <span className="status-chip status-chip--live" data-status-chip="live">
+        <span className="status-chip-dot fm-pulse" aria-hidden />
+        {liveClockLabel(match.status)}
       </span>
     );
   }
   if (phase.kind === "ft") {
     return (
-      <span
-        className="fs-14 font-semibold"
-        style={{ color: "var(--fm-ink-3)" }}
-      >
+      <span className="status-chip status-chip--ft" data-status-chip="ft">
         {t("fullTime") === "完场" ? "完场" : "FT"}
       </span>
     );
@@ -421,6 +410,7 @@ export const MatchRow = memo(function MatchRow({
             show={hasScore && match.home.score !== undefined}
             live={live}
             flash={flash.home || flash.away}
+            className="score-pill--list"
           />
         </span>
 

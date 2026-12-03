@@ -90,7 +90,10 @@ export function LeagueSection({
             size={19}
             className="h-[19px] w-[19px] shrink-0 object-contain"
           />
-          <span className="truncate t-title" style={{ color: "var(--fm-ink)" }}>
+          <span
+            className="truncate t-title"
+            style={{ color: "var(--fm-ink-4)", fontWeight: 500 }}
+          >
             {league.ccode ? (
               <>
                 <span className="t-label mr-1.5 align-[1px]">
