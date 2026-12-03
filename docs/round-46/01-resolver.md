@@ -127,3 +127,8 @@ bash scripts/install-highlight-resolver-cron.sh --remove
 - 浏览器冷启动首场可能超时（已加重试）；连续 2 次 CDP 失败自动重启 Chromium；整轮有超时与目录锁，重入安全。
 - 视频按钮消失的老比赛记 `no_video_button` 并退避 12h；缓存命中但 Worker 404（视频被上游删）会重解析一次。
 - 回滚：`bash scripts/install-highlight-resolver-cron.sh --remove`；脚本/文档删除不影响应用；DB 缓存行删除后按需重解析。
+
+### 9.5 cron 自动运行验证（2026-12-03 22:25，无需人工）
+- 22:25 cron 触发：`candidates=32 toProcess=6 backedOff=2`，运行期间目录锁生效，`elapsedMs=112880`。
+- 汇总：`{"ok":true,"resolved":2,"failed":0,"skipped":4}` —— 新解析巴萨 vs 马竞 `pfz18qkdqu04`、布伦特福德 vs 阿森纳 `gx9m6wn5hrec`；4 场旧比赛无视频按钮跳过（12h 退避）；锁正常释放。
+- `/api/highlights/stream` 复查两场均 `ok:true, cached:true`；首场冷启动超时问题在 cron 轮中未再出现（30s + 重试生效）。
