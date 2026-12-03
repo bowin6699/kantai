@@ -1595,3 +1595,88 @@ export function upsertHighlightStreamRow(row: {
     now,
   );
 }
+
+/* ------------------------------------------------------------------ *
+ * 集锦负缓存主动轮询候选（Round 43）
+ *
+ * 背景：hoofoot 集锦上传有延迟，比赛刚结束时经常还不存在；旧的负缓存固定 6 小时，
+ * 用户在这期间反复打开详情页也不会重查，错过刚上传的集锦。
+ *
+ * 候选完全从现有两张表派生，不新增表、不依赖进程内存（服务器重启后下一轮 cron
+ * 自动恢复）：
+ *  - `match_highlights`：`payload.matched`（只轮询负缓存）、`fetched_at`（上次查询时间）；
+ *  - `matches`：`utc_time`（算近似结束时间与 24h 轮询窗口）、`status`（只轮询终态）。
+ * 这里只负责「按时间与状态粗筛 + 排序」，精确过滤（24h 窗口 / 1h 间隔 / payload
+ * 合法性）在 `lib/sources/hoofoot.ts` 的纯函数里做，方便单测。
+ * 只读查询：DB 异常不在此捕获，由调用方（轮询入口）兜底。
+ * ------------------------------------------------------------------ */
+
+/** 一条「负缓存 + 已完赛」的候选行（含派生的比赛 / 球队 / 联赛名，供匹配用）。 */
+export interface HighlightPollRow {
+  /** 比赛 id（`match_highlights.match_id`，TEXT） */
+  matchId: string;
+  /** 上次查询 hoofoot 的时间（ms），轮询间隔从这一刻算 */
+  fetchedAt: number;
+  /** 集锦结果 JSON（这里只会是负缓存，正缓存由上层过滤掉） */
+  payload: string;
+  /** 开球时间（ISO UTC），用于算近似结束时间与轮询窗口 */
+  utcTime: string | null;
+  /** 比赛状态（SQL 侧已限定为终态 FT/AET/Pen/AW） */
+  status: string | null;
+  /** 主队英文名（hoofoot 匹配输入） */
+  homeName: string | null;
+  /** 客队英文名 */
+  awayName: string | null;
+  /** 联赛英文名（匹配同分时的加分项，可能为 null） */
+  leagueName: string | null;
+}
+
+const SQL_LIST_HIGHLIGHT_POLL_ROWS = `
+SELECT h.match_id AS match_id, h.payload AS payload, h.fetched_at AS fetched_at,
+       m.utc_time AS utc_time, m.status AS status,
+       th.name AS home_name, ta.name AS away_name, l.name AS league_name
+FROM match_highlights h
+JOIN matches m ON CAST(h.match_id AS INTEGER) = m.id
+LEFT JOIN teams th ON th.id = m.home_id
+LEFT JOIN teams ta ON ta.id = m.away_id
+LEFT JOIN leagues l ON l.id = m.league_id
+WHERE m.utc_time >= ? AND m.status IN ('FT','AET','Pen','AW')
+  AND json_valid(h.payload) AND json_extract(h.payload, '$.matched') = 0
+ORDER BY h.fetched_at ASC
+LIMIT ?`;
+
+/**
+ * 列出「开球时间不早于 utcTimeFloor 的终态比赛」的集锦缓存行，按 `fetched_at`
+ * 升序（查得越久越靠前，优先重查），最多 `limit` 行。精确的轮询窗口 / 间隔过滤
+ * 由 `selectHighlightPollCandidates()` 完成。
+ */
+export function listHighlightPollRows(
+  utcTimeFloor: string,
+  limit: number,
+): HighlightPollRow[] {
+  ensureMatchHighlights();
+  const rows = prepare(SQL_LIST_HIGHLIGHT_POLL_ROWS).all(
+    String(utcTimeFloor),
+    Math.trunc(limit),
+  ) as Array<{
+    match_id: string;
+    payload: string;
+    fetched_at: number | bigint;
+    utc_time: string | null;
+    status: string | null;
+    home_name: string | null;
+    away_name: string | null;
+    league_name: string | null;
+  }>;
+
+  return rows.map((row) => ({
+    matchId: String(row.match_id),
+    fetchedAt: Number(row.fetched_at),
+    payload: String(row.payload),
+    utcTime: row.utc_time ?? null,
+    status: row.status ?? null,
+    homeName: row.home_name ?? null,
+    awayName: row.away_name ?? null,
+    leagueName: row.league_name ?? null,
+  }));
+}

@@ -6,6 +6,8 @@ import { prewarmTeamSummaries } from "@/lib/hotTeams";
 import type { PrewarmStats } from "@/lib/hotTeams";
 import { translateArticle, translateParagraphs } from "@/lib/translate";
 import { isReachableNewsItem } from "@/lib/newsFilter";
+import { pollPendingHighlights } from "@/lib/sources/hoofoot";
+import type { HighlightPollStats } from "@/lib/sources/hoofoot";
 
 export const dynamic = "force-dynamic";
 
@@ -182,6 +184,22 @@ export async function GET(request: Request) {
   // Round 41-B：新闻预取之后，再预热热门球队「每日摘要」的整批上下文翻译。
   // cron 总预算是 100s：新闻扫描已接近 80s 时直接跳过，避免把请求拖过 cron 超时；
   // 预热自身还有 12s 内部预算，且永不抛错（失败只记 failed）。
+  // Round 43：集锦负缓存主动轮询（比赛结束后 24h 内每小时一次，复用 hoofoot 同一
+  // 缓存读写路径）。自身 8s 预算且永不抛错。放在 Round 41-B 摘要预热之前执行，
+  // 避免被较慢的预热挤掉（两者门禁同为 ≤80s，本段预算更小、成本更低）。
+  // limit=120：cron 每 20 分钟一轮 → 稳态可覆盖 360 场/小时，远高于 24h 窗口内实测
+  // 候选量（生产 4 场）；仍受 8s 预算截断保护。
+  let highlights: HighlightPollStats | null = null;
+  if (Date.now() - started <= 80_000) {
+    highlights = await pollPendingHighlights({
+      budgetMs: 8_000,
+      limit: 120,
+    }).catch(() => null);
+  }
+
+  // Round 41-B：新闻预取之后，再预热热门球队「每日摘要」的整批上下文翻译。
+  // cron 总预算是 100s：新闻扫描已接近 80s 时直接跳过，避免把请求拖过 cron 超时；
+  // 预热自身还有 12s 内部预算，且永不抛错（失败只记 failed）。
   let prewarm: PrewarmStats | null = null;
   if (Date.now() - started <= 80_000) {
     prewarm = await prewarmTeamSummaries({ budgetMs: 12_000 }).catch(() => null);
@@ -196,5 +214,6 @@ export async function GET(request: Request) {
     failed,
     elapsedMs: Date.now() - started,
     prewarm,
+    highlights,
   });
 }

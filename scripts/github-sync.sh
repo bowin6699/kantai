@@ -38,7 +38,7 @@ cd "$ROOT"
 [ -d .git ] || { echo "❌ 当前目录不是 git 仓库: $ROOT" >&2; exit 1; }
 [ -f "$KEY" ] || { echo "❌ 找不到 GitHub 部署密钥: $KEY" >&2; exit 1; }
 chmod 600 "$KEY" 2>/dev/null || true
-export GIT_SSH_COMMAND="ssh -i $KEY -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
+export GIT_SSH_COMMAND="ssh -i $(printf '%q' "$KEY") -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 
 HEAD_SHA="$(git rev-parse HEAD)"
 HEAD_SHORT="$(git rev-parse --short HEAD)"
@@ -136,14 +136,14 @@ else
   # 已同步过同一 HEAD 则跳过
   LAST_MSG="$(git -C "$MIRROR" log -1 --format=%B 2>/dev/null || true)"
   if echo "$LAST_MSG" | grep -q "synced from $HEAD_SHORT)"; then
-    echo "== GitHub 已同步当前 HEAD ($HEAD_SHORT)，跳过"
-    exit 0
-  fi
-  MSG="$HEAD_SUBJECT
+    echo "== 镜像已包含当前 HEAD ($HEAD_SHORT)，跳过提交，直接检查推送"
+  else
+    MSG="$HEAD_SUBJECT
 
 (synced from $HEAD_SHORT)"
-  echo "== 同步 HEAD $HEAD_SHORT：$HEAD_SUBJECT"
-  [ "$DRY" = "1" ] || commit_mirror "$HEAD_SHA" "$MSG" || exit 0
+    echo "== 同步 HEAD $HEAD_SHORT：$HEAD_SUBJECT"
+    [ "$DRY" = "1" ] || commit_mirror "$HEAD_SHA" "$MSG" || exit 0
+  fi
 fi
 
 if [ "$DRY" = "1" ]; then

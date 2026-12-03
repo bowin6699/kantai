@@ -20,6 +20,11 @@
  *  - 缓存 / 节流：结果写 SQLite（正负缓存都由 TTL 控制）；列表页解析结果做进程内
  *    缓存（7 分钟）；任意两次 hoofoot 外网请求间隔 ≥20 秒；单次 fetch 6 秒超时；
  *    任何异常都静默返回 `NO_HIGHLIGHT`，绝不 throw、绝不阻塞比赛详情页。
+ *  - Round 43：比赛结束后 24h 内，负缓存不再死等 6h，而是每小时主动重查一次
+ *    （由 `/api/news/prefetch` 的 20 分钟 cron 驱动，复用 `refreshMatchHighlights()`
+ *    同一套查询 / 节流 / 写缓存路径）；查到集锦立即停止轮询，超过 24h 回落到 6h
+ *    被动负缓存。候选每轮从 `match_highlights` + `matches` 派生：无新表、无进程
+ *    内存队列，重启自动恢复。
  *  - 两个入口（Round 30 拆分，比赛详情页首字节路径不再等外网）：
  *      `lookupHighlightsCache()` 只读内存 + SQLite，毫秒返回，绝不打外网；
  *      `refreshMatchHighlights()` 后台刷新（挂在 Next `after()` / fire-and-forget 上），
@@ -28,8 +33,10 @@
  */
 import {
   getMatchHighlightRow,
+  listHighlightPollRows,
   upsertMatchHighlightRow,
 } from "../db";
+import type { HighlightPollRow } from "../db";
 import { NO_HIGHLIGHT } from "../highlights";
 import type { HighlightQuery, HighlightResult } from "../highlights";
 
@@ -63,6 +70,25 @@ const TTL_ARCHIVE_MS = 30 * 24 * 60 * 60_000;
 
 /** 负缓存（没有可选集锦）：6 小时，避免每次打开页面都打外网。 */
 const TTL_NEGATIVE_MS = 6 * 60 * 60_000;
+
+/**
+ * 比赛结束近似时刻：开球 + 2 小时（含伤停 / 加时余量，比真实结束时间偏早，
+ * 让主动轮询尽早开始）。沿用比赛结束时间的近似口径。
+ */
+const MATCH_END_APPROX_MS = 2 * 60 * 60_000;
+
+/** 负缓存主动轮询：每场每小时重查一次（Round 43）。 */
+const HIGHLIGHT_POLL_INTERVAL_MS = 60 * 60_000;
+
+/** 负缓存主动轮询窗口：近似结束时刻之后 24 小时。 */
+const HIGHLIGHT_POLL_WINDOW_MS = 24 * 60 * 60_000;
+
+/**
+ * 轮询窗口内的负缓存 TTL：1 小时。
+ * 与轮询间隔一致 —— 用户访问时看到的负缓存不会比主动轮询更新，避免「缓存说
+ * fresh、后台却还在重查」的重复外网请求。
+ */
+const TTL_NEGATIVE_RECENT_MS = 60 * 60_000;
 
 /** 结果级内存缓存最多保留多少场比赛（详情页每次只读一场，512 已足够）。 */
 const RESULT_MEMORY_MAX = 512;
@@ -774,9 +800,30 @@ function toHighlightResult(entry: HoofootEntry): HighlightResult {
  * SQLite 缓存
  * ------------------------------------------------------------------ */
 
-/** 结果缓存 TTL：正缓存按比赛结束时间分档，负缓存固定 6 小时。 */
+/**
+ * 负缓存 TTL（Round 43）：按「是否在集锦主动轮询窗口内」分档。
+ *  - 开球时间解析不了 → 6 小时（原行为，保守）；
+ *  - 开球后 26 小时（近似结束 2h + 轮询窗口 24h）内 → 1 小时，让下一轮 cron
+ *    主动重查；用户这期间访问也最多每小时触发一次刷新；
+ *  - 窗口结束 → 6 小时，停主动轮询、恢复被动模式（等用户访问触发重查）。
+ * 纯函数（`now` 由调用方传入），与 `selectHighlightPollCandidates()` 共用同一
+ * 时间公式，两边不会出现窗口判定不一致。
+ */
+export function negativeTtlMs(kickoffMs: number | null, now: number): number {
+  if (kickoffMs == null || !Number.isFinite(kickoffMs)) return TTL_NEGATIVE_MS;
+  const endedAt = kickoffMs + MATCH_END_APPROX_MS;
+  // 下界：还没到近似结束时刻（赛前/赛中）仍按 6h，不进入 1h 轮询档位。
+  if (now < endedAt) return TTL_NEGATIVE_MS;
+  return now - endedAt <= HIGHLIGHT_POLL_WINDOW_MS
+    ? TTL_NEGATIVE_RECENT_MS
+    : TTL_NEGATIVE_MS;
+}
+
+/** 结果缓存 TTL：正缓存按比赛结束时间分档，负缓存按轮询窗口分档（见上）。 */
 function cacheTtlMs(query: HighlightQuery, matched: boolean): number {
-  if (!matched) return TTL_NEGATIVE_MS;
+  if (!matched) {
+    return negativeTtlMs(parseQueryTimeMs(query.utcTime), Date.now());
+  }
   const kickoffMs = parseQueryTimeMs(query.utcTime);
   if (kickoffMs == null) return TTL_ARCHIVE_MS;
   // 用开球时间近似结束时间（比真实结束时间早约 2 小时，偏保守）。
@@ -790,6 +837,46 @@ function isHighlightResult(value: unknown): value is HighlightResult {
   if (record.source !== "hoofoot") return false;
   if (!record.matched) return true;
   return typeof record.pageUrl === "string" && record.pageUrl.length > 0;
+}
+
+/**
+ * 从 `match_highlights` + `matches` 派生的候选行里，挑出本轮该主动重查的比赛
+ * （Round 43，纯函数，方便单测；保持输入顺序）。
+ *
+ * 入选条件（全部满足）：
+ *  - payload 是合法 `HighlightResult` 且 `matched === false`（正缓存立即停止轮询）；
+ *  - 主客队名齐全（与 `normalizeLookupQuery` 的口径一致，缺名也匹配不出集锦）；
+ *  - 开球时间可解析，`now` 已过「开球 + 2h 近似结束」，且距离近似结束 ≤24h；
+ *  - 距上次查询 hoofoot ≥1h（`fetched_at` 在缓存写入时维护，重启后从 DB 恢复）。
+ */
+export function selectHighlightPollCandidates(
+  rows: readonly HighlightPollRow[],
+  now: number,
+): HighlightPollRow[] {
+  const picked: HighlightPollRow[] = [];
+  for (const row of rows) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(row.payload);
+    } catch {
+      continue;
+    }
+    if (!isHighlightResult(parsed) || parsed.matched) continue;
+
+    const homeName = typeof row.homeName === "string" ? row.homeName.trim() : "";
+    const awayName = typeof row.awayName === "string" ? row.awayName.trim() : "";
+    if (!homeName || !awayName) continue;
+
+    const kickoffMs = parseQueryTimeMs(row.utcTime);
+    if (kickoffMs == null) continue;
+    const endedAt = kickoffMs + MATCH_END_APPROX_MS;
+    if (now < endedAt) continue;
+    if (now - endedAt > HIGHLIGHT_POLL_WINDOW_MS) continue;
+    if (now - row.fetchedAt < HIGHLIGHT_POLL_INTERVAL_MS) continue;
+
+    picked.push(row);
+  }
+  return picked;
 }
 
 /**
@@ -994,6 +1081,90 @@ export async function refreshMatchHighlights(
 
   refreshInflight.set(matchId, task);
   return task;
+}
+
+/* ------------------------------------------------------------------ *
+ * 负缓存主动轮询（Round 43）
+ * ------------------------------------------------------------------ */
+
+/** `pollPendingHighlights()` 的返回统计（prefetch 路由原样写进 JSON 供验证）。 */
+export interface HighlightPollStats {
+  /** 本轮从 DB 粗筛出的候选行数（已按 fetched_at 升序、受 limit 限制） */
+  scanned: number;
+  /** 实际调用 `refreshMatchHighlights()` 的场次数 */
+  polled: number;
+  /** 本轮重查后 `matched:true` 的场次数（于是下一轮不再入选） */
+  matchedNow: number;
+  /** 本轮总耗时（ms，含预算截断后的收尾） */
+  elapsedMs: number;
+}
+
+/**
+ * 主动轮询「比赛结束后 24 小时内仍是负缓存」的集锦（Round 43）。
+ *
+ * 由现有 `app/api/news/prefetch` 的每 20 分钟 crontab 在新闻预热之后调用：
+ *  - 候选每轮从 `match_highlights` + `matches` 现算，**不新增表、不依赖进程内存**
+ *    （服务器重启后下一轮 cron 自动恢复，不会丢 / 不会重复轮询）；
+ *  - 复用 `refreshMatchHighlights()` 的完整查询 + 写缓存路径：列表 7 分钟缓存、
+ *    全局 ≥20s 外网间隔、单飞、负缓存 TTL 全部原样不变；
+ *  - 顺序串行（不并发）执行，`budgetMs` 到点即停，避免拖垮 cron；
+ *  - DB / 网络异常全部吞掉，**永不 throw**，只返回已有统计。
+ */
+export async function pollPendingHighlights(opts?: {
+  budgetMs?: number;
+  limit?: number;
+}): Promise<HighlightPollStats> {
+  const started = Date.now();
+  const now = started;
+  const budgetMs = opts?.budgetMs ?? 8_000;
+  const limit = opts?.limit ?? 40;
+  let rows: HighlightPollRow[] = [];
+  let polled = 0;
+  let matchedNow = 0;
+
+  try {
+    // SQL 只做粗筛（26h 内开球的终态比赛），精确窗口 / 1h 间隔由纯函数判断。
+    const floor = new Date(
+      now - HIGHLIGHT_POLL_WINDOW_MS - MATCH_END_APPROX_MS,
+    ).toISOString();
+    rows = listHighlightPollRows(floor, limit);
+    const candidates = selectHighlightPollCandidates(rows, now);
+
+    for (const row of candidates) {
+      if (Date.now() - started > budgetMs) break;
+
+      const query: HighlightQuery = {
+        matchId: row.matchId,
+        homeName: row.homeName ?? "",
+        awayName: row.awayName ?? "",
+        utcTime: row.utcTime,
+        finished: true,
+        leagueName: row.leagueName,
+      };
+      await refreshMatchHighlights(query);
+      polled += 1;
+
+      // 用刚写回的缓存判断结果（refreshMatchHighlights 内部可能命中列表缓存，
+      // 不一定真发外网请求，这里以最终落库 / 内存值为准）。
+      const entry = readCachedEntry(row.matchId);
+      const matched = entry?.result.matched === true;
+      if (matched) matchedNow += 1;
+      const fetchedAgeMs = entry ? Date.now() - entry.fetchedAt : null;
+      console.info(
+        `[hoofoot-poll] match=${row.matchId} matched=${matched} fetchedAgeMs=${fetchedAgeMs ?? "n/a"} elapsedMs=${Date.now() - started}`,
+      );
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    console.warn(`[hoofoot-poll] failed: ${reason}`);
+  }
+
+  return {
+    scanned: rows.length,
+    polled,
+    matchedNow,
+    elapsedMs: Date.now() - started,
+  };
 }
 
 /**
