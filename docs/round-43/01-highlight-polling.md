@@ -172,17 +172,36 @@ if (Date.now() - started <= 80_000) {
 
 ### 7.2 部署与生产门禁
 
+- commit：**`99818de`**（7 files, +1234/−3）；GitHub 精简镜像同步至 **`37b12b1`**（`lib/sources/hoofoot.ts` 已含 `pollPendingHighlights`、本文件已在 GitHub main 可见）。
 - 部署方式：`bash scripts/release.sh --local-build`（先 GitHub 镜像、再服务器；本地构建产物同步，服务器不构建）。
-- 远端 BUILD_ID 与 commit：**待回填**。
-- 线上 38/38 门禁：**待回填**。
+- 远端 BUILD_ID = **`sgjl5zFBGZZm8clpsYljm`**（与本地一致），hook 检出 `99818de`，pm2 online，首页 200。
+- 线上 38/38 门禁：**PASS（139.9s）**（`ACCEPT_BASE=https://kantai.bwin369.fun ... node scripts/accept.mjs`）。
 
-### 7.3 上线验证（4 项，均需真实证据）
+### 7.3 上线验证（4 项，真实证据 2026-12-03 16:04–16:20 北京时间）
 
-- [ ] ① 轮询在跑：prefetch 响应 `highlights` 字段 + pm2 `[hoofoot-poll]` 日志。
-- [ ] ② 查到即停：`matched:true` 后 `fetched_at` 冻结、下一轮不再出现该 match。
-- [ ] ③ 服务器重启不丢：`pm2 restart` 前后候选集合一致、下一轮继续轮询。
-- [ ] ④ 案件 5795543 由 false → true（不在 24h 上限外）。
+- **① 轮询在跑**：手动触发 `curl http://127.0.0.1:3100/api/news/prefetch`，响应
+  `highlights: {"scanned":4,"polled":3,"matchedNow":1,"elapsedMs":998}`；
+  pm2 日志：
+  ```
+  [hoofoot-poll] match=5795543 matched=true  fetchedAgeMs=0 elapsedMs=996
+  [hoofoot-poll] match=6833996 matched=false fetchedAgeMs=0 elapsedMs=997
+  [hoofoot-poll] match=6833997 matched=false fetchedAgeMs=0 elapsedMs=998
+  ```
+- **② 查到即停**：`5795543` 翻为 `matched:true` 后，再次触发 prefetch → `scanned:3, polled:0`（该场已从候选集消失），且其 `fetched_at` 冻结在 `2026-12-03 08:04:34Z`；同批 `6833996/6833997` 因未满 1h 间隔也不重查。
+- **③ 服务器重启不丢**：`pm2 restart onefootball`（restarts 114）后触发 prefetch → 仍返回 `highlights: {scanned:3, polled:0}`（非 null）——候选完全由 `match_highlights + matches` 派生，进程内无队列。重启后首个 20 分钟 cron（16:20:02）继续轮询 `6833998` 并刷新其 `fetched_at`（`08:20:02Z`），日志：
+  ```
+  [hoofoot-poll] match=6833998 matched=false fetchedAgeMs=1 elapsedMs=40
+  ```
+  → 重启前后进度未丢、继续执行。
+- **④ 案件 5795543**：负缓存（`matched:false`，`2026-12-03T01:12:26Z` 写入）经第一轮主动轮询翻为：
+  ```json
+  {"matched":true,"title":"Newcastle United vs Manchester United 集锦",
+   "pageUrl":"https://hoofoot.net/full-matches/premier-league/newcastle-united-vs-manchester-united-highlights-december-02-2026/",
+   "thumbnailUrl":"…png","source":"hoofoot"}
+  ```
+  线上 `/match/5795543` HTML 出现「比赛集锦」区块；真实 Chrome（1280×900）DOM 探针：`hasSection=true`、文本「比赛集锦 来源：Hoofoot」、`scrollWidth == innerWidth`（截图 `r43-match-highlights.png`）。
+- 已知限制（Review 记录，非阻塞）：经 `/api/highlights`（正午锚点）或孤儿/非终态行产生的负缓存不在主动轮询覆盖内；`polled` 计数不区分「是否真正写缓存」，以 `fetched_at` 是否推进为准；无候选时不打日志，需看响应 JSON。
 
 ### 7.4 回滚演练
 
-- 删除 `app/api/news/prefetch/route.ts` 的 `pollPendingHighlights` 调用块 → 下一轮 cron 起彻底停用；或还原 `cacheTtlMs` 负分支为固定 6h。无 schema 变更、无需迁移。
+- 回滚方式评估（未在线上实际演练）：删除 `app/api/news/prefetch/route.ts` 的 `pollPendingHighlights` 调用块 → 下一轮 cron 起彻底停用；或还原 `cacheTtlMs` 负分支为固定 6h。无 schema 变更、无需迁移；已写入库的 `matched:true` 缓存继续可用。
