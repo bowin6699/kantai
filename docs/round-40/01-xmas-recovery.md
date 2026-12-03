@@ -83,9 +83,9 @@ FotMob 比赛页 HTML 的 `__NEXT_DATA__.pageProps` 与 `data/matchDetails` 返�
 - 构建：`NODE_OPTIONS=--max-old-space-size=3000 npx next build` → 本地 `BUILD_ID=HIuLaPsGT_0Crw0im3G8b`
 - 本地 38/38 门禁：**_38/38 PASS_（`ACCEPT_BASE=http://127.0.0.1:3101 QA_SHOT_ENGINE=/tmp/qa-engine/qa-engine node scripts/accept.mjs`，耗时 311.6s）**
 - 部署：`DEPLOY_KEY=<user-home>/.ssh/<ssh-key> DEPLOY_HOST=root@<prod-server-ip> bash scripts/deploy.sh --local-build` → 远端 `BUILD_ID` 一致
-- 生产 38/38 门禁：__PROD_GATES__
-- 生产实测：__PROD_TESTS__
-- commit：__COMMIT__
+- 生产 38/38 门禁：**38/38 PASS（284.6s）**（`ACCEPT_BASE=https://kantai.bwin369.fun QA_SHOT_ENGINE=/tmp/qa-engine/qa-engine node scripts/accept.mjs`）
+- 生产实测：首页 `/` 200，正文「今日共 127 场 / 覆盖 48 项联赛」并出现「正在进行」与 LIVE 徽标；`/api/fm/data/matches?date=20261202` 响应头 `x-data-source: fotmob`、`x-upstream-fetch: 1`（签名直连生效），共 127 场、live=3（如 USA (W) 0-0 Jamaica (W) HT、Real Potosí 0-1 Universitario de Vinto 100'）；`/match/6831645`（塞尔维亚U17 vs 中国U17）、`/match/6050017`（浦项钢铁 vs 上海海港）、`/match/6561765`（阿里奥·伊斯拉姆沙赫 vs 尼罗耶扎米尼）均 200 且标题/数据完整、无「本地镜像」横幅；`/leagues/151/overview` 200 且出现「淘汰制杯赛，暂无联赛积分榜」「查看全部赛程」；`/api/health/sources` 中 fotmob `fails:0 / trips:0 / lastOkAt 2026-12-02T02:26:56Z`（401 不再被记为 OK）；FT 秒开抽检 `/match/5795511`：生产服务器 loopback 渲染 TTFB 0.029–0.037s、nginx 页缓存 0.0002s，Chrome 实测 nav TTFB 142ms、加载后 2s 内仅路由预取与一次性 `/api/predict`、`/api/odds` 请求、无 matchDetails 轮询/定时器（本机 curl 的 1.4–2.3s 由办公网 DNS 解析 1.19–1.68s 主导，非服务端）。
+- commit：`6d497d5`（实现 + 文档初版）
 
 ## 5. 已知限制与回滚
 
