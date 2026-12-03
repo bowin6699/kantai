@@ -81,3 +81,60 @@ P3 级建议（方括号专名口径、possessive 残迹等）记录为后续跟
 ## 6. 部署与验收记录
 
 （构建/部署后回填）
+
+## 6. 部署与验收记录
+
+### 6.1 构建与部署
+
+| 项目 | 值 |
+|---|---|
+| 构建 | `NODE_OPTIONS=--max-old-space-size=3000 next build`，exit 0 |
+| BUILD_ID | `hHCInam46s3kEcED04rga` |
+| 本地门禁 | 38/38 PASS（143.6s） |
+| commit | `a467406`（4 文件：2 lib + 1 脚本 + 1 文档） |
+| 部署 | `DEPLOY_KEY=… DEPLOY_HOST=root@<prod-server-ip> bash scripts/deploy.sh --local-build`，push `e9e6821..a467406`，远端 BUILD_ID 一致，pm2 online |
+| 生产门禁 | 38/38 PASS（147.3s） |
+
+### 6.2 线上问题行重译验证
+
+线上被误清洗的摘要（Round 41 旧构建写入）：
+
+- id：`sum:d35c6ef0911360a3553d2b082cde94ddfee7e52d`
+- en：`City have formally complained to Pro Ref demanding explanations for several controversial VAR decisions …`
+- zh（修复前）：`曼城已正式向 投诉，要求对方就与阿森纳2-2战平期间几个争议性的VAR判罚进行解释 …`
+
+处理方式（定向刷新，不 bump 版本、不批量重译）：
+
+1. 该 id 与当前线上 payload 中同主题摘要（`sum:31b5776f…`，旧构建写入）分别备份到
+   服务器 `/tmp/r42-proref-row-backup.json` 与 `/tmp/r42-backup-sum_31b5776f….json` 后删除；
+2. 访问 `/teams/8456/overview?cb=…` 触发渲染，`after()` 后台重译写库；
+3. 重译后行内容（生产库实测）：`… 俱乐部已向Pro Ref正式投诉要求解释。`
+   model=`zhipu:glm-4-flash-250414#b1`；
+4. 生产库复查：`model LIKE '…b1' AND title_en LIKE '%Pro Ref%' AND title_zh NOT LIKE '%Pro Ref%'`
+   命中 **0** 行；`title_zh LIKE '%向 投诉%'` 命中 **0** 行。
+
+### 6.3 生产 DOM 实测（真实 Chrome，390×844）
+
+`https://kantai.bwin369.fun/teams/8456/overview`：
+
+- 摘要区可见文本：`曼城在酋长球场与阿森纳战成2-2平，……俱乐部已向Pro Ref正式投诉要求解释。` → 含 **Pro Ref**；
+- 无「向 投诉」缺词；页面水合 3.6s；`scrollWidth=390 / innerWidth=390` 零横向溢出；0 console error；
+- 截图：`/tmp/r42-dom-proof.png`（本机临时目录）。
+
+### 6.4 部署后清洗函数直测（生产构建源码）
+
+在生产源码目录用 Node 直接执行 `postCleanZh`（`/tmp/r42-clean.mjs`）：
+
+```
+"曼城已正式向Pro Ref投诉，要求解释五个争议判罚。" -> 原样保留 Pro Ref
+"向Pro Ref 投诉" -> 原样保留
+"机构PGMOL对此回应。" -> 原样保留 PGMOL
+"机构XYZ对此回应。" -> "机构对此回应。"   # 噪声仍被正常清洗
+```
+
+### 6.5 已知限制 / 后续建议
+
+- 修复只影响**新产生**的译文；旧构建写入的缓存行不会自动重译。本次已定向刷新受影响的
+  线上行（b1 摘要中 en 含 Pro Ref 的行已全部修复）。如后续发现其他旧缓存缺词，可对目标行
+  做同样的「备份→删行→访问触发重译」，或另开一轮做摘要缓存批量重译（会带来一次集中 API 消耗）。
+- Review 记录的 P3 级建议（方括号专名口径、possessive 残迹、斜杠归一路径）未在本轮处理。
