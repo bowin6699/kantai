@@ -66,17 +66,26 @@
 - `npx tsc --noEmit`：0 错误；
 - `npx eslint components/match/DateStrip.tsx components/match/dateStripWindow.ts`：0 错误。
 
-## 6. 构建 / 门禁 / 部署（待回填）
+## 6. 构建 / 门禁 / 部署
 
-- 本地构建：`NODE_OPTIONS=--max-old-space-size=3000 npx next build` → BUILD_ID `（待回填）`；
-- 本地 38/38 门禁：`（待回填）`；
-- 部署：`bash scripts/deploy.sh --local-build` → 远端 BUILD_ID `（待回填）`；
-- 线上 38/38 门禁：`（待回填）`。
+- 本地构建：`NODE_OPTIONS=--max-old-space-size=3000 npx next build` → **BUILD_ID `Tv59fNS4awpFxS_RH9la6`**（exit 0）；
+- 本地生产构建 Chrome 验收（`next start -p 3101`）：`scripts/test-round45-datestrip.mjs` **ALL PASS（226 断言）**；
+- 本地 38/38 门禁：**PASS 38/38（164.4s）**；
+- 提交：代码+测试+文档 **`34e50de`**（4 个代码/测试文件 + docs/round-45，43 files）；
+- 部署：`DEPLOY_KEY=… DEPLOY_HOST=root@<prod-server-ip> bash scripts/release.sh --local-build` → push `7fc3fe6..34e50de`，hook 检出 `/www/wwwroot/onefootball`，**远端 BUILD_ID = `Tv59fNS4awpFxS_RH9la6`（与本地一致）**，home=200；
+- GitHub 镜像同步：`e172137..0bec66f`（https://github.com/<user>/kantai）；
+- 本次只改了 `components/match/DateStrip.tsx` + 新增 `components/match/dateStripWindow.ts`，无共享核心文件改动。
 
-## 7. 线上验收（待回填）
+## 7. 线上验收
 
-- 线上真实 Chrome 同一脚本复跑：`（待回填）`；
-- 截图位置：`（待回填）`。
+- 线上真实 Chrome 同一脚本复跑（`--base=https://kantai.bwin369.fun`）：**ALL PASS（226 断言）**，与本地生产构建结果一致；
+  - 连续右箭头 30 次（2026-12-04 → 2027-01-03，含 12-12 用户反馈场景、12-31、跨年 2027-01-01）：每一步窗口 10 格、选中格高亮且完全在视口内、标题「M月D日…共 N 场」与高亮一致；
+  - 连续左箭头 30 次回到今天：逐步断言同上，回到今天后「今天/昨天/明天」标签恢复且日号正确；
+  - 无等待快速连点 25 次正向 + 25 次反向：最终高亮/标题/窗口均正确，无丢点击/漂移；
+  - 移动端 390×844：10 格、零横向溢出、可滚动；
+  - 全程 0 pageerror / 0 console error。
+- 线上 38/38 门禁：**PASS 38/38（142.5s）**。
+- 部署前后对比证据：部署前线上旧构建点 7 次后选中格消失（`shots/before-prod-07-no-active.png`、`before-prod-08-1212-no-active.png`，此时标题已显示「12月12日…共457场」但日期条无高亮格）；部署后同场景 `shots/prod-02-fwd-08-20261212.png` 选中格正常显示/高亮。
 
 ## 8. 已知限制 / 回滚
 
