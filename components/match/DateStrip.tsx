@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { shiftDate, ymd } from "@/lib/fotmob";
 import { weekdayShort } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { computeDateStripWindow } from "./dateStripWindow";
 
 /** 只取月份标签（中文「11月」/ 英文「Nov」），不带日号。 */
 function monthLabel(d: Date, lang: string): string {
@@ -22,11 +23,13 @@ export function DateStrip({
   const scroller = useRef<HTMLDivElement>(null);
   const today = ymd(new Date());
 
-  const days = useMemo(() => {
-    const out: string[] = [];
-    for (let i = -3; i <= 6; i++) out.push(shiftDate(today, i));
-    return out;
-  }, [today]);
+  // Round 45：窗口从「永远锚定今天」改为「跟随选中日期动态平移」。
+  // 选中日期仍在默认窗口内时与旧版完全一致；超出后窗口整体平移，保证选中格子始终可见。
+  // 纯函数、无额外状态，连续快速点击不会漂移（规则见 ./dateStripWindow.ts）。
+  const days = useMemo(
+    () => computeDateStripWindow(today, date),
+    [today, date],
+  );
 
   useEffect(() => {
     const box = scroller.current;
