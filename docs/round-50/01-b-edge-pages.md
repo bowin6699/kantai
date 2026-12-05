@@ -28,7 +28,10 @@
 - 主 Agent：`npx tsc --noEmit` 0；eslint 全改动文件 0 error（14 warning 均为既有 `<img>`）；本地生产构建 **BUILD_ID `fUJnZZeRGlTtyDnK8-Y_x`**；本地门禁 **38/38 PASS（138.9s）**。
 - 截图：`shots/news-1440-light.png`、`news-390-light.png`、`settings-1440-dark.png`、`transfers-1440-light.png`、`rumours-1440-light.png`、`fifa-1440-light.png`、`all-leagues-1440-light.png`。
 
-## 发布（待回填）
+## 发布记录
 
-- commit：
-- 线上门禁：
+- commit：`71e1204`；GitHub 镜像 `e930cd2`；服务器裸库检出 `71e1204`。
+- BUILD_ID：`fUJnZZeRGlTtyDnK8-Y_x`（本地构建 → `deploy.sh --local-build` 同步，远端 BUILD_ID 一致）。
+- 门禁：本地 **38/38 PASS（138.9s）**；线上 **38/38 PASS（153.8s）**。
+- 线上验证：`/news` `/favourites` `/search` `/settings` `/transfers` `/tv-guide` `/fifaranking` `/all-leagues` `/rumours` `/topnews` `/best-rated` 全部 200 且命中 B 类（search 为客户端渲染，接口 200）；线上截图 `shots/prod-news-1440-light.png`、`prod-news-390-light.png`、`prod-settings-1440-dark.png`、`prod-transfers-1440-light.png`。
+- 备注：`/search` SSR 首屏骨架属既有客户端行为；`/article` 阅读页需带参访问，走 B 样式（本地验证）。
