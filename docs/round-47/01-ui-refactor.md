@@ -58,3 +58,28 @@
 git -C /www/wwwroot/onefootball log --oneline -3   # 确认当前
 git revert 570d7ca && bash scripts/deploy.sh --local-build
 ```
+
+## 7. 热修：移动端首屏空白（2026-12-05 20:15）
+
+上线后发现：390 宽度（JS 开启）首页 hero 以下全空白，滚动约 600px 后才出现。
+排查确认不是 SSR/数据问题（关闭 JS 整页渲染完整、DOM 中 122 个 `/match/` 链接与 10 个日期格齐全），
+而是全站渐显调度器 `components/layout/MotionRoot.tsx` 的阈值设计缺陷：
+
+- 移动端正文外层 `div.fm-glass[data-reveal]` 高约 **10487px**；
+- `threshold: 0.06` 要求该项露出 629px 才算相交，首屏只露出 591px（844 − 243），
+  比例 0.056 < 0.06 → 永不触发 → 整列停在 `opacity: 0`；
+- 桌面视口 900 时露出 647px（0.0617 > 0.06）恰好通过，所以只有手机端坏。
+
+修复：`components/layout/MotionRoot.tsx` 的 IntersectionObserver 改为
+`{ rootMargin: "0px 0px -8% 0px", threshold: 0 }`。
+底部提前 8% 的触发时机不变（仍是在进入视口下缘之前渐显），但「任何一像素可见即算进入」，
+超高区块不会再因为比例阈值卡死。
+
+验证（本地 + 线上）：
+
+- 本地 390/1440：`[data-reveal]` 包裹 `opacity: 1`，首条比赛 top 471；1440 正常；0 console error。
+- 本地 38/38 门禁：`SUMMARY pass=38 fail=0 耗时 143.0s exit=0`（`/tmp/gates-r47-hotfix.log`）。
+- 线上 390 明/暗、1440 明：包裹 `opacity: 1`，`scrollY: 0`；真实 Chrome 截图见
+  `docs/round-47/shots/prod-home-390-light.png`、`prod-home-390-dark.png`、`prod-home-1440-light.png`。
+- 部署：commit `246329e`、BUILD_ID `vL6Rmav0rIsNuj4t8twt9`（远端一致、pm2 online）；
+  GitHub 镜像 `f6b0137..e7bb765`；线上 `/` 200。
