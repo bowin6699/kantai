@@ -30,6 +30,7 @@ export default async function RumoursPage() {
   return (
     <PageShell>
       <PageHead
+        kicker="CH 02 · 转会传闻"
         title="转会传闻"
         sub={
           failed
@@ -39,10 +40,7 @@ export default async function RumoursPage() {
               : `今日汇总 · ${rows.length} 条${hits > rows.length ? `（共 ${hits} 条）` : ""}`
         }
         aside={
-          <span
-            className="inline-flex h-7 items-center rounded-full px-2 fs-14 font-semibold"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-          >
+          <span className="b2-chip">
             流言
           </span>
         }

@@ -28,13 +28,11 @@ export default async function TopNewsPage() {
   return (
     <PageShell wide>
       <PageHead
+        kicker="CH 02 · 头条"
         title="头条新闻"
         sub={`中文意译 · 已加载 ${items.length} 条`}
         aside={
-          <span
-            className="inline-flex h-7 items-center rounded-full px-2 fs-14 font-semibold"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-          >
+          <span className="b2-chip">
             全球
           </span>
         }

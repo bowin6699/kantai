@@ -143,31 +143,17 @@ function ArticleBody({
     });
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-gutter py-8">
-      <Link
-        href="/news"
-        className="fm-hit inline-flex items-center fs-14 font-semibold"
-        style={{ color: "var(--link)" }}
-      >
-        ← 返回新闻
-      </Link>
-      <p className="mt-4 fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
-        来源：{source}
-      </p>
-      <h1 className="mt-2 fs-20 font-semibold" style={{ lineHeight: "var(--lh-h3)" }}>
-        {heading}
-      </h1>
+    <div className="b2-article">
+      <div className="b2-article-head">
+        <div className="b2-ph-kicker"><b>CH 02 · 阅读</b><span aria-hidden>·</span><i>看台 THE STAND</i></div>
+        <Link href="/news" className="b2-article-back">← 返回新闻</Link>
+        <p className="b2-article-src">来源：{source}</p>
+        <h1 className="b2-article-h1">{heading}</h1>
+      </div>
       {image ? <ArticleImage src={image} alt={heading} variant="cover" /> : null}
 
-      {/* fs-* 自带行高且压过 leading-*，长文行高用 --lh-body 写在 style 上 */}
-      <div
-        className="mt-6 border-t pt-6 fs-16"
-        style={{
-          borderColor: "var(--fm-line-soft)",
-          color: "var(--fm-ink-2)",
-          lineHeight: "var(--lh-body)",
-        }}
-      >
+      {/* 正文：B 版阅读列，行高用 --b-read-lh，宽 46em 内 */}
+      <div className="b2-article-body">
         {body.map((text, i) => (
           <Fragment key={i}>
             <p className="mb-5">{text}</p>
@@ -178,10 +164,7 @@ function ArticleBody({
         ))}
       </div>
 
-      <div
-        className="mt-10 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-t pt-4 fs-14"
-        style={{ borderColor: "var(--fm-line-soft)", color: "var(--fm-ink-4)" }}
-      >
+      <div className="b2-article-foot">
         <span>
           来源：
           {href ? (
@@ -231,20 +214,13 @@ function ArticleFallback({
   const heading = normalizeQuotes(title);
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-gutter py-8">
-      <Link
-        href="/news"
-        className="fm-hit inline-flex items-center fs-14 font-semibold"
-        style={{ color: "var(--link)" }}
-      >
-        ← 返回新闻
-      </Link>
-      <p className="mt-4 fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
-        来源：{source}
-      </p>
-      <h1 className="mt-2 fs-20 font-semibold" style={{ lineHeight: "var(--lh-h3)" }}>
-        {heading}
-      </h1>
+    <div className="b2-article">
+      <div className="b2-article-head">
+        <div className="b2-ph-kicker"><b>CH 02 · 阅读</b><span aria-hidden>·</span><i>看台 THE STAND</i></div>
+        <Link href="/news" className="b2-article-back">← 返回新闻</Link>
+        <p className="b2-article-src">来源：{source}</p>
+        <h1 className="b2-article-h1">{heading}</h1>
+      </div>
 
       <div
         className="mt-6 rounded-lg border"

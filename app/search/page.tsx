@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useId, useState } from "react";
 import { teamLogo, leagueLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
 import { EmptyState, SkeletonRows } from "@/components/ui/States";
@@ -10,9 +10,20 @@ import { SearchInput } from "@/components/ui/SearchInput";
 import { zhTeam } from "@/lib/zhNames";
 import { searchLeagueZh } from "@/lib/searchLeagueZh";
 import { hasCjk, resolveSearchTerms, zhSearchPlayer } from "@/lib/searchZh";
+// 搜索页 B「控制台」皮肤（b2-search- 前缀，只作用于本页；颜色全走 app/b-console.css 的 --b-* 令牌）
+import "./b-search.css";
 
 type SearchType = "all" | "team" | "league" | "player" | "match";
 const TYPES: SearchType[] = ["all", "team", "league", "player", "match"];
+
+/** 类型筛选的两位编号：视觉上像机柜的功能键，不参与任何逻辑。 */
+const TYPE_NO: Record<SearchType, string> = {
+  all: "01",
+  team: "02",
+  league: "03",
+  player: "04",
+  match: "05",
+};
 
 interface Suggestion {
   type: "team" | "player" | "league" | "match";
@@ -177,10 +188,28 @@ function leagueLabel(s: Suggestion, lang: string): string {
   return searchLeagueZh(s.name, lang, s.ccode);
 }
 
+const TYPE_LABELS: Record<SearchType, { zh: string; en: string }> = {
+  all: { zh: "全部", en: "All" },
+  team: { zh: "球队", en: "Teams" },
+  league: { zh: "联赛", en: "Leagues" },
+  player: { zh: "球员", en: "Players" },
+  match: { zh: "比赛", en: "Matches" },
+};
+
+/** 结果行左侧的槽位号：只是装饰，不进无障碍树。 */
+function RowIdx({ i }: { i: number }) {
+  return (
+    <span className="b2-search-idx" aria-hidden="true">
+      {String(i + 1).padStart(2, "0")}
+    </span>
+  );
+}
+
 function SearchInner() {
   const params = useSearchParams();
   const router = useRouter();
   const { t, lang } = useI18n();
+  const resultHeadingId = useId();
   const [q, setQ] = useState(params.get("q") ?? "");
   const initialType = params.get("type");
   const [type, setType] = useState<SearchType>(
@@ -259,157 +288,205 @@ function SearchInner() {
   const loading = trimmed.length >= 2 && !isCurrent;
   const showEmpty = !loading && isCurrent && trimmed.length >= 2 && items.length === 0;
 
+  const zh = lang !== "en";
+  /** 结果面板右上角的话务状态：全部取自现有派生态，不新增请求。 */
+  const statusText = loading
+    ? zh
+      ? "检索中"
+      : "SEARCHING"
+    : trimmed.length < 2
+      ? zh
+        ? "待输入"
+        : "IDLE"
+      : `${items.length}`;
+
   return (
-    <div className="fm-page md:mt-4">
-      <div className="fm-glass">
-        <form onSubmit={submit} className="px-4 pb-2 pt-3">
-          <h1 className="mb-2 fs-16 font-semibold">{t("search")}</h1>
-          <SearchInput
-            autoFocus
-            value={q}
-            onChange={setQ}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(e);
-            }}
-            placeholder={lang === "en" ? "Teams, players, leagues, matches" : "球队、球员、联赛、比赛"}
-            ariaLabel={lang === "en" ? "Search" : "搜索"}
-            inputClassName="fs-16"
-          />
+    <div className="fm-page md:mt-4 b2-page b2-search">
+      <header className="b2-ph">
+        <div className="b2-ph-main">
+          <p className="b2-ph-kicker">
+            <b>CH 11</b>
+            <i aria-hidden="true">·</i>
+            <span>检索台</span>
+            <i className="b2-search-hide-sm" aria-hidden="true">
+              ·
+            </i>
+            <span className="b2-search-hide-sm">SEARCH</span>
+          </p>
+          <h1>{t("search")}</h1>
+          <p className="b2-ph-sub">
+            {lang === "en"
+              ? "Teams, players, leagues and matches. Chinese names are mapped to English before hitting the upstream index."
+              : "球队 / 球员 / 联赛 / 比赛统一入口。中文名先经词典与本地库反查英文，再按英文检索上游索引。"}
+          </p>
+        </div>
+      </header>
+
+      <div className="b2-search-console">
+        <form onSubmit={submit} className="b2-search-form">
+          <div className="b2-search-ph">
+            <span className="b2-search-src">QUERY</span>
+            <h2>{zh ? "检索词" : "Query"}</h2>
+            <span className="b2-search-meta">
+              {trimmed.length > 0 ? `${trimmed.length}` : "—"}
+            </span>
+          </div>
+
+          <div className="b2-search-inputrow">
+            <SearchInput
+              autoFocus
+              value={q}
+              onChange={setQ}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(e);
+              }}
+              placeholder={lang === "en" ? "Teams, players, leagues, matches" : "球队、球员、联赛、比赛"}
+              ariaLabel={lang === "en" ? "Search" : "搜索"}
+              inputClassName="fs-16"
+            />
+            <button type="submit" className="b2-search-submit">
+              {zh ? "检索" : "GO"}
+            </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label={lang === "en" ? "Result type" : "结果类型"}
+            className="b2-search-types"
+          >
+            {TYPES.map((t) => {
+              const on = type === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  onClick={() => pickType(t)}
+                  aria-pressed={on}
+                  className="b2-search-type"
+                >
+                  <b aria-hidden="true">{TYPE_NO[t]}</b>
+                  <span>{TYPE_LABELS[t][lang === "en" ? "en" : "zh"]}</span>
+                </button>
+              );
+            })}
+          </div>
         </form>
 
-        <div
-          role="group"
-          aria-label={lang === "en" ? "Result type" : "结果类型"}
-          className="flex flex-wrap gap-2 px-4 pb-3"
-        >
-          {TYPES.map((t) => {
-            const on = type === t;
-            const label =
-              lang === "en"
-                ? { all: "All", team: "Teams", league: "Leagues", player: "Players", match: "Matches" }[t]
-                : { all: "全部", team: "球队", league: "联赛", player: "球员", match: "比赛" }[t];
-            return (
-              <button
-                key={t}
-                type="button"
-                onClick={() => pickType(t)}
-                aria-pressed={on}
-                className="fm-press fm-hit inline-flex h-8 items-center rounded-full border px-3 fs-14 font-semibold transition-colors"
-                style={{
-                  borderColor: on ? "transparent" : "var(--fm-line)",
-                  background: on ? "var(--color-brand)" : "transparent",
-                  color: on ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
+        <section className="b2-search-panel" aria-labelledby={resultHeadingId}>
+          <div className="b2-search-ph">
+            <span className="b2-search-src">RESULT</span>
+            <h2 id={resultHeadingId}>{zh ? "检索结果" : "Results"}</h2>
+            {isChinese && resolved.length > 0 ? (
+              <span className="b2-search-meta b2-search-meta-en">EN {resolved.length}</span>
+            ) : null}
+            <span className="b2-search-meta b2-search-meta-num">{statusText}</span>
+          </div>
 
-        {loading && <SkeletonRows rows={5} height={16} label={t("loading")} />}
+          {loading ? (
+            <div className="b2-search-skel">
+              <SkeletonRows rows={5} height={16} label={t("loading")} />
+            </div>
+          ) : (
+            <div className="fm-fade">
+              {items.map((s, i) => {
+                if (s.type === "team") {
+                  return (
+                    <Link key={`t-${s.id}-${i}`} href={`/teams/${s.id}/overview`} className="b2-search-row">
+                      <RowIdx i={i} />
+                      <span className="b2-search-kind" aria-hidden="true">
+                        TEAM
+                      </span>
+                      <img src={teamLogo(s.id)} alt="" width={24} height={24} className="b2-search-logo" />
+                      <span className="b2-search-main">{teamLabel(s.name, lang)}</span>
+                      <span className="b2-search-tail">{searchLeagueZh(s.leagueName, lang)}</span>
+                    </Link>
+                  );
+                }
+                if (s.type === "player") {
+                  return (
+                    <Link key={`p-${s.id}-${i}`} href={`/players/${s.id}`} className="b2-search-row">
+                      <RowIdx i={i} />
+                      <span className="b2-search-kind" aria-hidden="true">
+                        PLAY
+                      </span>
+                      <img
+                        src={`/api/img?u=${encodeURIComponent(`https://images.fotmob.com/image_resources/playerimages/${s.id}.png`)}`}
+                        alt=""
+                        width={24}
+                        height={24}
+                        className="b2-search-face"
+                      />
+                      <span className="b2-search-main">{zhSearchPlayer(s.name, lang)}</span>
+                      <span className="b2-search-tail">{teamLabel(s.teamName, lang)}</span>
+                    </Link>
+                  );
+                }
+                if (s.type === "league") {
+                  return (
+                    <Link key={`l-${s.id}-${i}`} href={`/leagues/${s.id}/overview`} className="b2-search-row">
+                      <RowIdx i={i} />
+                      <span className="b2-search-kind" aria-hidden="true">
+                        LG
+                      </span>
+                      <img
+                        src={leagueLogo(s.id)}
+                        alt=""
+                        width={24}
+                        height={24}
+                        data-league-logo=""
+                        className="b2-search-logo"
+                      />
+                      <span className="b2-search-main">{leagueLabel(s, lang)}</span>
+                    </Link>
+                  );
+                }
+                return (
+                  <Link key={`m-${s.id}-${i}`} href={`/match/${s.id}`} className="b2-search-row b2-search-row-match">
+                    <RowIdx i={i} />
+                    <span className="b2-search-kind" aria-hidden="true">
+                      MATCH
+                    </span>
+                    <img src={teamLogo(s.homeTeamId ?? 0)} alt="" width={16} height={16} className="b2-search-logo b2-search-logo-sm" />
+                    <span className="b2-search-main b2-search-main-match">{teamLabel(s.homeTeamName, lang)}</span>
+                    <span className="b2-search-score">{s.status?.scoreStr || "vs"}</span>
+                    <span className="b2-search-main b2-search-main-match">{teamLabel(s.awayTeamName, lang)}</span>
+                    <img src={teamLogo(s.awayTeamId ?? 0)} alt="" width={16} height={16} className="b2-search-logo b2-search-logo-sm" />
+                    <span className="b2-search-tail">{searchLeagueZh(s.leagueName, lang)}</span>
+                  </Link>
+                );
+              })}
 
-        <div className="fm-fade pb-2">
-          {items.map((s, i) => {
-            if (s.type === "team") {
-              return (
-                <Link
-                  key={`t-${s.id}-${i}`}
-                  href={`/teams/${s.id}/overview`}
-                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
-                  style={{ borderColor: "var(--fm-line-soft)" }}
-                >
-                  <img src={teamLogo(s.id)} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
-                  <span className="min-w-0 flex-1 truncate fs-16 font-semibold">{teamLabel(s.name, lang)}</span>
-                  <span className="fs-14" style={{ color: "var(--fm-ink-3)" }}>{searchLeagueZh(s.leagueName, lang)}</span>
-                </Link>
-              );
-            }
-            if (s.type === "player") {
-              return (
-                <Link
-                  key={`p-${s.id}-${i}`}
-                  href={`/players/${s.id}`}
-                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
-                  style={{ borderColor: "var(--fm-line-soft)" }}
-                >
-                  <img
-                    src={`/api/img?u=${encodeURIComponent(`https://images.fotmob.com/image_resources/playerimages/${s.id}.png`)}`}
-                    alt=""
-                    width={24}
-                    height={24}
-                    className="h-6 w-6 rounded-full object-cover"
-                    style={{ background: "var(--fm-hover)" }}
-                  />
-                  <span className="min-w-0 flex-1 truncate fs-16 font-semibold">{zhSearchPlayer(s.name, lang)}</span>
-                  <span className="fs-14" style={{ color: "var(--fm-ink-3)" }}>{teamLabel(s.teamName, lang)}</span>
-                </Link>
-              );
-            }
-            if (s.type === "league") {
-              return (
-                <Link
-                  key={`l-${s.id}-${i}`}
-                  href={`/leagues/${s.id}/overview`}
-                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
-                  style={{ borderColor: "var(--fm-line-soft)" }}
-                >
-                  <img src={leagueLogo(s.id)} alt="" width={24} height={24} data-league-logo="" className="h-6 w-6 object-contain" />
-                  <span className="min-w-0 flex-1 truncate fs-16 font-semibold">{leagueLabel(s, lang)}</span>
-                </Link>
-              );
-            }
-            return (
-              <Link
-                key={`m-${s.id}-${i}`}
-                href={`/match/${s.id}`}
-                className="hv fm-focus-inset flex min-h-row items-center gap-2 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
-                style={{ borderColor: "var(--fm-line-soft)" }}
-              >
-                <img src={teamLogo(s.homeTeamId ?? 0)} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
-                <span className="fs-16 font-semibold">{teamLabel(s.homeTeamName, lang)}</span>
-                <span
-                  className="inline-flex h-6 items-center rounded-sm px-1 fs-14 font-semibold tabular-nums"
-                  style={{ background: "var(--fm-hover)" }}
-                >
-                  {s.status?.scoreStr || "vs"}
-                </span>
-                <span className="fs-16 font-semibold">{teamLabel(s.awayTeamName, lang)}</span>
-                <img src={teamLogo(s.awayTeamId ?? 0)} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
-                <span className="ml-auto fs-14" style={{ color: "var(--fm-ink-3)" }}>
-                  {searchLeagueZh(s.leagueName, lang)}
-                </span>
-              </Link>
-            );
-          })}
-
-          {showEmpty && (
-            <EmptyState
-              icon="⌕"
-              title={
-                lang === "en"
-                  ? `No results for “${trimmed}”`
-                  : `没有找到「${trimmed}」相关的球队 / 球员 / 联赛 / 比赛`
-              }
-              hint={
-                isChinese && resolved.length > 0
-                  ? lang === "en"
-                    ? `Searched as: ${resolved.join(", ")}`
-                    : `已按英文检索：${resolved.join("、")}`
-                  : isChinese
-                    ? lang === "en"
-                      ? `Try the English name for “${trimmed}”.`
-                      : "试试英文名或常用简称（例如 Arsenal、曼城、C罗）。"
-                    : undefined
-              }
-            />
+              {showEmpty && (
+                <EmptyState
+                  icon="⌕"
+                  title={
+                    lang === "en"
+                      ? `No results for “${trimmed}”`
+                      : `没有找到「${trimmed}」相关的球队 / 球员 / 联赛 / 比赛`
+                  }
+                  hint={
+                    isChinese && resolved.length > 0
+                      ? lang === "en"
+                        ? `Searched as: ${resolved.join(", ")}`
+                        : `已按英文检索：${resolved.join("、")}`
+                      : isChinese
+                        ? lang === "en"
+                          ? `Try the English name for “${trimmed}”.`
+                          : "试试英文名或常用简称（例如 Arsenal、曼城、C罗）。"
+                        : undefined
+                  }
+                />
+              )}
+              {trimmed.length < 2 && (
+                <p className="b2-search-idle">
+                  {lang === "en"
+                    ? "Type at least 2 characters to search"
+                    : "输入至少 2 个字符开始搜索"}
+                </p>
+              )}
+            </div>
           )}
-          {trimmed.length < 2 && (
-            <p className="px-4 py-12 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-              {lang === "en" ? "Type at least 2 characters to search" : "输入至少 2 个字符开始搜索"}
-            </p>
-          )}
-        </div>
+        </section>
       </div>
     </div>
   );

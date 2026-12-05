@@ -1,0 +1,296 @@
+/* ==========================================================================
+   FIFA 排名页 · B「控制台」皮肤（Round 50）
+   --------------------------------------------------------------------------
+   前缀 .b2-fifa-*，只服务 /fifaranking。颜色只取 --b-* 令牌，字号只用 --fs-* 档位，
+   数字等宽 + tabular-nums，方角 2px + 1px 发丝线，无阴影 / 无渐变。
+   页头复用通用 .b2-page / .b2-ph，本文件只做页面级底色与强调色覆盖。
+   注意：面板不设 overflow: clip —— 列头要 sticky，裁切祖先会让 sticky 失效。
+   ========================================================================== */
+
+.b2-fifa {
+  --b2-fifa-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* ── 页头覆盖（b-console.css:449 的 --b-card 未定义，页面内补成 --b-surface） ── */
+.b2-fifa .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-fifa .b2-ph-main {
+  background: var(--b-surface-2);
+}
+.b2-fifa .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-fifa .b2-ph-kpi strong {
+  font-family: var(--b2-fifa-mono);
+}
+.b2-fifa .b2-ph-kpi strong em {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--b-text-4);
+}
+/* 日期这类长值降到 16px，390 下两列 KPI 也不折行 */
+.b2-fifa .b2-fifa-kpi-date {
+  font-size: var(--fs-16);
+  letter-spacing: -0.01em;
+}
+
+/* ── 面板 ─────────────────────────────────────────────────────────────── */
+.b2-fifa-panel {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.b2-fifa-th {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+.b2-fifa-th .src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+  white-space: nowrap;
+}
+.b2-fifa-th h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+}
+.b2-fifa-th .meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ── 工具条：男足 / 女足 分段控件（Link 换请求，保留 aria-current / data-p8） ── */
+.b2-fifa-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.b2-fifa-seg {
+  display: inline-flex;
+  flex: 0 0 auto;
+  overflow: clip;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+.b2-fifa-seg a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 14px;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--b-text-3);
+  text-decoration: none;
+  transition: background-color 0.12s linear, color 0.12s linear;
+}
+.b2-fifa-seg a + a {
+  border-left: 1px solid var(--b-line);
+}
+.b2-fifa-seg a:hover {
+  background: var(--b-surface-2);
+  color: var(--b-text);
+}
+.b2-fifa-seg a[aria-current="page"] {
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+}
+.b2-fifa-seg a:focus-visible {
+  outline: 2px solid var(--b-accent-fill);
+  outline-offset: -2px;
+}
+
+.b2-fifa-note {
+  margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-10);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--b-text-4);
+}
+
+/* ── 列头（吸顶，避开 56px 顶栏） ──────────────────────────────────────── */
+.b2-fifa-colhead {
+  position: sticky;
+  top: 56px;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 84px 56px;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.b2-fifa-colhead .num {
+  text-align: right;
+}
+
+/* ── 行：44px、1px 分隔、hover 抬一档 ─────────────────────────────────── */
+.b2-fifa-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 84px 56px;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s linear;
+}
+.b2-fifa-row:last-child {
+  border-bottom: 0;
+}
+.b2-fifa-row:hover {
+  background: var(--b-surface-2);
+}
+
+.b2-fifa-rank {
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--b-text-3);
+}
+/* 前三名只用墨色深浅区分，名次本身不加颜色（酒红只给直播/错误） */
+.b2-fifa-row[data-top="1"] .b2-fifa-rank {
+  font-weight: 800;
+  color: var(--b-accent);
+}
+.b2-fifa-row[data-top="2"] .b2-fifa-rank,
+.b2-fifa-row[data-top="3"] .b2-fifa-rank {
+  font-weight: 800;
+  color: var(--b-text);
+}
+
+.b2-fifa-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.b2-fifa-team img {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 1px;
+  object-fit: contain;
+  background: var(--b-surface-2);
+}
+.b2-fifa-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.b2-fifa-pts {
+  text-align: right;
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--b-text);
+}
+
+.b2-fifa-diff {
+  text-align: right;
+  font-family: var(--b2-fifa-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+}
+/* 积分上涨用数据绿（--b-data），下跌只是墨色加深；0 保持浅灰 */
+.b2-fifa-diff[data-dir="up"] {
+  color: var(--b-data);
+}
+.b2-fifa-diff[data-dir="down"] {
+  color: var(--b-text-2);
+}
+
+/* 空态：共享组件的圆形符号圈压成方角 */
+.b2-fifa-panel [role="status"] > div[aria-hidden] {
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+}
+
+@media (max-width: 639px) {
+  .b2-fifa-hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .b2-fifa-colhead,
+  .b2-fifa-row {
+    grid-template-columns: 38px minmax(0, 1fr) 74px 48px;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+  .b2-fifa-team img {
+    width: 18px;
+    height: 18px;
+  }
+}

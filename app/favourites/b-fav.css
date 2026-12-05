@@ -1,0 +1,315 @@
+/* ==========================================================================
+   收藏页 · B「控制台」皮肤（favourites console）
+   --------------------------------------------------------------------------
+   类名前缀 b2-fav-（b2-page / b2-ph 两个通用页头类来自 app/b-console.css）。
+   颜色只取 --b-* 令牌；数字等宽 + tabular-nums；方角 + 1px 接缝；字号只用 --fs-* 档位。
+   ========================================================================== */
+
+.b2-fav {
+  --b2-fav-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* 页头兜底：b-console.css 的 .b2-ph 背景引用了未定义的 --b-card，页面级补成 --b-surface；
+   kicker 前缀与球队页一致走荧光青（不改 b-console.css） */
+.b2-fav .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-fav .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-fav .b2-ph-kicker span {
+  white-space: nowrap;
+}
+.b2-fav .b2-ph-kpis strong {
+  font-family: var(--b2-fav-mono);
+}
+/* 「云端 / 本机」是文字不是数字，降一档字重与字号，避免和数字对齐错位 */
+.b2-fav .b2-ph-kpi strong.b2-fav-kpi-text {
+  font-size: var(--fs-15);
+  letter-spacing: 0;
+}
+
+/* ---- 面板网格：球队 / 联赛 两栏（≥900px），赛程横跨整行 ---------------- */
+.b2-fav-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .b2-fav-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 16px;
+  }
+  .b2-fav-panel-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+.b2-fav-panel {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+/* 面板头：等宽 src 标签 + 12px 粗体标题 + 右侧等宽计数 */
+.b2-fav-ph {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+.b2-fav-src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 62px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-fav-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+  white-space: nowrap;
+}
+.b2-fav-ph h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+.b2-fav-meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-fav-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ---- 行：48px、1px 分隔、hover 机柜抬升 --------------------------------- */
+.b2-fav-list {
+  display: block;
+}
+.b2-fav-row {
+  display: block;
+  min-height: 48px;
+  border-bottom: 1px solid var(--b-line-soft);
+  transition: background-color 140ms ease;
+}
+.b2-fav-row:last-child {
+  border-bottom: 0;
+}
+.b2-fav-row:hover {
+  background: var(--b-surface-2);
+}
+.b2-fav-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  min-width: 0;
+}
+
+/* 槽位号 */
+.b2-fav-idx {
+  flex: 0 0 auto;
+  width: 20px;
+  text-align: right;
+  font-family: var(--b2-fav-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--b-text-4);
+}
+
+.b2-fav-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 48px;
+  color: var(--b-text);
+  text-decoration: none;
+}
+.b2-fav-logo {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 0;
+  object-fit: contain;
+}
+.b2-fav-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+  line-height: var(--lh-14);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--b-text);
+}
+.b2-fav-row:hover .b2-fav-name {
+  color: var(--b-accent);
+}
+.b2-fav-link:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: -2px;
+}
+
+/* 移除：幽灵键，hover 才亮酒红（--b-live 仅用于直播与错误/破坏性动作） */
+.b2-fav-remove {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--b-line-soft);
+  border-radius: var(--b-radius);
+  background: transparent;
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--b-text-3);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.b2-fav-remove:hover {
+  border-color: var(--b-live);
+  background: color-mix(in srgb, var(--b-live) 10%, transparent);
+  color: var(--b-live);
+}
+.b2-fav-remove:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+
+/* ---- 赛程行：日期 + 对阵 + 比分/时间 ----------------------------------- */
+.b2-fav-fix {
+  color: var(--b-text);
+  text-decoration: none;
+}
+.b2-fav-fix .b2-fav-inner {
+  gap: 12px;
+}
+.b2-fav-date {
+  flex: 0 0 auto;
+  width: 66px;
+  font-family: var(--b2-fav-mono);
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--b-text-4);
+}
+.b2-fav-fixname {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+  line-height: var(--lh-14);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.b2-fav-vs {
+  color: var(--b-text-4);
+  font-weight: 600;
+  padding: 0 2px;
+}
+.b2-fav-time {
+  flex: 0 0 auto;
+  font-family: var(--b2-fav-mono);
+  font-size: var(--fs-13);
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-3);
+}
+
+/* ---- 空态面板 --------------------------------------------------------- */
+.b2-fav-panel-empty .b2-fav-ph {
+  border-bottom: 1px solid var(--b-line);
+}
+.b2-fav-cta {
+  border-radius: var(--b-radius);
+  letter-spacing: 0.02em;
+}
+.b2-fav-panel-empty [class*="rounded"] {
+  border-radius: var(--b-radius);
+}
+
+/* ---- 390 移动端：去掉槽位号，收紧内边距 --------------------------------- */
+@media (max-width: 640px) {
+  .b2-fav-idx {
+    display: none;
+  }
+  .b2-fav-inner {
+    padding: 0 10px;
+    gap: 8px;
+  }
+  .b2-fav-src {
+    min-width: 54px;
+    padding: 0 8px;
+    letter-spacing: 0.1em;
+  }
+  .b2-fav-meta {
+    padding: 0 8px;
+  }
+  .b2-fav-hide-sm {
+    display: none;
+  }
+  .b2-fav-logo {
+    width: 20px;
+    height: 20px;
+  }
+  .b2-fav-date {
+    width: 58px;
+    font-size: var(--fs-10);
+  }
+  .b2-fav-fix .b2-fav-inner {
+    gap: 8px;
+  }
+  .b2-fav-remove {
+    padding: 0 8px;
+    letter-spacing: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b2-fav-row,
+  .b2-fav-remove {
+    transition: none;
+  }
+}

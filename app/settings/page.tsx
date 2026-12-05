@@ -9,6 +9,8 @@ import { useTheme } from "@/components/layout/ThemeProvider";
 import { BRAND } from "@/lib/brand";
 import { FONT_KEY, FONT_STEPS } from "@/components/layout/FontScaleMenu";
 import { useEffect, useId, useState } from "react";
+// 设置页 B「控制台」皮肤（b2-settings- 前缀，只作用于本页；颜色全走 app/b-console.css 的 --b-* 令牌）
+import "./b-settings.css";
 
 export default function SettingsPage() {
   const { lang, setLang, t } = useI18n();
@@ -37,163 +39,187 @@ export default function SettingsPage() {
     }
   };
 
+  const zh = lang !== "en";
+  const fontStep = FONT_STEPS.find((s) => String(s.fs) === String(fs));
+  const fontLabel = fontStep ? (zh ? fontStep.zh : fontStep.en) : `${Math.round(fs * 100)}%`;
+
   return (
-    <div className="mx-auto w-full px-gutter md:mt-4 md:max-w-[640px]">
-      <div className="fm-glass overflow-clip">
-        {/* 页面标题只给读屏：视觉上首块是品牌介绍，每页仍需一个 h1 */}
-        <h1 className="sr-only">{t("settings")}</h1>
-        {/* brand */}
-        <div className="flex items-center gap-3 px-5 py-5">
-          <BrandMark size={46} />
-          <div className="min-w-0">
-            <div className="fs-16 font-semibold">{BRAND.zh}</div>
-            <div className="fs-14 font-semibold uppercase tracking-wider" style={{ color: "var(--fm-ink-4)" }}>
-              {BRAND.en}
-            </div>
-            <div className="mt-1 fs-14" style={{ color: "var(--fm-ink-3)" }}>
-              {BRAND.slogan} · {BRAND.tagline}
-            </div>
-          </div>
+    <div className="mx-auto w-full px-gutter md:mt-4 b2-page b2-settings">
+      <header className="b2-ph">
+        <div className="b2-ph-main">
+          <p className="b2-ph-kicker">
+            <b>CH 09</b>
+            <i aria-hidden="true">·</i>
+            <span>控制台</span>
+            <i className="b2-settings-hide-sm" aria-hidden="true">
+              ·
+            </i>
+            <span className="b2-settings-hide-sm">CONSOLE</span>
+          </p>
+          <h1>{t("settings")}</h1>
+          <p className="b2-ph-sub">
+            {zh
+              ? "语言、主题、字号、账号与数据说明。所有偏好只存在本机，登录后关注会同步到云端。"
+              : "Language, theme, text size, account and data notes. Preferences stay on this device; favourites sync when signed in."}
+          </p>
         </div>
 
-        <Section title="账号">
-          <AccountSection />
-        </Section>
-
-        <Section title={t("settings")}>
-          <Row label={t("language")}>
-            <Segmented
-              label={t("language")}
-              value={lang}
-              options={[
-                { v: "zh", label: "中文" },
-                { v: "en", label: "English" },
-              ]}
-              onChange={(v) => setLang(v as "zh" | "en")}
-            />
-          </Row>
-          <Row label={t("theme")}>
-            <Segmented
-              label={t("theme")}
-              value={theme}
-              options={[
-                { v: "light", label: t("light") },
-                { v: "dark", label: t("dark") },
-              ]}
-              onChange={(v) => setTheme(v as "light" | "dark")}
-            />
-          </Row>
-          <Row label={lang === "zh" ? "字号" : "Text size"}>
-            <Segmented
-              label={lang === "zh" ? "字号" : "Text size"}
-              value={String(fs)}
-              options={FONT_STEPS.map((s) => ({
-                v: String(s.fs),
-                label: `${lang === "zh" ? s.zh : s.en}`,
-              }))}
-              onChange={setFontScale}
-            />
-          </Row>
-        </Section>
-
-        <Section title="数据与免责">
-          <div className="space-y-3 px-5 pb-4 pt-1 fs-14" style={{ color: "var(--fm-ink-3)" }}>
-            <p>
-              赛事数据（比分、阵容、技术统计、转会、排名）来自 FotMob 的公开接口与其页面内嵌数据。
-              本项目是个人学习研究项目，与 FotMob、Onefootball GmbH 均无关联，也未获其授权。
-            </p>
-            <p>
-              所有商标、队徽、联赛标识归各自权利人所有；文字与图片版权归原始内容提供方。
-              本站在中国大陆网络环境下访问，不提供任何博彩、赔率交易或付费订阅服务。
-            </p>
-            <p>
-              若权利人认为本站内容不当，可通过项目仓库提出，我们会移除相关数据展示。
-            </p>
+        <div className="b2-ph-kpis">
+          <div className="b2-ph-kpi">
+            <small>{t("language")}</small>
+            <strong className="b2-settings-kpi-text">{lang === "zh" ? "中文" : "EN"}</strong>
           </div>
-        </Section>
+          <div className="b2-ph-kpi">
+            <small>{t("theme")}</small>
+            <strong className="b2-settings-kpi-text">{theme === "dark" ? t("dark") : t("light")}</strong>
+          </div>
+          <div className="b2-ph-kpi">
+            <small>{zh ? "字号" : "Text size"}</small>
+            <strong className="b2-settings-kpi-text">{fontLabel}</strong>
+          </div>
+          <div className="b2-ph-kpi">
+            <small>{zh ? "版本" : "Version"}</small>
+            <strong>0.4.0</strong>
+          </div>
+        </div>
+      </header>
 
-        <Section title="技术信息">
-          <KV k="前端" v="Next.js 16 · React 19 · Tailwind CSS 4" />
-          <KV k="数据通道" v="/api/fm/* 服务端代理 + 分档缓存" />
-          <KV k="缓存策略" v="比赛 20s · 赛程 30s · 联赛 5min · 球员 5min" />
-          <KV k="界面语言" v="简体中文 / English" />
-          <KV k="版本" v="0.4.0 (第三期)" />
-        </Section>
+      <div className="b2-settings-grid">
+        <div className="b2-settings-col">
+          {/* brand */}
+          <section className="b2-settings-panel">
+            <div className="b2-settings-brand">
+              <BrandMark size={46} />
+              <div className="b2-settings-brandtext">
+                <div className="b2-settings-brandname">{BRAND.zh}</div>
+                <div className="b2-settings-branden">{BRAND.en}</div>
+                <div className="b2-settings-brandtag">
+                  {BRAND.slogan} · {BRAND.tagline}
+                </div>
+              </div>
+            </div>
+          </section>
 
-        <Section title="反馈与联系">
-          <div id="feedback" className="space-y-1 px-3 pb-3 pt-1">
-            <Link
-              href="/faq"
-              className="hv-line flex min-h-row items-center justify-between rounded-sm px-2 py-2"
-            >
-              <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
-                  帮助中心 / 常见问题
+          <Section title="账号" src="AUTH">
+            <AccountSection />
+          </Section>
+
+          <Section title={t("settings")} src="PREF">
+            <Row label={t("language")}>
+              <Segmented
+                label={t("language")}
+                value={lang}
+                options={[
+                  { v: "zh", label: "中文" },
+                  { v: "en", label: "English" },
+                ]}
+                onChange={(v) => setLang(v as "zh" | "en")}
+              />
+            </Row>
+            <Row label={t("theme")}>
+              <Segmented
+                label={t("theme")}
+                value={theme}
+                options={[
+                  { v: "light", label: t("light") },
+                  { v: "dark", label: t("dark") },
+                ]}
+                onChange={(v) => setTheme(v as "light" | "dark")}
+              />
+            </Row>
+            <Row label={lang === "zh" ? "字号" : "Text size"}>
+              <Segmented
+                label={lang === "zh" ? "字号" : "Text size"}
+                value={String(fs)}
+                options={FONT_STEPS.map((s) => ({
+                  v: String(s.fs),
+                  label: `${lang === "zh" ? s.zh : s.en}`,
+                }))}
+                onChange={setFontScale}
+              />
+            </Row>
+          </Section>
+        </div>
+
+        <div className="b2-settings-col">
+          <Section title="数据与免责" src="DATA">
+            <div className="b2-settings-prose">
+              <p>
+                赛事数据（比分、阵容、技术统计、转会、排名）来自 FotMob 的公开接口与其页面内嵌数据。
+                本项目是个人学习研究项目，与 FotMob、Onefootball GmbH 均无关联，也未获其授权。
+              </p>
+              <p>
+                所有商标、队徽、联赛标识归各自权利人所有；文字与图片版权归原始内容提供方。
+                本站在中国大陆网络环境下访问，不提供任何博彩、赔率交易或付费订阅服务。
+              </p>
+              <p>若权利人认为本站内容不当，可通过项目仓库提出，我们会移除相关数据展示。</p>
+            </div>
+          </Section>
+
+          <Section title="技术信息" src="TECH">
+            <KV k="前端" v="Next.js 16 · React 19 · Tailwind CSS 4" />
+            <KV k="数据通道" v="/api/fm/* 服务端代理 + 分档缓存" />
+            <KV k="缓存策略" v="比赛 20s · 赛程 30s · 联赛 5min · 球员 5min" />
+            <KV k="界面语言" v="简体中文 / English" />
+            <KV k="版本" v="0.4.0 (第三期)" />
+          </Section>
+
+          <Section title="反馈与联系" src="MAIL">
+            <div id="feedback" className="b2-settings-feedback">
+              <Link href="/faq" className="b2-settings-row b2-settings-row-link">
+                <span data-zoom-inner className="b2-settings-rowbody">
+                  <span className="b2-settings-rowlabel">帮助中心 / 常见问题</span>
+                  <span className="b2-settings-rowhint">先看这里，多数问题已有答案</span>
                 </span>
-                <span className="fs-14" style={{ color: "var(--fm-ink-3)" }}>
-                  先看这里，多数问题已有答案
+                <span aria-hidden className="b2-settings-arrow">
+                  →
                 </span>
-              </span>
-              <span aria-hidden className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-                →
-              </span>
+              </Link>
+              <a
+                href="mailto:feedback@bwin369.fun?subject=%E4%B8%80%E4%B8%AA%E8%B6%B3%E7%90%83%E9%97%AE%E9%A2%98%E5%8F%8D%E9%A6%88"
+                className="b2-settings-row b2-settings-row-link"
+              >
+                <span data-zoom-inner className="b2-settings-rowbody">
+                  <span className="b2-settings-rowlabel">邮件反馈</span>
+                  <span className="b2-settings-rowhint">feedback@bwin369.fun</span>
+                </span>
+                <span aria-hidden className="b2-settings-arrow">
+                  →
+                </span>
+              </a>
+              <p className="b2-settings-note">
+                反馈时请附上页面地址与截图，数据类问题注明比赛或球员 ID，处理会快很多。
+              </p>
+            </div>
+          </Section>
+
+          <div className="b2-settings-back">
+            <Link href="/" className="fm-hit b2-settings-backlink">
+              ← 返回今日赛程
             </Link>
-            <a
-              href="mailto:feedback@bwin369.fun?subject=%E4%B8%80%E4%B8%AA%E8%B6%B3%E7%90%83%E9%97%AE%E9%A2%98%E5%8F%8D%E9%A6%88"
-              className="hv-line flex min-h-row items-center justify-between rounded-sm px-2 py-2"
-            >
-              <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
-                  邮件反馈
-                </span>
-                <span className="fs-14" style={{ color: "var(--fm-ink-3)" }}>
-                  feedback@bwin369.fun
-                </span>
-              </span>
-              <span aria-hidden className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-                →
-              </span>
-            </a>
-            <p className="px-2 pt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-              反馈时请附上页面地址与截图，数据类问题注明比赛或球员 ID，处理会快很多。
-            </p>
           </div>
-        </Section>
-
-        <div className="border-t px-5 py-4" style={{ borderColor: "var(--fm-line)" }}>
-          <Link
-            href="/"
-            className="fm-hit inline-flex items-center fs-14 font-semibold"
-            style={{ color: "var(--link)" }}
-          >
-            ← 返回今日赛程
-          </Link>
         </div>
-      </div>
-
-      <div className="px-4 py-5 text-center">
-        <p className="fs-14" style={{ color: "var(--fm-ink-3)" }}>
-          {BRAND.zh} {BRAND.en} · 全球足球数据聚合
-        </p>
-        <p className="mt-2 fs-12" style={{ color: "var(--fm-ink-4)" }}>
-          数据来自公开赛事接口，版权归原赛事与媒体所有
-        </p>
       </div>
     </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({
+  title,
+  src,
+  children,
+}: {
+  title: string;
+  src: string;
+  children: React.ReactNode;
+}) {
   const headingId = useId();
   return (
-    <section aria-labelledby={headingId} className="border-t" style={{ borderColor: "var(--fm-line)" }}>
-      <h2
-        id={headingId}
-        className="px-5 pb-1 pt-3 fs-14 font-semibold uppercase"
-        style={{ color: "var(--fm-ink-4)" }}
-      >
-        {title}
-      </h2>
+    <section aria-labelledby={headingId} className="b2-settings-panel">
+      <div className="b2-settings-ph">
+        <span className="b2-settings-src">{src}</span>
+        <h2 id={headingId}>{title}</h2>
+      </div>
       {children}
     </section>
   );
@@ -201,10 +227,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex min-h-row items-center justify-between gap-3 px-5 py-1">
-      <span className="fs-14" style={{ color: "var(--fm-ink-2)" }}>
-        {label}
-      </span>
+    <div className="b2-settings-row">
+      <span className="b2-settings-rowkey">{label}</span>
       {children}
     </div>
   );
@@ -212,13 +236,9 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function KV({ k, v }: { k: string; v: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 px-5 py-2">
-      <span className="shrink-0 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {k}
-      </span>
-      <span className="text-right fs-14 font-medium" style={{ color: "var(--fm-ink-2)" }}>
-        {v}
-      </span>
+    <div className="b2-settings-kv">
+      <span className="b2-settings-kvkey">{k}</span>
+      <span className="b2-settings-kvval">{v}</span>
     </div>
   );
 }
@@ -234,21 +254,17 @@ function Segmented({
   options: { v: string; label: string }[];
   onChange: (v: string) => void;
 }) {
-  // 组高 36（= --control-h）；按钮视觉 28 高，fm-hit-y 把纵向命中区补到 44（行高 min-h-row 也是 44，不会压到相邻行）。
-  // 单字选项（小/大）用 min-w-11 撑到 44 宽，因为相邻按钮紧贴，横向不能靠伪元素外扩。
+  // 组高 44（行高 48 内一档）；按钮视觉 34 高、单字选项 min-w-11 撑到 44 宽。
+  // 选中态交给 aria-pressed（CSS 里 [aria-pressed="true"]），不再用内联色值。
   return (
-    <div role="group" aria-label={label} className="flex rounded-full p-1" style={{ background: "var(--fm-hover)" }}>
+    <div role="group" aria-label={label} className="b2-settings-seg">
       {options.map((o) => (
         <button
           key={o.v}
           type="button"
           aria-pressed={value === o.v}
           onClick={() => onChange(o.v)}
-          className="fm-hit-y inline-flex h-7 min-w-11 items-center justify-center rounded-full px-3 fs-14 font-semibold transition-colors"
-          style={{
-            background: value === o.v ? "var(--color-brand)" : "transparent",
-            color: value === o.v ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
-          }}
+          className="b2-settings-segbtn"
         >
           {o.label}
         </button>

@@ -1,0 +1,386 @@
+/* ==========================================================================
+   电视转播页 · B「控制台」皮肤（Round 50）
+   --------------------------------------------------------------------------
+   前缀 .b2-tv-*，只服务 /tv-guide。颜色只取 --b-* 令牌，字号只用 --fs-* 档位，
+   数字等宽 + tabular-nums，方角 2px + 1px 发丝线，无阴影 / 无渐变。
+   页头复用通用 .b2-page / .b2-ph，本文件只做页面级底色与强调色覆盖。
+   ========================================================================== */
+
+.b2-tv {
+  --b2-tv-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* ── 页头覆盖（b-console.css:449 的 --b-card 未定义，页面内补成 --b-surface） ── */
+.b2-tv .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-tv .b2-ph-main {
+  background: var(--b-surface-2);
+}
+.b2-tv .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-tv .b2-ph-kpi strong {
+  font-family: var(--b2-tv-mono);
+}
+.b2-tv .b2-ph-kpi strong em {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--b-text-4);
+}
+
+/* ── 面板 + 面板头（SRC 标签 / 标题 / 右侧 meta） ─────────────────────── */
+.b2-tv-panel {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+.b2-tv-th {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+.b2-tv-th .src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 62px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+  white-space: nowrap;
+}
+.b2-tv-th h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+}
+.b2-tv-th .meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ── 地区选择条：横向滚动 + 方角 chips + 更多地区下拉 ──────────────────── */
+.b2-tv-regs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.b2-tv-reg {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--b-text-3);
+  white-space: nowrap;
+  transition: background-color 0.12s linear, color 0.12s linear, border-color 0.12s linear;
+}
+.b2-tv-reg:hover {
+  background: var(--b-surface-2);
+  color: var(--b-text);
+}
+/* 选中态靠 aria-pressed 驱动（交互仍是原 onClick / aria-pressed） */
+.b2-tv-reg[aria-pressed="true"] {
+  border-color: var(--b-inv);
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+}
+.b2-tv-reg:focus-visible {
+  outline: 2px solid var(--b-accent-fill);
+  outline-offset: 1px;
+}
+
+/* 更多地区：把共享 SelectTrigger 的胶囊/无边框压成控制台小键 */
+.b2-tv .b2-tv-more {
+  flex: 0 0 auto;
+  height: 30px;
+  gap: 4px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  box-shadow: none;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--b-text-3);
+  white-space: nowrap;
+}
+.b2-tv .b2-tv-more:hover {
+  background: var(--b-surface-2);
+  color: var(--b-text);
+}
+/* 已选非快捷键地区时，下拉自己就是当前状态：反白，和 chip 选中态一致 */
+.b2-tv .b2-tv-more-on {
+  border-color: var(--b-inv);
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+}
+
+/* ── 日/纵向排布：一个 1px 外框内是「日期吸顶条 + 联赛小标 + 比赛行」 ───── */
+.b2-tv-days {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+/* 日期吸顶条：等宽日期 + 今天/明天 + 场次数。top 取顶栏高度（TopNav h-14 = 56px） */
+.b2-tv-day {
+  position: sticky;
+  top: 56px;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  margin: 0;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+}
+/* 每天一个 section：第二天起，日期条上方补一条分隔线 */
+.b2-tv-daygrp + .b2-tv-daygrp .b2-tv-day {
+  border-top: 1px solid var(--b-line);
+}
+.b2-tv-day .d {
+  flex: 0 0 auto;
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-accent);
+}
+.b2-tv-day .l {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b2-tv-day .n {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+}
+
+/* 联赛小标：同一天里第二个联赛起补一条细线，和比赛行区分 */
+.b2-tv-lg {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 9px 12px 3px;
+  border-bottom: 1px solid transparent;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  line-height: var(--lh-12);
+  color: var(--b-text-2);
+}
+.b2-tv-lgbox + .b2-tv-lgbox .b2-tv-lg {
+  border-top: 1px solid var(--b-line-soft);
+}
+.b2-tv-lg .r {
+  font-size: var(--fs-10);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--b-text-4);
+}
+.b2-tv-lg .n {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+}
+
+/* 比赛行：时间 / 双方 / 频道；48px 行高，窄屏把频道移到第二行 */
+.b2-tv-row {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  grid-template-areas: "time teams chans";
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s linear;
+}
+.b2-tv-row:hover {
+  background: var(--b-surface-2);
+}
+
+.b2-tv-time {
+  grid-area: time;
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  color: var(--b-text-2);
+}
+
+.b2-tv-teams {
+  grid-area: teams;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--b-text);
+}
+.b2-tv-team {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b2-tv-vs {
+  flex: 0 0 auto;
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.b2-tv-chans {
+  grid-area: chans;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+}
+.b2-tv-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 20px;
+  max-width: 104px;
+  padding: 0 5px;
+  overflow: hidden;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--b-text-3);
+}
+/* 酒红只留给直播 */
+.b2-tv-live {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--b-live);
+  border-radius: var(--b-radius);
+  background: var(--b-live);
+  font-family: var(--b2-tv-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--b-surface);
+}
+
+@media (max-width: 767px) {
+  .b2-tv-row {
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-areas:
+      "time teams"
+      "time chans";
+    row-gap: 3px;
+    column-gap: 8px;
+    padding: 7px 12px 8px;
+  }
+  .b2-tv-chans {
+    max-width: none;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+  .b2-tv-day {
+    min-height: 32px;
+    gap: 8px;
+  }
+  .b2-tv-regs {
+    padding: 8px 10px;
+  }
+}
+
+@media (max-width: 639px) {
+  .b2-tv-hide-sm {
+    display: none;
+  }
+}
+
+/* 空态 / 骨架：共享组件里的圆形符号圈压成方角 */
+.b2-tv-panel [role="status"] > div[aria-hidden] {
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+}

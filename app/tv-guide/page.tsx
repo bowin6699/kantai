@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EmptyState, SkeletonRows } from "@/components/ui/States";
+import "./b-tv.css";
 
 /**
  * 上游 `data/tvguide` 用的国家码是 ISO 3166-1 alpha-2（CN/US/GB/ES…），
@@ -89,8 +90,15 @@ function dayLabel(key: string, lang: string): string {
   }).format(d);
 }
 
+/** YYYYMMDD 键 → 等宽数字的 M/D（日期条左侧那串）。 */
+function dayShort(key: string): string {
+  if (key.length !== 8) return key;
+  return `${Number(key.slice(4, 6))}/${key.slice(6, 8)}`;
+}
+
 export default function TvGuidePage() {
   const { t, lang } = useI18n();
+  const zh = lang === "zh";
   const dayIdBase = useId();
   const [country, setCountry] = useState("CN");
   const [data, setData] = useState<TvData | null>(null);
@@ -141,25 +149,103 @@ export default function TvGuidePage() {
     [data],
   );
 
+  /** KPI 全部取自真实数据：今日场次 / 总场次 / 频道数 / 覆盖天数。 */
+  const stats = useMemo(() => {
+    const now = new Date();
+    const todayKey = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(
+      now.getDate(),
+    ).padStart(2, "0")}`;
+    let matches = 0;
+    let today = 0;
+    let live = 0;
+    let days = 0;
+    const channels = new Set<string>();
+    for (const [date, leagues] of Object.entries(data ?? {})) {
+      if (!Array.isArray(leagues) || leagues.length === 0) continue;
+      days += 1;
+      for (const lg of leagues) {
+        for (const m of lg.matches ?? []) {
+          matches += 1;
+          if (date === todayKey) today += 1;
+          if (m.isLive) live += 1;
+          for (const c of m.channels ?? []) if (c.name) channels.add(c.name);
+        }
+      }
+    }
+    return { matches, today, live, days, channels: channels.size };
+  }, [data]);
+
   const code = tvRegion(country);
+  const regionLabel = zh ? (code?.zh ?? country) : (code?.en ?? country);
+  const quick = TV_QUICK_CODES.includes(country);
 
   return (
-    <div className="fm-page md:mt-4">
-      <div className="fm-glass overflow-clip">
-        <div className="px-5 pt-3">
-          <h1 className="fs-16 font-semibold">{t("tvGuide")}</h1>
-          <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            {lang === "zh"
-              ? `${code?.zh ?? country} · 按日期与联赛分组的电视/网络转播`
-              : `${code?.en ?? country} · TV & streaming by date`}
+    <div className="fm-page md:mt-4 b2-page b2-tv">
+      <header className="b2-ph">
+        <div className="b2-ph-main">
+          <p className="b2-ph-kicker">
+            <b>CH 06</b>
+            <i aria-hidden="true">·</i>
+            <span>{zh ? "电视转播" : "TV GUIDE"}</span>
+            <i className="b2-tv-hide-sm" aria-hidden="true">
+              ·
+            </i>
+            <span className="b2-tv-hide-sm">{zh ? "转播权分布" : "BROADCAST RIGHTS"}</span>
+          </p>
+          <h1>{t("tvGuide")}</h1>
+          <p className="b2-ph-sub">
+            {zh
+              ? `${regionLabel} · 按日期与联赛分组的电视 / 网络转播；含北京时间（UTC+8）开球时间。`
+              : `${regionLabel} · TV & streaming by date and league, with local kick-off times.`}
           </p>
         </div>
 
-        {/* 横向滚动容器会裁掉伪元素外扩：上下留 8px，32px 高的地区按钮命中区才能撑到 44 */}
+        {!loading && stats.matches > 0 ? (
+          <div className="b2-ph-kpis">
+            <div className="b2-ph-kpi">
+              <small>{zh ? "今日" : "Today"}</small>
+              <strong>
+                {stats.today}
+                <em>{zh ? "场" : ""}</em>
+              </strong>
+            </div>
+            <div className="b2-ph-kpi">
+              <small>{zh ? "可看场次" : "Matches"}</small>
+              <strong>
+                {stats.matches}
+                <em>{zh ? "场" : ""}</em>
+              </strong>
+            </div>
+            <div className="b2-ph-kpi">
+              <small>{zh ? "频道" : "Channels"}</small>
+              <strong>
+                {stats.channels}
+                <em>{zh ? "家" : ""}</em>
+              </strong>
+            </div>
+            <div className="b2-ph-kpi">
+              <small>{zh ? "覆盖" : "Days"}</small>
+              <strong>
+                {stats.days}
+                <em>{zh ? "天" : ""}</em>
+              </strong>
+            </div>
+          </div>
+        ) : null}
+      </header>
+
+      <section className="b2-tv-panel" aria-labelledby="tv-region-heading">
+        <div className="b2-tv-th">
+          <span className="src">REGION</span>
+          <h2 id="tv-region-heading">{zh ? "转播地区 · 电视 / 网络" : "Broadcast region"}</h2>
+          <span className="meta">{regionLabel}</span>
+        </div>
+
+        {/* 横向滚动容器会裁掉伪元素外扩：上下留 8px，30px 高的地区按钮命中区才能撑到 44 */}
         <div
           role="group"
-          aria-label={lang === "zh" ? "选择地区" : "Choose region"}
-          className="fm-no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-3 pt-2"
+          aria-label={zh ? "选择地区" : "Choose region"}
+          className="b2-tv-regs fm-no-scrollbar"
         >
           {TV_QUICK_CODES.map((c) => {
             const r = tvRegion(c);
@@ -173,13 +259,9 @@ export default function TvGuidePage() {
                   setData(null);
                 }}
                 aria-pressed={country === c}
-                className="fm-hit inline-flex h-8 shrink-0 items-center rounded-full px-3 fs-14 font-semibold transition-colors"
-                style={{
-                  background: country === c ? "var(--color-brand)" : "var(--fm-hover)",
-                  color: country === c ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
-                }}
+                className="b2-tv-reg fm-hit"
               >
-                {lang === "zh" ? r.zh : r.en}
+                {zh ? r.zh : r.en}
               </button>
             );
           })}
@@ -194,27 +276,23 @@ export default function TvGuidePage() {
               size="sm"
               // combobox 的名称不取内部文字，读屏只会读「组合框」：用与可见文字一致的 aria-label
               aria-label={
-                (lang === "zh" ? "更多地区" : "More regions") +
-                (!TV_QUICK_CODES.includes(country) ? ` · ${tvRegionName(country, lang)}` : "")
+                (zh ? "更多地区" : "More regions") +
+                (quick ? "" : ` · ${tvRegionName(country, lang)}`)
               }
-              className="fm-hit shrink-0 gap-1 rounded-full border-0 px-3 fs-14 font-semibold shadow-none [&_svg]:text-current!"
-              style={{
-                background: TV_QUICK_CODES.includes(country) ? "var(--fm-hover)" : "var(--color-brand)",
-                color: TV_QUICK_CODES.includes(country) ? "var(--fm-ink-3)" : "var(--fm-on-accent)",
-              }}
+              className={quick ? "b2-tv-more fm-hit" : "b2-tv-more b2-tv-more-on fm-hit"}
             >
               <SelectValue>
-                {lang === "zh" ? "更多地区" : "More regions"}
-                {!TV_QUICK_CODES.includes(country) ? ` · ${tvRegionName(country, lang)}` : ""}
+                {zh ? "更多地区" : "More regions"}
+                {quick ? "" : ` · ${tvRegionName(country, lang)}`}
               </SelectValue>
             </SelectTrigger>
             <SelectContent className="max-h-[70vh]">
               {GROUP_ORDER.map((g) => (
                 <SelectGroup key={g.key}>
-                  <SelectLabel>{lang === "zh" ? g.zh : g.en}</SelectLabel>
+                  <SelectLabel>{zh ? g.zh : g.en}</SelectLabel>
                   {TV_REGIONS.filter((r) => r.group === g.key).map((r) => (
                     <SelectItem key={r.code} value={r.code}>
-                      {lang === "zh" ? r.zh : r.en}
+                      {zh ? r.zh : r.en}
                     </SelectItem>
                   ))}
                 </SelectGroup>
@@ -222,108 +300,92 @@ export default function TvGuidePage() {
             </SelectContent>
           </Select>
         </div>
+      </section>
 
-        {loading ? (
+      {loading ? (
+        <section className="b2-tv-panel">
           <SkeletonRows
             rows={6}
             height={16}
             avatar={false}
-            label={lang === "zh" ? "加载中" : "Loading"}
-            className="px-5"
+            label={zh ? "加载中" : "Loading"}
+            className="px-3"
           />
-        ) : total === 0 ? (
+        </section>
+      ) : total === 0 ? (
+        <section className="b2-tv-panel">
           <EmptyState
             icon={<Tv className="size-4" aria-hidden />}
             className="py-16"
-            title={lang === "zh" ? "该地区暂无转播信息" : "No broadcast info for this region"}
+            title={zh ? "该地区暂无转播信息" : "No broadcast info for this region"}
             hint={
-              lang === "zh"
+              zh
                 ? "上游对该地区的转播授权数据为空，换一个国家/地区看看。"
                 : "Upstream has no rights data for this region; try another country."
             }
           />
-        ) : (
-          <div className="fm-fade pb-2">
-            {Object.entries(data ?? {}).map(([date, leagues], di) => {
-              if (!Array.isArray(leagues) || leagues.length === 0) return null;
-              return (
-                <section key={date} aria-labelledby={`${dayIdBase}-d${di}`}>
-                  <h2
-                    id={`${dayIdBase}-d${di}`}
-                    className="sticky top-0 z-10 px-5 pb-2 pt-3 fs-16 font-semibold"
-                    style={{ background: "var(--fm-card)", color: "var(--fm-ink-4)" }}
-                  >
-                    {dayLabel(date, lang)}
-                  </h2>
-                  {leagues.map((lg, li) => {
-                    /* 轮次：上游 leagueStage 既有纯数字，也有 "Group Stage - Round 5" 这类英文
-                       复合串，旧模板直接套「第 … 轮」会拼出中英混排（如「第 Group Stage - Round 5 轮」）。
-                       统一交给 lib/roundLabel 转中文；识别不出来就不拼，只显示赛事名。 */
-                    const round = roundLabel(lg.leagueStage, lang);
-                    return (
-                      <div key={`${date}-${lg.leagueId ?? li}`} className="pb-1">
-                        <div
-                          className="px-5 pb-1 pt-2 fs-14 font-semibold"
-                          style={{ color: "var(--fm-ink-3)" }}
-                        >
-                          {zhLeague(lg.leagueName ?? "", lang)}
-                          {round ? ` · ${round}` : ""}
-                        </div>
-                        {/* 悬停沿用全站「外层高亮 + 内层缩放」体系：.hv-line 外层只换底色、不缩放
-                           （旧写法整行 .hv 放大 1.03，行宽 ×3% 后左右各外扩十几到二十几 px，被卡片
-                           overflow-clip 裁掉，最左侧开球时间就缺一截）；内层 data-zoom-inner 放大
-                           1.5%，再配合行级 px-5 安全内边距，时间始终完整、行也不抖动。 */}
-                        {(lg.matches ?? []).map((m) => (
-                          <Link
-                            key={String(m.id)}
-                            href={`/match/${m.id}`}
-                            className="hv-line fm-focus-inset flex min-h-row items-center px-5 py-1"
-                          >
-                            <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
-                              <span
-                                className="w-10 shrink-0 fs-14 font-semibold tabular-nums"
-                                style={{ color: "var(--fm-ink-3)" }}
-                              >
-                                {hhmm(m.utcTime)}
-                              </span>
-                              <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
-                                {zhTeam(m.home?.name ?? "", lang)}
-                                <span className="mx-1 font-normal" style={{ color: "var(--fm-ink-3)" }}>
-                                  vs
-                                </span>
-                                {zhTeam(m.away?.name ?? "", lang)}
-                              </span>
-                              <span className="flex max-w-[55%] shrink-0 flex-wrap justify-end gap-1">
-                                {(m.channels ?? []).slice(0, 3).map((c, ci) => (
-                                  <span
-                                    key={`${c.name}-${ci}`}
-                                    className="inline-flex h-6 items-center rounded-full px-2 fs-14 font-semibold"
-                                    style={{ background: "var(--fm-hover)", color: "var(--fm-ink-2)" }}
-                                  >
-                                    {zhChannel(c.name, lang)}
-                                  </span>
-                                ))}
-                                {m.isLive ? (
-                                  <span
-                                    className="inline-flex h-6 items-center rounded-full px-2 fs-14 font-semibold"
-                                    style={{ background: "var(--color-live)", color: "var(--fm-on-solid)" }}
-                                  >
-                                    LIVE
-                                  </span>
-                                ) : null}
-                              </span>
-                            </span>
-                          </Link>
-                        ))}
+        </section>
+      ) : (
+        <div className="b2-tv-days">
+          {Object.entries(data ?? {}).map(([date, leagues], di) => {
+            if (!Array.isArray(leagues) || leagues.length === 0) return null;
+            const dayMatches = leagues.reduce((n, lg) => n + (lg.matches?.length ?? 0), 0);
+            return (
+              <section key={date} aria-labelledby={`${dayIdBase}-d${di}`} className="b2-tv-daygrp">
+                <h2 id={`${dayIdBase}-d${di}`} className="b2-tv-day">
+                  <span className="d">{dayShort(date)}</span>
+                  <span className="l">{dayLabel(date, lang)}</span>
+                  <span className="n">
+                    {dayMatches}
+                    {zh ? " 场" : " matches"}
+                  </span>
+                </h2>
+                {leagues.map((lg, li) => {
+                  /* 轮次：上游 leagueStage 既有纯数字，也有 "Group Stage - Round 5" 这类英文
+                     复合串，旧模板直接套「第 … 轮」会拼出中英混排（如「第 Group Stage - Round 5 轮」）。
+                     统一交给 lib/roundLabel 转中文；识别不出来就不拼，只显示赛事名。 */
+                  const round = roundLabel(lg.leagueStage, lang);
+                  const n = lg.matches?.length ?? 0;
+                  return (
+                    <div key={`${date}-${lg.leagueId ?? li}`} className="b2-tv-lgbox">
+                      <div className="b2-tv-lg">
+                        <span>{zhLeague(lg.leagueName ?? "", lang)}</span>
+                        {round ? <span className="r">{round}</span> : null}
+                        {n ? <span className="n">{n}</span> : null}
                       </div>
-                    );
-                  })}
-                </section>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                      {(lg.matches ?? []).map((m) => (
+                        <Link
+                          key={String(m.id)}
+                          href={`/match/${m.id}`}
+                          className="b2-tv-row fm-focus-inset"
+                        >
+                          <span className="b2-tv-time">{hhmm(m.utcTime)}</span>
+                          <span className="b2-tv-teams">
+                            <span className="b2-tv-team">{zhTeam(m.home?.name ?? "", lang)}</span>
+                            <span className="b2-tv-vs">v</span>
+                            <span className="b2-tv-team">{zhTeam(m.away?.name ?? "", lang)}</span>
+                          </span>
+                          <span className="b2-tv-chans">
+                            {(m.channels ?? []).slice(0, 3).map((c, ci) => (
+                              <span key={`${c.name}-${ci}`} className="b2-tv-chip">
+                                {zhChannel(c.name, lang)}
+                              </span>
+                            ))}
+                            {(m.channels?.length ?? 0) > 3 ? (
+                              <span className="b2-tv-chip">+{(m.channels?.length ?? 0) - 3}</span>
+                            ) : null}
+                            {m.isLive ? <span className="b2-tv-live">LIVE</span> : null}
+                          </span>
+                        </Link>
+                      ))}
+                    </div>
+                  );
+                })}
+              </section>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

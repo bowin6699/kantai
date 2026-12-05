@@ -1,0 +1,326 @@
+/* ==========================================================================
+   全部联赛页 · B「控制台」皮肤（Round 50）
+   --------------------------------------------------------------------------
+   前缀 .b2-al-*，只服务 /all-leagues。颜色只取 --b-* 令牌，字号只用 --fs-* 档位，
+   数字等宽 + tabular-nums，方角 2px + 1px 发丝线，无阴影 / 无渐变。
+   页头复用通用 .b2-page / .b2-ph，本文件只做页面级底色与强调色覆盖。
+   ========================================================================== */
+
+.b2-al {
+  --b2-al-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* ── 页头覆盖（b-console.css:449 的 --b-card 未定义，页面内补成 --b-surface） ── */
+.b2-al .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-al .b2-ph-main {
+  background: var(--b-surface-2);
+}
+.b2-al .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-al .b2-ph-kpi strong {
+  font-family: var(--b2-al-mono);
+}
+.b2-al .b2-ph-kpi strong em {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--b-text-4);
+}
+
+/* ── 面板 ─────────────────────────────────────────────────────────────── */
+.b2-al-panel {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.b2-al-th {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+.b2-al-th .src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-al-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+  white-space: nowrap;
+}
+.b2-al-th h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 6px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+}
+.b2-al-th .meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-al-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ── 工具条：搜索 + 计数 ──────────────────────────────────────────────── */
+.b2-al-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+/* 共享 SearchInput 默认圆角 + 阴影，这里压成方角发丝线 */
+.b2-al-bar [data-search-shell] {
+  height: 40px;
+  border-radius: var(--b-radius);
+  border-color: var(--b-line);
+  background: var(--b-surface-2);
+  box-shadow: none;
+}
+.b2-al-count {
+  flex: 0 0 auto;
+  font-family: var(--b2-al-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--b-text-4);
+}
+
+/* ── 分区小标：kicker + 标题 + 右侧计数 ───────────────────────────────── */
+.b2-al-sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  background: var(--b-surface);
+}
+.b2-al-sec .k {
+  flex: 0 0 auto;
+  font-family: var(--b2-al-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.b2-al-sec h2 {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  color: var(--b-text);
+}
+.b2-al-sec .n {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-family: var(--b2-al-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+}
+
+/* ── 热门赛事：1px 缝隙的键位网格 ─────────────────────────────────────── */
+.b2-al-pop {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--b-line);
+}
+.b2-al-tile {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: var(--b-surface);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s linear;
+}
+.b2-al-tile:hover {
+  background: var(--b-surface-2);
+}
+.b2-al-tile img {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 1px;
+  background: var(--b-surface-2);
+  object-fit: contain;
+}
+.b2-al-tile span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+/* ── 国家 / 地区：≥1024 两栏（展开只影响自己那一栏） ──────────────────── */
+.b2-al-ctries {
+  columns: 1;
+}
+.b2-al-ctry {
+  break-inside: avoid;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+.b2-al-ctry:last-child {
+  border-bottom: 0;
+}
+
+.b2-al-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  color: inherit;
+  transition: background-color 0.12s linear;
+}
+.b2-al-head:hover {
+  background: var(--b-surface-2);
+}
+.b2-al-flag {
+  flex: 0 0 auto;
+  font-size: var(--fs-16);
+  line-height: 1;
+}
+.b2-al-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  color: var(--b-text);
+}
+.b2-al-n {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-family: var(--b2-al-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+}
+.b2-al-chev {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  color: var(--b-text-4);
+  transition: transform 0.16s linear, color 0.12s linear;
+}
+.b2-al-head:hover .b2-al-chev {
+  color: var(--b-text-2);
+}
+.b2-al-head[aria-expanded="true"] .b2-al-chev {
+  transform: rotate(180deg);
+  color: var(--b-accent);
+}
+
+/* 展开的赛事行：左侧树线 + 16px 联赛标 */
+.b2-al-league {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px 4px 26px;
+  border-top: 1px solid var(--b-line-soft);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s linear;
+}
+.b2-al-league:hover {
+  background: var(--b-surface-2);
+}
+.b2-al-league img {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 1px;
+  background: var(--b-surface-2);
+  object-fit: contain;
+}
+.b2-al-league span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  color: var(--b-text-2);
+}
+
+/* 空态：共享组件里的圆形符号圈压成方角 */
+.b2-al-panel [role="status"] > div[aria-hidden] {
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+}
+
+@media (max-width: 639px) {
+  .b2-al-hide-sm {
+    display: none;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* 自适应列宽：1440 下约 7 列，键位密度更像机柜 */
+  .b2-al-pop {
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  }
+  .b2-al-ctries {
+    columns: 2;
+    column-gap: 16px;
+  }
+}

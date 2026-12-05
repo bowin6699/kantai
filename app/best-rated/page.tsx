@@ -148,6 +148,7 @@ export default async function BestRatedPage() {
   return (
     <PageShell>
       <PageHead
+        kicker="CH 01 · 最佳评分"
         title="最佳球员"
         sub={
           rows.length

@@ -1,0 +1,397 @@
+/* ==========================================================================
+   新闻列表页 · B「控制台」皮肤（news console）
+   --------------------------------------------------------------------------
+   类名前缀 b2-news-（除 b2-page / b2-ph 两个通用页头类，来自 app/b-console.css）。
+   颜色只取 --b-* 令牌（明暗两套在 b-console.css 里映射），本文件不新增硬编码色值；
+   数字等宽 + tabular-nums；方角 + 1px 接缝；字号只用 --fs-* 档位（遵守 globals.css:340 的字号硬规则）。
+   ========================================================================== */
+
+.b2-news {
+  --b2-news-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* 页头兜底：b-console.css 的 .b2-ph 背景引用了未定义的 --b-card（会透明），
+   这里用页面级选择器补成 --b-surface；kicker 前缀按球队页的观感走荧光青。
+   （不改 b-console.css，避免与属主 Agent 的同文件并发冲突） */
+.b2-news .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-news .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-news .b2-ph-kicker span {
+  white-space: nowrap;
+}
+.b2-news .b2-ph-kpis strong {
+  font-family: var(--b2-news-mono);
+}
+
+/* ---- 两栏机柜：世界新闻（主列）+ 新浪中文资讯（侧轨） ------------------ */
+.b2-news-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 1120px) {
+  .b2-news-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 372px);
+    align-items: start;
+    gap: 16px;
+  }
+}
+
+/* ---- 面板（1px 发丝边框 + 方角） -------------------------------------- */
+.b2-news-panel {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+/* 面板头：左侧等宽 SRC 标签 + 12px 粗体标题 + 右侧 meta，高 34px */
+.b2-news-ph {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+.b2-news-src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 58px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-news-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+  white-space: nowrap;
+}
+.b2-news-ph h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+.b2-news-meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-news-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ---- 行式列表：每行 44–56px、1px 分隔、hover 机柜抬升 ----------------- */
+.b2-news-list {
+  display: block;
+}
+.b2-news-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  color: var(--b-text);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+.b2-news-row:last-child {
+  border-bottom: 0;
+}
+.b2-news-row:hover {
+  background: var(--b-surface-2);
+}
+.b2-news-row:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: -2px;
+}
+
+/* 序号列：等宽两位数字，像机柜的槽位号 */
+.b2-news-idx {
+  flex: 0 0 auto;
+  width: 22px;
+  text-align: right;
+  font-family: var(--b2-news-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--b-text-4);
+}
+
+/* 16:9 小图：发丝线框，占位图与真图同尺寸 */
+.b2-news-thumb {
+  display: block;
+  flex: 0 0 auto;
+  width: 104px;
+  aspect-ratio: 16 / 9;
+  overflow: clip;
+  border: 1px solid var(--b-line);
+  border-radius: 0;
+  background: var(--b-screen);
+}
+
+.b2-news-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.b2-news-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: var(--fs-14);
+  line-height: var(--lh-14);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+.b2-news-row:hover .b2-news-title {
+  color: var(--b-accent);
+}
+.b2-news-sub {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  color: var(--b-text-4);
+}
+.b2-news-srcname {
+  font-weight: 700;
+  color: var(--b-text-3);
+}
+.b2-news-sub img {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+.b2-news-num {
+  font-family: var(--b2-news-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* 行尾箭头：静态时低调，hover 亮成荧光青 */
+.b2-news-go {
+  flex: 0 0 auto;
+  font-family: var(--b2-news-mono);
+  font-size: var(--fs-12);
+  line-height: 1;
+  color: var(--b-text-4);
+  transition: color 140ms ease, transform 140ms ease;
+}
+.b2-news-row:hover .b2-news-go {
+  color: var(--b-accent);
+  transform: translateX(2px);
+}
+
+/* ---- 续载按钮：方角机柜键 -------------------------------------------- */
+.b2-news-more {
+  padding: 12px;
+  border-top: 1px solid var(--b-line);
+}
+.b2-news-more-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-text);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease,
+    color 140ms ease;
+}
+.b2-news-more-btn:hover {
+  border-color: var(--b-accent);
+  background: var(--b-accent-tint);
+  color: var(--b-accent);
+}
+.b2-news-more-btn:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+.b2-news-more-btn:disabled {
+  cursor: progress;
+  border-color: var(--b-line-soft);
+  background: var(--b-surface-2);
+  color: var(--b-text-4);
+}
+
+/* ---- 骨架：版式与真实行一致（序号 + 图位 + 三行） --------------------- */
+.b2-news-skel {
+  display: block;
+}
+.b2-news-skel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+.b2-news-skel-row:last-child {
+  border-bottom: 0;
+}
+.b2-news-skel-idx {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 10px;
+  border-radius: 0;
+}
+.b2-news-skel-thumb {
+  flex: 0 0 auto;
+  width: 104px;
+  aspect-ratio: 16 / 9;
+  border-radius: 0;
+}
+.b2-news-skel-lines {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+}
+.b2-news-skel-lines i {
+  display: block;
+  height: 11px;
+  border-radius: 0;
+}
+.b2-news-skel-lines i:first-child {
+  width: 92%;
+}
+.b2-news-skel-lines i:nth-child(2) {
+  width: 68%;
+}
+.b2-news-skel-lines i:last-child {
+  width: 34%;
+  height: 9px;
+}
+
+/* ---- 空态 / 错误态（复用 States 组件，只收紧留白与方角） -------------- */
+.b2-news-state {
+  border-radius: 0;
+}
+.b2-news-state [class*="rounded"] {
+  border-radius: var(--b-radius);
+}
+
+/* ---- 侧轨（新浪中文源）----------------------------------------------- */
+.b2-news-panel-sina .b2-news-thumb {
+  width: 76px;
+}
+.b2-news-panel-sina .b2-news-title {
+  font-size: var(--fs-13);
+  line-height: var(--lh-14);
+  -webkit-line-clamp: 2;
+}
+.b2-news-panel-sina .b2-news-row {
+  min-height: 52px;
+  padding: 7px 10px;
+  gap: 10px;
+}
+.b2-news-panel-sina .b2-news-idx {
+  width: 18px;
+}
+.b2-news-panel-sina .b2-news-src {
+  min-width: 54px;
+}
+
+/* ---- 390 移动端：去掉序号与箭头，缩略图收到 84px，标题仍两行 ---------- */
+@media (max-width: 640px) {
+  .b2-news-idx {
+    display: none;
+  }
+  .b2-news-go {
+    display: none;
+  }
+  .b2-news-row {
+    gap: 10px;
+    padding: 8px 10px;
+    min-height: 52px;
+  }
+  .b2-news-thumb,
+  .b2-news-skel-thumb {
+    width: 84px;
+  }
+  .b2-news-panel-sina .b2-news-thumb {
+    width: 68px;
+  }
+  .b2-news-panel-sina .b2-news-row {
+    padding: 8px 10px;
+  }
+  .b2-news-title {
+    font-size: var(--fs-13);
+  }
+  .b2-news-ph h2 {
+    padding: 8px 8px;
+  }
+  .b2-news-src {
+    min-width: 50px;
+    padding: 0 8px;
+    letter-spacing: 0.1em;
+  }
+  .b2-news-meta {
+    padding: 0 8px;
+  }
+  /* 页头 kicker 在窄屏只留频道号 + 频道名，避免换行挤压 */
+  .b2-news-hide-sm {
+    display: none;
+  }
+  .b2-news-more {
+    padding: 10px;
+  }
+}
+
+/* 移动端也能点准：整行最小高度 48（Apple HIG），已在上面保证 ≥52 */
+@media (prefers-reduced-motion: reduce) {
+  .b2-news-row,
+  .b2-news-go,
+  .b2-news-more-btn {
+    transition: none;
+  }
+  .b2-news-row:hover .b2-news-go {
+    transform: none;
+  }
+}

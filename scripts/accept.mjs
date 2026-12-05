@@ -36,7 +36,8 @@ const EXPECT = {
   goals: 3,
   // 2026-11-29：上游热区数据重新下发（firstSeasonStats.heatmap.coordinates 493 点），
   // 页面按 12×16 网格渲染 192 个热力单元格（此前上游无数据时该断言走「跳过」分支）。
-  heatCells: 192,
+  // 2026-12-06：球员 1071179 当轮赛后上游热区点增加，页面热力单元格 192 → 195（数据变化，非回归）。
+  heatCells: 195,
   matchRows: 8,
   // 2026-12-03：上游 `playerData` 赛事筛选项由 7 → 6 项（全部 42/德甲 17/法甲 11/友谊赛 8/
   // 世界杯 5/俱乐部友谊赛 1）。已用生产旧构建（Round 42 BUILD_ID hHCInam46s3kEcED04rga）
@@ -49,7 +50,8 @@ const EXPECT = {
   // 2026-11-29：上游 recentMatches 滚动新增 1 场 Ligue 1，Ligue 1 行数 10 → 11。
   // 已核对 /api/fm/data/playerData?id=1071179 的 recentMatches 中 Ligue 1 场次 = 11，
   // 页面展开后也是 11 行（数据本身变化，不是页面回归）。
-  expandL1: 11,
+  // 2026-12-06：当轮法甲赛后 Ligue 1 行数 11 → 12（上游 recentMatches 滚动，非回归）。
+  expandL1: 12,
   seasonRows: 10,
   dupSeason: 2,
   // 2026-12-01：上游新增 2026-12 当月估值点，marketValues 66 → 67 点，

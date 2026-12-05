@@ -7,6 +7,8 @@ import type { SinaNewsItem } from "@/lib/sources/sina";
 import { remoteImg } from "@/lib/imgSrc";
 import { NewsThumb } from "@/components/news/NewsThumb";
 import { EmptyState, ErrorState } from "@/components/ui/States";
+// 新闻列表页 B「控制台」皮肤（b2-news- 前缀，只作用于本页；颜色全走 app/b-console.css 的 --b-* 令牌）
+import "./b-news.css";
 
 interface NewsItem {
   id: string;
@@ -74,28 +76,23 @@ function sinaHref(item: SinaNewsItem): string {
   return `/article?${query}`;
 }
 
-/** 卡片网格骨架：版式与真实卡片一致（可选 16:9 图位 + 两行标题 + 来源行），加载完成时不跳动 */
-function CardGridSkeleton({ image, label }: { image: boolean; label: string }) {
+/**
+ * 行式列表骨架：版式与真实行一致（序号列 + 16:9 图位 + 两行标题 + 来源行），
+ * 加载完成时不跳动。image=false 时不画图位（新浪区块的行同样可能没有图）。
+ */
+function NewsRowSkeleton({ image, label }: { image: boolean; label: string }) {
   return (
-    <div
-      role="status"
-      aria-busy="true"
-      className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3"
-    >
+    <div role="status" aria-busy="true" className="b2-news-skel">
       <span className="sr-only">{label}</span>
       {[0, 1, 2, 3].map((i) => (
-        <div
-          key={i}
-          aria-hidden="true"
-          className="flex flex-col overflow-hidden rounded-lg border"
-          style={{ borderColor: "var(--fm-line)", background: "var(--fm-card)" }}
-        >
-          {image ? <div className="fm-skeleton aspect-video w-full" style={{ borderRadius: 0 }} /> : null}
-          <div className="flex flex-col gap-2 p-3">
-            <div className="fm-skeleton h-4 w-full" />
-            <div className="fm-skeleton h-4 w-4/5" />
-            <div className="fm-skeleton h-3 w-24" />
-          </div>
+        <div key={i} aria-hidden="true" className="b2-news-skel-row">
+          <span className="fm-skeleton b2-news-skel-idx" />
+          {image ? <span className="fm-skeleton b2-news-skel-thumb" /> : null}
+          <span className="b2-news-skel-lines">
+            <i className="fm-skeleton" />
+            <i className="fm-skeleton" />
+            <i className="fm-skeleton" />
+          </span>
         </div>
       ))}
     </div>
@@ -126,63 +123,55 @@ function SinaNewsSection({ lang }: { lang: string }) {
 
   const list = items ?? [];
   const loading = items === null;
+  const zh = lang === "zh";
 
   return (
-    <section className="fm-glass mt-3 md:mt-4" aria-labelledby={headingId}>
-      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
-        <h2 id={headingId} className="fs-16 font-semibold">
-          {lang === "zh" ? "中文足球资讯 · 新浪体育" : "Chinese football news · Sina Sports"}
-        </h2>
-        <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-          {lang === "zh" ? "站内阅读全文" : "Read in-app"}
-        </span>
+    <section className="b2-news-panel b2-news-panel-sina" aria-labelledby={headingId}>
+      <div className="b2-news-ph">
+        <span className="b2-news-src">SRC 02</span>
+        <h2 id={headingId}>{zh ? "中文足球资讯 · 新浪体育" : "Chinese football · Sina Sports"}</h2>
+        <span className="b2-news-meta">{zh ? "站内阅读" : "IN-APP"}</span>
       </div>
 
       {loading ? (
-        <CardGridSkeleton image={false} label={lang === "zh" ? "加载中" : "Loading"} />
+        <NewsRowSkeleton image={false} label={zh ? "加载中" : "Loading"} />
       ) : list.length === 0 ? (
-        <EmptyState compact className="py-12" title="暂时没有中文资讯" />
+        <EmptyState compact className="b2-news-state" title="暂时没有中文资讯" />
       ) : (
-        <div className="fm-fade grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="b2-news-list fm-fade">
           {list.map((item, i) => (
             <a
               key={item.id}
               data-reveal
               href={sinaHref(item)}
-              className="hv group flex flex-col overflow-hidden rounded-lg border transition-shadow hover:shadow-elev-3"
-              style={{
-                borderColor: "var(--fm-line)",
-                background: "var(--fm-card)",
-                "--i": Math.min(i, 12),
-              } as React.CSSProperties}
+              className="b2-news-row group"
+              style={{ "--i": Math.min(i, 12) } as React.CSSProperties}
             >
-              {remoteImg(item.image) && (
-                <div
-                  className="relative aspect-video w-full overflow-hidden"
-                  style={{ background: "var(--fm-hover)" }}
-                >
+              <span className="b2-news-idx" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              {remoteImg(item.image) ? (
+                <span className="b2-news-thumb">
                   <NewsThumb src={remoteImg(item.image)} eager={i < 6} />
-                </div>
-              )}
-              <div className="flex flex-1 flex-col gap-2 p-3">
-                <p className="line-clamp-3 fs-16 font-semibold">
-                  {item.title}
-                </p>
-                <p
-                  className="mt-auto flex items-center gap-1 fs-14"
-                  style={{ color: "var(--fm-ink-4)" }}
-                >
-                  <span className="font-semibold">{item.source}</span>
+                </span>
+              ) : null}
+              <span className="b2-news-body">
+                <span className="b2-news-title">{item.title}</span>
+                <span className="b2-news-sub">
+                  <span className="b2-news-srcname">{item.source}</span>
                   <span aria-hidden="true">·</span>
                   <span>{item.channel}</span>
                   {item.publishedAt && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span>{sinaDate(item.publishedAt, lang)}</span>
+                      <span className="b2-news-num">{sinaDate(item.publishedAt, lang)}</span>
                     </>
                   )}
-                </p>
-              </div>
+                </span>
+              </span>
+              <span className="b2-news-go" aria-hidden="true">
+                →
+              </span>
             </a>
           ))}
         </div>
@@ -193,6 +182,7 @@ function SinaNewsSection({ lang }: { lang: string }) {
 
 export default function NewsPage() {
   const { t, lang } = useI18n();
+  const worldHeadingId = useId();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -279,104 +269,140 @@ export default function NewsPage() {
     };
   }, [lang, load]);
 
+  const zh = lang === "zh";
+  /** 来源数：只数真实拿到的 sourceStr（没有数据时 KPI 行整行不渲染）。 */
+  const sources = new Set(items.map((n) => n.sourceStr).filter(Boolean)).size;
+
   return (
-    <div className="fm-page md:mt-4">
-      <div className="fm-glass">
-        <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
-          <h1 className="fs-16 font-semibold">{t("newsFeed")}</h1>
-          <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            {lang === "zh" ? "中文意译 · 点开看原文" : "English sources"}
-          </span>
+    <div className="fm-page md:mt-4 b2-page b2-news">
+      <header className="b2-ph">
+        <div className="b2-ph-main">
+          <p className="b2-ph-kicker">
+            <b>CH 02</b>
+            <i aria-hidden="true">·</i>
+            <span>{zh ? "新闻频道" : "NEWS"}</span>
+            <i className="b2-news-hide-sm" aria-hidden="true">
+              ·
+            </i>
+            <span className="b2-news-hide-sm">{zh ? "世界足球" : "WORLD FOOTBALL"}</span>
+          </p>
+          <h1>{t("newsFeed")}</h1>
+          <p className="b2-ph-sub">
+            {zh
+              ? "FotMob 世界新闻，标题为中文意译；点开走站内阅读页，保留原文出处。下方另有新浪体育中文源。"
+              : "World football headlines from FotMob. Headlines open in the in-app reader with the original source kept."}
+          </p>
         </div>
 
-        {loading && items.length === 0 ? (
-          <CardGridSkeleton image label={t("loading")} />
-        ) : items.length === 0 && failed ? (
-          <ErrorState
-            compact
-            className="py-16"
-            onRetry={() => {
-              setPage(1);
-              setDone(false);
-              // 返回 Promise：ErrorState 在重试期间自动 disabled + aria-busy +「正在重试…」
-              return load(1);
-            }}
-          />
-        ) : items.length === 0 ? (
-          <EmptyState compact className="py-16" title={t("noData")} />
-        ) : (
-          <div className="fm-fade">
-            <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
-              {items.map((n, i) => (
-                <a
-                  key={n.id}
-                  href={articleHref(n)}
-                  className="group flex flex-col overflow-hidden rounded-lg border transition-shadow hover:shadow-elev-3"
-                  style={{
-                    borderColor: "var(--fm-line)",
-                    background: "var(--fm-card)",
-                  }}
-                >
-                  <div
-                    className="relative aspect-video w-full overflow-hidden"
-                    style={{ background: "var(--fm-hover)" }}
-                  >
-                    {remoteImg(n.imageUrl) ? (
-                      <NewsThumb src={remoteImg(n.imageUrl)} eager={i < 6} />
-                    ) : (
-                      <NewsThumb src="" />
-                    )}
-                  </div>
-                  <div className="flex flex-1 flex-col gap-2 p-3">
-                    <p className="line-clamp-3 fs-16 font-semibold">
-                      {n.title}
-                    </p>
-                    <p
-                      className="mt-auto flex items-center gap-1 fs-14"
-                      style={{ color: "var(--fm-ink-4)" }}
-                    >
-                      {n.sourceIconUrl && (
-                        <img
-                          src={n.sourceIconUrl}
-                          alt=""
-                          width={12}
-                          height={12}
-                          className="h-3 w-3 rounded-sm"
-                          referrerPolicy="no-referrer"
-                        />
-                      )}
-                      <span className="font-semibold">{n.sourceStr}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{ago(n.gmtTime, lang)}</span>
-                    </p>
-                  </div>
-                </a>
-              ))}
+        {items.length > 0 ? (
+          <div className="b2-ph-kpis">
+            <div className="b2-ph-kpi">
+              <small>{zh ? "已载入" : "Loaded"}</small>
+              <strong>{items.length}</strong>
             </div>
-
-            {!done && (
-              <div className="px-3 pb-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const next = page + 1;
-                    setPage(next);
-                    load(next);
-                  }}
-                  disabled={loading}
-                  aria-busy={loading}
-                  className="h-hit w-full rounded-md border fs-14 font-semibold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
-                  style={{ borderColor: "var(--fm-line)", color: "var(--fm-accent-text)" }}
-                >
-                  {loading ? t("loading") : t("showMore")}
-                </button>
-              </div>
-            )}
+            <div className="b2-ph-kpi">
+              <small>{zh ? "来源" : "Sources"}</small>
+              <strong>{sources || "—"}</strong>
+            </div>
+            <div className="b2-ph-kpi">
+              <small>{zh ? "最新" : "Latest"}</small>
+              <strong>{ago(items[0].gmtTime, lang)}</strong>
+            </div>
+            <div className="b2-ph-kpi">
+              <small>{zh ? "页码" : "Page"}</small>
+              <strong>P{page}</strong>
+            </div>
           </div>
-        )}
-      </div>
+        ) : null}
+      </header>
 
-      <SinaNewsSection lang={lang} />
+      <div className="b2-news-grid">
+        <section className="b2-news-panel" aria-labelledby={worldHeadingId}>
+          <div className="b2-news-ph">
+            <span className="b2-news-src">SRC 01</span>
+            <h2 id={worldHeadingId}>{zh ? "世界足球 · 英文源" : "World football · English sources"}</h2>
+            <span className="b2-news-meta">
+              {done ? (zh ? "已到底" : "END") : zh ? "可续载" : "MORE"}
+            </span>
+          </div>
+
+          {loading && items.length === 0 ? (
+            <NewsRowSkeleton image label={t("loading")} />
+          ) : items.length === 0 && failed ? (
+            <ErrorState
+              compact
+              className="b2-news-state"
+              onRetry={() => {
+                setPage(1);
+                setDone(false);
+                // 返回 Promise：ErrorState 在重试期间自动 disabled + aria-busy +「正在重试…」
+                return load(1);
+              }}
+            />
+          ) : items.length === 0 ? (
+            <EmptyState compact className="b2-news-state" title={t("noData")} />
+          ) : (
+            <div className="fm-fade">
+              <div className="b2-news-list">
+                {items.map((n, i) => (
+                  <a key={n.id} href={articleHref(n)} className="b2-news-row group">
+                    <span className="b2-news-idx" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="b2-news-thumb">
+                      {remoteImg(n.imageUrl) ? (
+                        <NewsThumb src={remoteImg(n.imageUrl)} eager={i < 6} />
+                      ) : (
+                        <NewsThumb src="" />
+                      )}
+                    </span>
+                    <span className="b2-news-body">
+                      <span className="b2-news-title">{n.title}</span>
+                      <span className="b2-news-sub">
+                        {n.sourceIconUrl && (
+                          <img
+                            src={n.sourceIconUrl}
+                            alt=""
+                            width={12}
+                            height={12}
+                            referrerPolicy="no-referrer"
+                          />
+                        )}
+                        <span className="b2-news-srcname">{n.sourceStr}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="b2-news-num">{ago(n.gmtTime, lang)}</span>
+                      </span>
+                    </span>
+                    <span className="b2-news-go" aria-hidden="true">
+                      →
+                    </span>
+                  </a>
+                ))}
+              </div>
+
+              {!done && (
+                <div className="b2-news-more">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = page + 1;
+                      setPage(next);
+                      load(next);
+                    }}
+                    disabled={loading}
+                    aria-busy={loading}
+                    className="b2-news-more-btn"
+                  >
+                    {loading ? t("loading") : t("showMore")}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        <SinaNewsSection lang={lang} />
+      </div>
     </div>
   );
 }

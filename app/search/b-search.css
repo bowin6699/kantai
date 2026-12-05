@@ -1,0 +1,438 @@
+/* ==========================================================================
+   搜索页 · B「控制台」皮肤（search console）
+   --------------------------------------------------------------------------
+   类名前缀 b2-search-（b2-page / b2-ph 两个通用页头类来自 app/b-console.css）。
+   颜色只取 --b-* 令牌；数字等宽 + tabular-nums；方角 + 1px 接缝；字号只用 --fs-* 档位。
+   .b2-search [data-search-shell] / .b2-search input 是页面级覆盖（不改 SearchInput 默认样式）。
+   ========================================================================== */
+
+.b2-search {
+  --b2-search-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* 页头兜底：b-console.css 的 .b2-ph 背景引用了未定义的 --b-card，页面级补成 --b-surface */
+.b2-search .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-search .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-search .b2-ph-kicker span {
+  white-space: nowrap;
+}
+
+/* ---- 控制台主体：查询台（上）+ 结果面板（下） ------------------------- */
+.b2-search-console {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .b2-search-console {
+    grid-template-columns: 320px minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+  /* 查询台固定在左，结果在右；查询台不能太高，类型筛选竖排两列 */
+  .b2-search-form {
+    position: sticky;
+    top: 72px;
+  }
+}
+
+/* 面板壳 */
+.b2-search-form,
+.b2-search-panel {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+/* 面板头：等宽 src + 12px 粗体标题 + 右侧状态 */
+.b2-search-ph {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+.b2-search-src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 60px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-search-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+  white-space: nowrap;
+}
+.b2-search-ph h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+.b2-search-meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-search-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+.b2-search-meta-en {
+  color: var(--b-accent);
+}
+.b2-search-meta-num {
+  color: var(--b-text);
+}
+
+/* ---- 输入行：SearchInput（页面级方角/发丝线）+ 提交键 ----------------- */
+.b2-search-inputrow {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+.b2-search-inputrow > *:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 只在本页把通用搜索框压成机柜样式（不动组件默认样式） */
+.b2-search [data-search-shell] {
+  border-radius: var(--b-radius);
+  border-color: var(--b-line);
+  background: var(--b-screen);
+  padding-inline: 10px;
+}
+.b2-search [data-search-shell]:focus-within {
+  border-color: var(--b-accent);
+  background: var(--b-surface);
+}
+.b2-search [data-search-shell] input {
+  font-family: var(--b2-search-mono);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--b-text);
+}
+.b2-search [data-search-shell] input::placeholder {
+  font-family: inherit;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--b-text-4);
+}
+.b2-search [data-search-clear] {
+  border-radius: 0;
+  color: var(--b-text-3);
+}
+
+.b2-search-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 64px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--b-accent-fill);
+  border-radius: var(--b-radius);
+  background: var(--b-accent-fill);
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-on-accent);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.b2-search-submit:hover {
+  background: var(--b-accent);
+  border-color: var(--b-accent);
+}
+.b2-search-submit:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+
+/* ---- 类型筛选：编号功能键（选中态由 aria-pressed 驱动，无内联样式） ---- */
+.b2-search-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+}
+@media (max-width: 1023px) {
+  .b2-search-types {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .b2-search-types::-webkit-scrollbar {
+    display: none;
+  }
+}
+.b2-search-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 9px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  font-weight: 700;
+  color: var(--b-text-3);
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.b2-search-type b {
+  font-family: var(--b2-search-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+}
+.b2-search-type:hover {
+  border-color: var(--b-line-2);
+  color: var(--b-text);
+}
+.b2-search-type[aria-pressed="true"] {
+  border-color: var(--b-inv);
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+}
+.b2-search-type[aria-pressed="true"] b {
+  color: var(--b-accent);
+}
+.b2-search-type:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+
+/* ---- 结果行：48px、1px 分隔、hover 机柜抬升 --------------------------- */
+.b2-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  color: var(--b-text);
+  text-decoration: none;
+  transition: background-color 140ms ease;
+}
+.b2-search-row:last-child {
+  border-bottom: 0;
+}
+.b2-search-row:hover {
+  background: var(--b-surface-2);
+}
+.b2-search-row:focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: -2px;
+}
+
+.b2-search-idx {
+  flex: 0 0 auto;
+  width: 20px;
+  text-align: right;
+  font-family: var(--b2-search-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: var(--b-text-4);
+}
+.b2-search-kind {
+  flex: 0 0 auto;
+  min-width: 40px;
+  font-family: var(--b2-search-mono);
+  font-size: var(--fs-10);
+  line-height: var(--lh-10);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  color: var(--b-text-4);
+}
+.b2-search-logo {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 0;
+  object-fit: contain;
+}
+.b2-search-logo-sm {
+  width: 16px;
+  height: 16px;
+}
+/* 球员头像默认是圆的；本页压成方角证件照 */
+.b2-search-face {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--b-line);
+  border-radius: 0;
+  object-fit: cover;
+  background: var(--b-screen);
+}
+.b2-search-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-15);
+  line-height: var(--lh-14);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--b-text);
+}
+.b2-search-row:hover .b2-search-main {
+  color: var(--b-accent);
+}
+.b2-search-main-match {
+  flex: 0 1 auto;
+  font-size: var(--fs-14);
+}
+.b2-search-tail {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  line-height: var(--lh-12);
+  color: var(--b-text-4);
+}
+/* 比分：等宽数字的小方片 */
+.b2-search-score {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 30px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--b-line);
+  border-radius: 0;
+  background: var(--b-screen);
+  font-family: var(--b2-search-mono);
+  font-size: var(--fs-12);
+  line-height: 1;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+.b2-search-row-match {
+  gap: 8px;
+}
+.b2-search-row-match .b2-search-kind {
+  min-width: 46px;
+}
+
+/* 骨架与提示 */
+.b2-search-skel {
+  padding: 12px;
+}
+.b2-search-idle {
+  padding: 48px 16px;
+  text-align: center;
+  font-size: var(--fs-14);
+  line-height: var(--lh-14);
+  color: var(--b-text-4);
+}
+.b2-search-panel [class*="rounded"] {
+  border-radius: var(--b-radius);
+}
+
+/* ---- 390 移动端：隐藏槽位号/类型标签，比赛行折行 ---------------------- */
+@media (max-width: 640px) {
+  .b2-search-idx,
+  .b2-search-kind {
+    display: none;
+  }
+  .b2-search-row {
+    gap: 8px;
+    padding: 0 10px;
+    min-height: 48px;
+  }
+  .b2-search-main {
+    font-size: var(--fs-14);
+  }
+  .b2-search-main-match {
+    flex: 1 1 0;
+    font-size: var(--fs-13);
+  }
+  .b2-search-tail {
+    max-width: 34%;
+    font-size: var(--fs-10);
+  }
+  .b2-search-row-match .b2-search-tail {
+    display: none;
+  }
+  .b2-search-inputrow {
+    padding: 10px;
+  }
+  .b2-search-types {
+    padding: 10px;
+  }
+  .b2-search-src {
+    min-width: 52px;
+    padding: 0 8px;
+    letter-spacing: 0.1em;
+  }
+  .b2-search-meta {
+    padding: 0 8px;
+  }
+  .b2-search-hide-sm {
+    display: none;
+  }
+  .b2-search-idle {
+    padding: 32px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b2-search-row,
+  .b2-search-type,
+  .b2-search-submit {
+    transition: none;
+  }
+}

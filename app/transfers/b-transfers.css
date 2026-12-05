@@ -1,0 +1,319 @@
+/* ==========================================================================
+   转会页 · B「控制台」皮肤（Round 50）
+   --------------------------------------------------------------------------
+   前缀 .b2-trf-*，只服务 /transfers。颜色只取 app/b-console.css 的 --b-* 令牌，
+   不新增硬编码色值；页头复用通用 .b2-ph（本文件只做页面级底色/强调色覆盖）。
+   数字等宽 + tabular-nums，方角 2px，1px 发丝线，无阴影 / 无渐变。
+   ========================================================================== */
+
+.b2-trf {
+  --b2-trf-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  min-width: 0;
+}
+
+/* ── 通用页头的页面级覆盖（.b2-ph 自身保持 b-console.css 定义） ────────── */
+
+/* b-console.css:449 的 .b2-ph 背景引用了未定义的 --b-card（会透明），这里用页面级
+   选择器补成 --b-surface；标题区比 KPI 区深一档，和球队页频道头一致。
+   （不改 b-console.css，避免与属主 Agent 同文件并发冲突） */
+.b2-trf .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-trf .b2-ph-main {
+  background: var(--b-surface-2);
+}
+.b2-trf .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-trf .b2-ph-kicker i {
+  opacity: 0.7;
+}
+
+/* KPI 数值后的单位（笔 / 队 / 人） */
+.b2-trf .b2-ph-kpi strong em {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--b-text-4);
+}
+
+/* ── 面板：标签 + 标题 + 右侧元信息 ───────────────────────────────────── */
+
+.b2-trf-panel {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.b2-trf-th {
+  display: flex;
+  align-items: stretch;
+  min-height: 36px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+
+.b2-trf-th .src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 56px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+}
+
+.b2-trf-th h2 {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+}
+
+.b2-trf-th .meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border-left: 1px solid var(--b-line-soft);
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--b-text-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 工具条：搜索框 + 计数 ────────────────────────────────────────────── */
+
+.b2-trf-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  background: var(--b-surface);
+}
+
+/* 共享 SearchInput 默认圆角 8 + 阴影；这里只在转会页压成方角发丝线 */
+.b2-trf-bar [data-search-shell] {
+  height: 40px;
+  border-radius: var(--b-radius);
+  border-color: var(--b-line);
+  background: var(--b-surface-2);
+  box-shadow: none;
+}
+
+.b2-trf-count {
+  flex: 0 0 auto;
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--b-text-4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── 列表：桌面两栏（中缝 1px），移动端单栏 ───────────────────────────── */
+
+.b2-trf-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.b2-trf-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--b-line-soft);
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s linear;
+}
+
+.b2-trf-row:hover {
+  background: var(--b-surface-2);
+}
+
+/* 头像：方形 28px + 发丝线（B 不用圆形头像） */
+.b2-trf-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+  border: 1px solid var(--b-line-soft);
+  border-radius: 2px;
+  background: var(--b-surface-2);
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  color: var(--b-text-3);
+}
+
+.b2-trf-face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.b2-trf-main {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.b2-trf-line1 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.b2-trf-nm {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-14);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--b-text);
+}
+
+.b2-trf-pos {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border: 1px solid var(--b-line);
+  border-radius: 2px;
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+  color: var(--b-text-3);
+}
+
+.b2-trf-line2 {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: var(--fs-12);
+  line-height: 1.3;
+  color: var(--b-text-3);
+}
+
+.b2-trf-line2 img {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+}
+
+.b2-trf-club {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b2-trf-arrow {
+  flex: 0 0 auto;
+  font-style: normal;
+  color: var(--b-accent);
+}
+
+.b2-trf-side {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.b2-trf-fee {
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--b-text-4);
+}
+
+.b2-trf-fee[data-paid] {
+  font-weight: 800;
+  color: var(--b-text);
+}
+
+.b2-trf-date {
+  font-family: var(--b2-trf-mono);
+  font-size: var(--fs-10);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-4);
+}
+
+/* 空态 / 骨架：把共享组件里的圆形符号圈压成方角 */
+.b2-trf-panel [role="status"] > div[aria-hidden] {
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+}
+
+@media (min-width: 1024px) {
+  .b2-trf-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  /* 偶数行在右栏，给左栏元素画中缝 */
+  .b2-trf-row:nth-child(odd) {
+    border-right: 1px solid var(--b-line-soft);
+  }
+}
+
+/* kicker 后半段（英文频道名）在窄屏收掉，保住 390 不换行 */
+@media (max-width: 639px) {
+  .b2-trf-hide-sm {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .b2-trf-row {
+    grid-template-columns: 26px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 6px 12px;
+  }
+  .b2-trf-face {
+    width: 26px;
+    height: 26px;
+  }
+}
