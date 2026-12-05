@@ -123,7 +123,7 @@ export function SourceList({
   return (
     <div>
       {row(null, lang === "zh" ? "全部赛事" : "All competitions", total, liveTotal)}
-      <div className="max-h-72 overflow-y-auto">
+      <div className="max-h-72 overflow-y-auto pb-1 [mask-image:linear-gradient(to_bottom,black_calc(100%-18px),transparent)]">
         {groups.map((lg) => {
           const live = lg.matches.filter((m) => isLive(m.status)).length;
           return row(
