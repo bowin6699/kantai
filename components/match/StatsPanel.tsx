@@ -184,15 +184,10 @@ export function StatsPanel({
   };
 
   return (
-    <div className="pb-2">
+    <div className="mcb-mtr">
       {available.length > 1 && (
-        // 胶囊 28px 高（h-chip），fm-hit-y 把命中区纵向补到 44；换行时行距 16px，扩展区不重叠
-        <div
-          role="radiogroup"
-          aria-label="比赛阶段"
-          onKeyDown={onPeriodKey}
-          className="flex flex-wrap gap-x-2 gap-y-4 px-4 py-3"
-        >
+        // 阶段切换：B 的方角 chip（.mcb-seg），radiogroup 语义与漫游 tabindex 不变
+        <div role="radiogroup" aria-label="比赛阶段" onKeyDown={onPeriodKey} className="mcb-seg">
           {available.map((p) => (
             <button
               key={p}
@@ -201,11 +196,7 @@ export function StatsPanel({
               aria-checked={period === p}
               tabIndex={period === p ? 0 : -1}
               onClick={() => setPeriod(p)}
-              className="fm-hit-y inline-flex h-chip items-center rounded-full px-3 fs-14 font-semibold transition-colors"
-              style={{
-                background: period === p ? "var(--blue)" : "var(--fm-hover)",
-                color: period === p ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
-              }}
+              className="fm-hit-y"
             >
               {PERIOD_ZH[p] ?? p}
             </button>
@@ -213,26 +204,21 @@ export function StatsPanel({
         </div>
       )}
 
-      <div
-        className="flex items-center justify-between border-b px-4 pb-2 fs-14 font-semibold uppercase tracking-wide"
-        style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-3)" }}
-      >
-        <span className="truncate">{homeName}</span>
-        <span className="truncate">{awayName}</span>
+      {/* 主客图例：左青（主）/ 右酒红（客），颜色不是唯一线索——队名文字仍在 */}
+      <div className="mcb-mtr-hd">
+        <span className="h">
+          <i aria-hidden />
+          <span className="truncate">{homeName}</span>
+        </span>
+        <span className="a">
+          <span className="truncate">{awayName}</span>
+          <i aria-hidden />
+        </span>
       </div>
 
       {show.map((g, gi) => (
         <div key={g.title + gi}>
-          <div
-            className="mt-2 border-y px-4 py-2 fs-14 font-semibold uppercase tracking-wider"
-            style={{
-              borderColor: "var(--fm-line-soft)",
-              background: "var(--fm-hover)",
-              color: "var(--fm-ink-3)",
-            }}
-          >
-            {zhGroup(g.title)}
-          </div>
+          <div className="mcb-mtr-g">{zhGroup(g.title)}</div>
           {g.stats.map((s, si) => {
             if (s.stats[0] === null && s.stats[1] === null) return null;
             return <StatRow key={s.title + si} item={s} />;
@@ -260,54 +246,66 @@ function StatRow({ item }: { item: StatItem }) {
   };
 
   return (
-    <div className="hv-line relative px-4 py-1">
-      <div data-zoom-inner>
-        <div className="flex items-baseline justify-between gap-2">
-          <span
-            className="min-w-10 fs-14 font-semibold tabular-nums"
-            style={{ color: homeBetter ? "var(--fm-ink)" : "var(--fm-ink-3)" }}
-          >
-            <CountNum text={display(item.stats[0])} />
-          </span>
-          <span
-            className="flex-1 truncate text-center fs-14 font-medium"
-            style={{ color: "var(--fm-ink-3)" }}
-          >
-            {label}
-          </span>
-          <span
-            className="min-w-10 text-right fs-14 font-semibold tabular-nums"
-            style={{ color: awayBetter ? "var(--fm-ink)" : "var(--fm-ink-3)" }}
-          >
-            <CountNum text={display(item.stats[1])} />
-          </span>
-        </div>
+    // B 行式统计条（.mtr）：等宽数值 · 中央标签 + 双色电平条 · 等宽数值
+    <div className="mcb-row">
+      <span className={`v h${homeBetter ? " lead" : ""}`}>
+        <CountNum text={display(item.stats[0])} />
+      </span>
 
-        {/* 一条轨道按比例切分：主队蓝、客队酒红（与动量图 / xG 图同一套主客色），
-            占优一方满色，落后一方降到 40% 透明度，读数仍靠两侧数字 */}
-        <div
-          aria-hidden
-          className="mt-1 flex h-1 overflow-hidden rounded-full"
-          style={{ background: "var(--fm-hover)" }}
-        >
-          <div
-            className="fm-bar h-full"
-            style={{
-              width: `${hPct}%`,
-              background: "var(--blue)",
-              opacity: awayBetter ? 0.4 : 1,
-            }}
-          />
-          <div
-            className="fm-bar h-full"
-            style={{
-              width: `${aPct}%`,
-              background: "var(--garnet)",
-              opacity: homeBetter ? 0.4 : 1,
-            }}
-          />
-        </div>
+      <span className="k">
+        <span>{label}</span>
+        {/* 一条轨道按比例切分：主队电传青、客队信号红；占优一方满色、落后一方 38% 透明，
+            读数仍靠两侧数字（颜色不是唯一线索） */}
+        <span className="lv" aria-hidden>
+          <span className="h">
+            <i data-dim={awayBetter || undefined} style={{ width: `${hPct}%` }} />
+          </span>
+          <span className="a">
+            <i data-dim={homeBetter || undefined} style={{ width: `${aPct}%` }} />
+          </span>
+        </span>
+      </span>
+
+      <span className={`v a${awayBetter ? " lead" : ""}`}>
+        <CountNum text={display(item.stats[1])} />
+      </span>
+    </div>
+  );
+}
+
+/**
+ * 赛况页「关键数据」紧凑统计条（B 行式 .mtr）。
+ *
+ * 与「数据」页同一个 StatRow 版式，只渲染调用方挑出来的几行（控球/射门/射正/角球…），
+ * 数据仍来自同一份 `content.stats.Periods.All`，不新增取数、不新增口径。
+ */
+export function StatBars({
+  items,
+  homeName,
+  awayName,
+}: {
+  items: StatItem[];
+  homeName: string;
+  awayName: string;
+}) {
+  const shown = items.filter((s) => s.stats[0] !== null || s.stats[1] !== null);
+  if (!shown.length) return null;
+
+  return (
+    <div className="mcb-mtr" data-p8="match-stats">
+      <div className="mcb-mtr-hd">
+        <span className="h">
+          <i aria-hidden />
+          <span className="truncate">{homeName}</span>
+        </span>
+        <span className="a">
+          <span className="truncate">{awayName}</span>
+          <i aria-hidden />
+        </span>
       </div>
+      {shown.map((s, i) => (
+        <StatRow key={s.title + i} item={s} />
+      ))}
     </div>
   );
 }

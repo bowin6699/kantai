@@ -1,0 +1,367 @@
+/* ==========================================================================
+   看台 THE STAND · 方向 B「控制台」皮肤层（P1 切片，2026-12-05）
+   - 只做「追加 + 覆盖」，不改 globals.css 原有规则；删掉本文件即可回滚。
+   - 令牌命名沿用 B 设计包 primitive → semantic 两层，避免组件直接写死色值。
+   - 明暗两套都映射到产品现有语义 token，让旧组件无需改 JSX 即换肤。
+   ========================================================================== */
+
+/* ---------- 1. primitive ---------- */
+:root {
+  --b-n-030: #e6ebec; /* 机柜底（日） */
+  --b-n-094: #07090b; /* 机柜底（夜） */
+  --b-n-000: #ffffff;
+}
+
+/* ---------- 2. semantic（日 / 夜两套） ---------- */
+:root {
+  --b-bg: #e6ebec;
+  --b-surface: #f7f9f9;
+  --b-surface-2: #eef2f3;
+  --b-screen: #edf1f2;
+  --b-line: #c3cdd0;
+  --b-line-2: #8d9da3;
+  --b-text: #061015;
+  --b-text-2: #38474d;
+  --b-text-3: #56666c;
+  --b-text-4: #62747a;
+  --b-accent: #006e77;
+  --b-accent-fill: #00a6b0;
+  --b-accent-tint: #d9eef0;
+  --b-data: #4b7000;
+  --b-data-fill: #8fd61a;
+  --b-live: #ae1240;
+  --b-live-tint: #f9e7ec;
+  --b-inv: #061015;
+  --b-inv-text: #f7f9f9;
+  --b-warn: #7a5500;
+  --b-amber: #e8b400;
+  --b-on-accent: #061015;
+  --b-radius: 2px;
+}
+
+.dark {
+  --b-bg: #07090b;
+  --b-surface: #0e1418;
+  --b-surface-2: #121a1f;
+  --b-screen: #050708;
+  --b-line: #1a252b;
+  --b-line-2: #33444c;
+  --b-text: #e4edef;
+  --b-text-2: #9db0b6;
+  --b-text-3: #7a8f96;
+  --b-text-4: #8d9da3;
+  --b-accent: #2fe3ea;
+  --b-accent-fill: #2fe3ea;
+  --b-accent-tint: #0c2629;
+  --b-data: #b8ff35;
+  --b-data-fill: #b8ff35;
+  --b-live: #f0436f;
+  --b-live-tint: #1f0d14;
+  --b-inv: #e4edef;
+  --b-inv-text: #0e1418;
+  --b-warn: #f2c230;
+  --b-amber: #f2c230;
+  --b-on-accent: #07090b;
+}
+
+/* ---------- 3. 把产品语义 token 映射到 B（旧组件零改动换肤） ---------- */
+:root,
+.dark {
+  --fm-page: var(--b-bg);
+  --fm-card: var(--b-surface);
+  --fm-surface-2: var(--b-surface-2);
+  --fm-line: var(--b-line);
+  --fm-line-soft: color-mix(in srgb, var(--b-line) 55%, var(--b-surface));
+  --fm-ink: var(--b-text);
+  --fm-ink-2: var(--b-text-2);
+  --fm-ink-3: var(--b-text-3);
+  --fm-ink-4: var(--b-text-4);
+  --fm-hover: color-mix(in srgb, var(--b-accent) 8%, var(--b-surface));
+  --fm-skeleton: color-mix(in srgb, var(--b-line) 35%, var(--b-surface));
+  --fm-glass: var(--b-surface);
+  --fm-glass-strong: var(--b-surface);
+  --fm-signal: var(--b-live);
+  --fm-warn: var(--b-warn);
+  --blue: var(--b-accent-fill);
+  --blue-light: color-mix(in srgb, var(--b-accent-fill) 72%, var(--b-bg));
+  --blue-hover: color-mix(in srgb, var(--b-accent-fill) 84%, var(--b-bg));
+  --link: var(--b-accent);
+  --blue-tint: var(--b-accent-tint);
+  --garnet: var(--b-live);
+  --garnet-hover: color-mix(in srgb, var(--b-live) 84%, var(--b-bg));
+  --garnet-tint: var(--b-live-tint);
+  --garnet-bright: var(--b-live);
+  --garnet-bright-dark: var(--b-live);
+  --chip-live-bg: var(--b-live-tint);
+  --chip-live-ink: var(--b-live);
+  --chip-ft-bg: var(--b-surface-2);
+  --gold: var(--b-amber);
+  --fm-red: var(--b-live);
+  --fm-red-text: var(--b-live);
+  --fm-red-soft: var(--b-live-tint);
+  --fm-win: var(--b-data);
+  --fm-win-soft: color-mix(in srgb, var(--b-data) 14%, transparent);
+  --fm-draw: var(--b-text-3);
+  --fm-draw-soft: color-mix(in srgb, var(--b-text-3) 16%, transparent);
+  --fm-rate-8: var(--b-data);
+  --fm-rate-7: color-mix(in srgb, var(--b-data) 70%, var(--b-text-3));
+  --fm-rate-6: var(--b-text-3);
+  --fm-rate-5: var(--b-live);
+  --fm-rate-ink: var(--b-inv-text);
+  --fm-radius: var(--b-radius);
+  --fm-radius-chip: var(--b-radius);
+  --color-brand: var(--b-accent-fill);
+  --color-brand-text: var(--b-accent);
+  --of-grad-split: linear-gradient(90deg, var(--b-accent-fill), var(--b-live));
+}
+
+/* ---------- 4. 壳层：顶栏 / 底栏 / 吸顶条 ---------- */
+.fm-glass-nav,
+.fm-glass-bar {
+  background: var(--b-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-color: var(--b-line);
+}
+.fm-glass-nav::after {
+  display: none; /* B 不用蓝红渐变装饰线 */
+}
+.fm-glass-nav {
+  border-bottom-width: 1px;
+}
+.fm-sticky-bar {
+  background: var(--b-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom-color: var(--b-line);
+}
+
+/* 顶栏品牌区：B 的方形台标块 */
+.fm-glass-nav .of-grad-bar {
+  display: none;
+}
+
+/* ---------- 5. 首页头卡：B 的 PGM 监视器 ---------- */
+.fm-hero-card {
+  background: var(--b-screen);
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  box-shadow: none;
+}
+.fm-hero-card::before {
+  background: linear-gradient(
+    95deg,
+    var(--b-screen) 0%,
+    color-mix(in srgb, var(--b-screen) 78%, transparent) 55%,
+    color-mix(in srgb, var(--b-screen) 30%, transparent) 100%
+  );
+}
+.fm-hero-img {
+  opacity: 0.42;
+  filter: saturate(0.55) contrast(1.08);
+}
+.fm-hero-inner {
+  color: var(--b-text);
+}
+.fm-hero-stat-num--live {
+  color: var(--b-data-fill) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.fm-hero-stat-num--idle,
+.fm-hero-stat-num--comps {
+  color: var(--b-text) !important;
+  font-variant-numeric: tabular-nums;
+}
+.fm-hero-pulse-dot {
+  background: var(--b-data-fill) !important;
+}
+.fm-hero-stat-label {
+  color: var(--b-text-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.fm-hero-stats {
+  background: color-mix(in srgb, var(--b-surface) 82%, transparent);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* ---------- 6. 比赛列表：分组头 / 联赛名 / 比分 / 状态 ---------- */
+.fm-grouphead {
+  background: var(--b-surface-2);
+  border-top: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+}
+.t-title {
+  letter-spacing: 0.04em;
+  font-weight: 500;
+  color: var(--b-text-2);
+}
+.score-pill {
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+  border-radius: var(--b-radius);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.score-pill[data-live] {
+  color: var(--b-data-fill);
+}
+.score-pill[data-dim] {
+  background: transparent;
+  color: var(--b-text-4);
+  box-shadow: inset 0 0 0 1px var(--b-line);
+}
+.status-chip--live {
+  background: var(--b-live);
+  color: var(--b-inv-text);
+  border-color: transparent;
+}
+.status-chip--ft,
+.status-chip--ns {
+  background: transparent;
+  color: var(--b-text-3);
+  border-color: var(--b-line);
+}
+
+/* ---------- 7. 细节：tab 下划线、日期条选中、焦点环 ---------- */
+[class*="fm-tab"] {
+  letter-spacing: 0.02em;
+}
+:where(a, button, [role="tab"], summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--b-accent);
+  outline-offset: 2px;
+}
+
+/* 顶部细线在 B 里换成一条 1px 青色状态线 */
+.fm-glass-nav {
+  box-shadow: inset 0 -1px 0 0 var(--b-line), inset 0 1px 0 0
+    color-mix(in srgb, var(--b-accent) 55%, transparent);
+}
+
+/* 首页/通用页底色（含 iOS overscroll） */
+html,
+body {
+  background: var(--b-bg);
+}
+
+/* ---------- 6. 导航激活态统一到 B 电传青（覆盖旧蓝） ---------- */
+nav a[aria-current="page"],
+nav a[aria-current="page"] .t-nav {
+  color: var(--b-accent-fill) !important;
+}
+/* 顶栏下划线（仅当前页；原为 --of-grad 渐变，内联样式，需 !important 覆盖） */
+.t-nav[aria-current="page"] > span[aria-hidden] {
+  background: var(--b-accent-fill) !important;
+}
+/* 底栏激活指示条 */
+.fm-glass-bar a[aria-current="page"] > span[aria-hidden] {
+  background: var(--b-accent-fill) !important;
+}
+
+/* ---------- 7. 头卡文字：B 为屏幕信息，不是照片墙 ---------- */
+.fm-hero-card .of-hero-title,
+.fm-hero-card .of-hero-sub {
+  color: var(--b-text) !important;
+}
+.fm-hero-card .of-hero-sub,
+.fm-hero-card .fm-hero-stat-label,
+.fm-hero-card .fm-hero-stat-unit {
+  color: var(--b-text-3) !important;
+}
+.fm-hero-card .fm-hero-stat-unit { opacity: 1 !important; }
+
+/* ---------- 8. B 壳层：频道轨 + 状态栏 ---------- */
+@media (min-width: 1024px) {
+  .b-console { margin-left: 76px; }
+}
+:where(.b2-rail) {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 45;
+  width: 76px;
+  flex-direction: column;
+  background: var(--b-surface);
+  border-right: 1px solid var(--b-line);
+}
+:where(.b2-rail-brand) {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  height: 96px;
+  background: var(--b-accent-fill);
+  color: var(--b-on-accent);
+  text-align: center;
+}
+.b2-rail-brand b { font-size: 20px; line-height: 1.05; font-weight: 900; letter-spacing: 0.02em; }
+.b2-rail-brand small { font-size: 9px; font-weight: 800; letter-spacing: 0.16em; }
+.b2-rail-ch { display: flex; flex-direction: column; }
+.b2-rail-ch a,
+.b2-rail-mini {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 58px;
+  border-bottom: 1px solid var(--b-line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--b-text-2);
+}
+.b2-rail-ch a i,
+.b2-rail-mini i { font-style: normal; font-size: 10px; letter-spacing: 0.1em; color: var(--b-text-4); }
+.b2-rail-ch a:hover,
+.b2-rail-mini:hover { background: var(--b-surface-2); color: var(--b-text); }
+.b2-rail-ch a.is-on { background: var(--b-accent-tint); color: var(--b-accent); }
+.b2-rail-ch a.is-on::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--b-accent-fill); }
+.b2-rail-ch a.is-on i { color: var(--b-accent); }
+.b2-rail-foot { margin-top: auto; display: flex; flex-direction: column; border-top: 1px solid var(--b-line); }
+.b2-rail-theme { display: grid; gap: 8px; justify-items: center; min-height: 62px; padding: 12px 0; border: 0; background: none; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: var(--b-text-4); }
+.b2-rail-theme span { display: inline-flex; align-items: center; gap: 5px; }
+.b2-rail-theme span::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; }
+.b2-rail-theme span.is-on { color: var(--b-accent); }
+.b2-rail-theme span.is-on::before { background: var(--b-accent-fill); border-color: var(--b-accent-fill); }
+
+.b2-status {
+  display: flex;
+  height: 56px;
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--b-surface);
+  border-bottom: 1px solid var(--b-line);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-2);
+}
+:where(.b2-status .b2-status-cell) { align-items: center; gap: 8px; padding: 0 12px; border-right: 1px solid var(--b-line); white-space: nowrap; }
+.b2-status-cell:last-child { border-right: 0; }
+.b2-status-id { gap: 8px; color: var(--b-text); }
+.b2-status-id b { letter-spacing: 0.18em; }
+.b2-status-live { color: var(--b-live); }
+.b2-status-tick {
+  flex: 1;
+  padding: 0;
+  background:
+    repeating-linear-gradient(90deg, var(--b-line) 0 1px, transparent 1px 9px) left bottom / 100% 5px no-repeat,
+    repeating-linear-gradient(90deg, var(--b-line) 0 1px, transparent 1px 72px) left bottom / 100% 13px no-repeat;
+}
+:where(.b2-status .b2-icon-btn) {
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  height: 40px;
+  border-radius: 2px;
+  color: var(--b-text-2);
+}
+:where(.b2-status .b2-icon-btn):hover { background: var(--b-surface-2); color: var(--b-accent); }
+.b2-lamp { width: 8px; height: 8px; background: var(--b-text-4); }
+.b2-lamp.is-on { background: var(--b-live); animation: b2-tally 1.6s ease-out infinite; }
+@keyframes b2-tally { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--b-live) 70%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }

@@ -2,19 +2,26 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shiftDate, ymd } from "@/lib/fotmob";
-import type { FmLeagueGroup, FmMatchesResponse } from "@/lib/fotmob";
-import { DateStrip } from "@/components/match/DateStrip";
+import type { FmLeagueGroup, FmMatch, FmMatchesResponse } from "@/lib/fotmob";
 import { useFavourites } from "@/lib/favourites";
-import { LeagueSection } from "@/components/match/LeagueSection";
 import { zhChannel } from "@/lib/zhChannels";
 // 分钟文案清洗统一走 lib/matchState.ts（与 /match/[id] 同一个出口），本组件不再自定义格式
 import { cleanLiveClock } from "@/lib/matchState";
 import { TV_QUICK_CODES, TV_REGION_KEY, TV_REGIONS, tvRegionName } from "@/lib/tvRegions";
-import { HomeNews } from "@/components/home/HomeNews";
-import { LeftRail, RightRail } from "@/components/home/HomeRails";
+import { LeftRail } from "@/components/home/HomeRails";
+// B 控制台（设计标准：prototypes/b2/home.html）。只换渲染结构与样式类，数据/轮询/筛选逻辑不动。
+import { DateBar } from "@/components/home/b/DateBar";
+import { FocusCard } from "@/components/home/b/FocusCard";
+import { ScopeChips, SourceList, StatusLegend } from "@/components/home/b/FilterPanel";
+import type { Scope } from "@/components/home/b/FilterPanel";
+import { RunGroup } from "@/components/home/b/RunGroup";
+import { SideRail } from "@/components/home/b/SideRail";
+import { Tile } from "@/components/home/b/ui";
+import { isLive } from "@/lib/format";
+import { zhLeague } from "@/lib/zhNames";
+import { stageSummary } from "@/components/match/stageLabel";
 import { useI18n } from "@/lib/i18n";
-import { BRAND } from "@/lib/brand";
-import { CalendarDays, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -119,7 +126,11 @@ export default function HomeClient({
   // 比赛 id → 转播频道（中文名）。勾「电视播出」后既用于筛选，也显示在行内。
   const [tvById, setTvById] = useState<Map<number, string[]> | null>(null);
   const [slot, setSlot] = useState<Slot>("all");
-  const { list: favs } = useFavourites();
+  /** 未赛 / 完场收窄（纯客户端过滤，B 控制台的 5 个筛选 chip 之一） */
+  const [phase, setPhase] = useState<"all" | "upcoming" | "finished">("all");
+  /** 输入源面板选中的联赛（null = 全部赛事）；同样只是把已拿到的数据收窄 */
+  const [leagueFilter, setLeagueFilter] = useState<number | null>(null);
+  const { list: favs, isFav, toggle } = useFavourites();
   const reqId = useRef(0);
   /** 当前展示的数据是“哪一次请求”拉回来的（请求发起时间戳）——静默更新只在响应更新时生效。 */
   const dataTsRef = useRef(0);
@@ -469,7 +480,7 @@ export default function HomeClient({
   // 注意这里**不掺入每组场次数/比分**：静默轮询会更新这些内容，掺进去会让 30s 一次的刷新
   // 把 LeagueSection 全部重挂载，用户展开/收起状态被重置、页面也会跳动。
   const tvReady = tvOnly ? (tvById ? "tv1" : "tv0") : "tvoff";
-  const filterKey = `${date}|${tvOnly}|${onlyFav}|${liveOnly}|${slot}|${tvCountry}|${tvReady}`;
+  const filterKey = `${date}|${tvOnly}|${onlyFav}|${liveOnly}|${slot}|${tvCountry}|${tvReady}|${phase}|${leagueFilter ?? ""}`;
 
   // Round 38：全局「全部展开 / 全部收起」。
   // - `foldOverrides` 记录每个联赛组的显式开合（键含 filterKey，切视图后旧键不命中）；
@@ -507,10 +518,20 @@ export default function HomeClient({
     const keep = (m: FmLeagueGroup["matches"][number]) => {
       if (liveOnly && !(m.status?.started && !m.status?.finished)) return false;
       if (tvOnly && tvById && !tvById.has(m.id)) return false;
+      // 未赛 / 完场：B 控制台的筛选 chip（纯客户端收窄，不发起任何请求）
+      if (phase === "upcoming" && m.status?.started) return false;
+      if (phase === "finished" && !m.status?.finished) return false;
       if (!inSlot(m)) return false;
       return true;
     };
-    const base = onlyFav ? allGroups.flatMap((lg) => {
+    // 输入源面板选中的联赛：按 id 或 primaryId 命中
+    const scoped =
+      leagueFilter === null
+        ? allGroups
+        : allGroups.filter(
+            (lg) => lg.id === leagueFilter || (lg.primaryId ?? lg.id) === leagueFilter,
+          );
+    const base = onlyFav ? scoped.flatMap((lg) => {
       const leagueFav =
         favLeagueIds.has(lg.id) || favLeagueIds.has(lg.primaryId ?? lg.id);
       const matches = leagueFav
@@ -524,12 +545,13 @@ export default function HomeClient({
       const matches = lg.matches.filter(keep);
       return matches.length ? [{ ...lg, matches }] : [];
     });
-  }, [allGroups, onlyFav, liveOnly, tvOnly, tvById, slot, favTeamIds, favLeagueIds]);
+  }, [allGroups, onlyFav, liveOnly, tvOnly, tvById, slot, favTeamIds, favLeagueIds, phase, leagueFilter]);
 
   const total = groups.reduce((n, g) => n + g.matches.length, 0);
   /** 当天总场次（不受筛选影响）：hero 大标题、「共 N 场」的对照值都用它，保证两处同源。 */
   const totalAll = allGroups.reduce((n, lg) => n + lg.matches.length, 0);
-  const filtered = onlyFav || liveOnly || tvOnly || slot !== "all";
+  const filtered =
+    onlyFav || liveOnly || tvOnly || slot !== "all" || phase !== "all" || leagueFilter !== null;
 
   /** 正在进行的具体场次：从**全量**算，与「直播」筛选后的条数一致。 */
   const liveCount = useMemo(
@@ -603,436 +625,429 @@ export default function HomeClient({
   });
   const heroLeagueCount = allGroups.length;
 
+  /* ── B 控制台的派生数据：全部来自**已拿到的**今日赛程，不新增任何请求 ───────── */
+
+  /** 收藏星：lib/favourites 只认 team|league，所以行内星球 = 收藏该场主队 */
+  const isFavTeam = useCallback((id: number) => isFav("team", id), [isFav]);
+  const toggleTeam = useCallback(
+    (id: number, name: string) => toggle({ kind: "team", id, name }),
+    [toggle],
+  );
+
+  /** 扁平的今日全部场次（带所属联赛），供焦点卡 / PVW / 预告 / 计数使用 */
+  const flatAll = useMemo(
+    () =>
+      allGroups.flatMap((lg) =>
+        lg.matches.map((m) => ({ m, lg, league: zhLeague(lg.name, lang, lg.ccode) })),
+      ),
+    [allGroups, lang],
+  );
+
+  /** 焦点场次：优先「正在进行」，其次最近未赛，最后随便一场（保证首屏不空） */
+  const focusPick = useMemo(() => {
+    const liveOnes = flatAll.filter((x) => isLive(x.m.status));
+    const pool = liveOnes.length ? liveOnes : flatAll.filter((x) => !x.m.status?.finished);
+    return pool[0] ?? flatAll[0] ?? null;
+  }, [flatAll]);
+
+  const focusStage = useMemo(
+    () =>
+      focusPick ? stageSummary(focusPick.lg.name, focusPick.lg.matches).stages.join(" · ") : "",
+    [focusPick],
+  );
+
+  /** PVW：其他直播 / 收藏场次优先，不足时用后面的未赛场次补齐 */
+  const pvw = useMemo(() => {
+    const others = flatAll.filter((x) => x.m.id !== focusPick?.m.id);
+    const live = others.filter((x) => isLive(x.m.status));
+    const fav = others.filter(
+      (x) => favTeamIds.has(x.m.home.id) || favTeamIds.has(x.m.away.id),
+    );
+    const rest = others.filter((x) => !x.m.status?.started);
+    const out: FmMatch[] = [];
+    for (const x of [...live, ...fav, ...rest]) {
+      if (out.length >= 2) break;
+      if (!out.some((y) => y.id === x.m.id)) out.push(x.m);
+    }
+    return out;
+  }, [flatAll, focusPick, favTeamIds]);
+
+  /** 预告：今天剩下的 3 场未赛（按开赛时间升序） */
+  const upcoming = useMemo(
+    () =>
+      flatAll
+        .filter((x) => !x.m.status?.started && !x.m.status?.finished)
+        .sort((a, b) => (a.m.timeTS ?? 0) - (b.m.timeTS ?? 0))
+        .slice(0, 3)
+        .map((x) => ({ match: x.m, league: x.league })),
+    [flatAll],
+  );
+
+  /* 5 个筛选 chip 的计数：全部 / 直播 / 收藏 / 未赛 / 完场 */
+  const scopeCounts = useMemo(
+    () => ({
+      all: totalAll,
+      live: flatAll.filter((x) => isLive(x.m.status)).length,
+      fav: flatAll.filter(
+        (x) =>
+          favTeamIds.has(x.m.home.id) ||
+          favTeamIds.has(x.m.away.id) ||
+          favLeagueIds.has(x.lg.id),
+      ).length,
+      upcoming: flatAll.filter((x) => !x.m.status?.started).length,
+      finished: flatAll.filter((x) => x.m.status?.finished).length,
+    }),
+    [flatAll, totalAll, favTeamIds, favLeagueIds],
+  );
+
+  /** 当前筛选态 → 5 个 chip 里的哪一个（真状态，不是装饰） */
+  const scope: Scope = onlyFav
+    ? "fav"
+    : liveOnly
+      ? "live"
+      : phase === "upcoming"
+        ? "upcoming"
+        : phase === "finished"
+          ? "finished"
+          : "all";
+
+  /** 点 chip：沿用原有语义（开「直播」时清掉时段/转播），并补齐 phase 收窄 */
+  const setScope = (s: Scope) => {
+    setOnlyFav(s === "fav");
+    setLiveOnly(s === "live");
+    setPhase(s === "upcoming" ? "upcoming" : s === "finished" ? "finished" : "all");
+    if (s === "live") {
+      setSlot("all");
+      setTvOnly(false);
+    }
+  };
+
+  const clearAll = () => {
+    setOnlyFav(false);
+    setLiveOnly(false);
+    setTvOnly(false);
+    setSlot("all");
+    setPhase("all");
+    setLeagueFilter(null);
+  };
+
+  const countText =
+    lang === "en"
+      ? filtered
+        ? `${total} of ${totalAll} matches`
+        : `${total} matches`
+      : filtered
+        ? `共 ${total} 场 · 全部 ${totalAll} 场`
+        : `共 ${total} 场`;
+
   return (
     <>
-      {/* Round 31.2：居中圆角 · 深蓝球场头卡（与下方三栏同宽同左缘） */}
-      <section
-        data-reveal
-        className="fm-hero-wrap fm-page"
-      >
-        <div className="fm-hero-card">
-          <img
-            className="fm-hero-img"
-            src="/images/hero-stadium-v2.webp"
-            alt=""
-            aria-hidden
-            fetchPriority="high"
-            decoding="async"
-          />
-          <div className="fm-hero-inner">
-            <div className="min-w-0">
-              {/* 首页唯一的 h1（之前全页没有标题层级）；样式全部来自 .of-hero-title，元素换掉不影响外观 */}
-              <h1 className="of-hero-title">
-                {isToday
-                  ? lang === "zh"
-                    ? "今日焦点"
-                    : "Today"
-                  : lang === "zh"
-                    ? "赛程"
-                    : "Fixtures"}
-              </h1>
-              <p className="of-hero-sub">
-                {lang === "zh"
-                  ? `${heroDateText} · ${isToday ? "今日共" : "当日共"} ${totalAll} 场赛事 · 覆盖 ${heroLeagueCount} 项联赛`
-                  : `${heroDateText} · ${totalAll} ${isToday ? "matches today" : "matches"} · ${heroLeagueCount} competitions`}
-              </p>
-            </div>
-            <div className="fm-hero-stats">
-              <div>
-                <div className="fm-hero-stat-label">
-                  {lang === "zh" ? "正在进行" : "Live now"}
-                </div>
-                <div className="fm-hero-stat-line">
-                  {liveCount > 0 ? (
-                    <span className="fm-hero-pulse-dot" aria-hidden />
-                  ) : null}
-                  <span
-                    className={
-                      liveCount > 0
-                        ? "fm-hero-stat-num fm-hero-stat-num--live"
-                        : "fm-hero-stat-num fm-hero-stat-num--idle"
-                    }
-                  >
-                    {liveCount}
-                    <span className="fm-hero-stat-unit">
-                      {lang === "zh" ? "场" : " games"}
-                    </span>
-                  </span>
-                </div>
-              </div>
-              <div className="fm-hero-stats-divider" aria-hidden />
-              <div>
-                <div className="fm-hero-stat-label">
-                  {lang === "zh" ? "覆盖赛事" : "Competitions"}
-                </div>
-                <div className="fm-hero-stat-line">
-                  <span className="fm-hero-stat-num fm-hero-stat-num--comps">
-                    {heroLeagueCount}
-                    <span className="fm-hero-stat-unit">
-                      {lang === "zh" ? "项" : " comps"}
-                    </span>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* 实时同步观测钩子：data-home-sync-at 最近成功同步时间戳、data-home-poll-count 成功轮询次数 */}
-      <div
-        className="fm-page mt-4"
-        data-home-sync-at={syncAt}
-        data-home-poll-count={pollCount}
-      >
-      <div className="lg:mt-4 lg:grid lg:grid-cols-[212px_minmax(0,1fr)_clamp(280px,25%,430px)] xl:grid-cols-[212px_minmax(0,1fr)_clamp(368px,25%,430px)] lg:items-start lg:gap-6">
-        {/* 左栏：fotmob 桌面版格局 —— 收藏球队/联赛 + 顶级联赛入口 */}
-        <aside
-          data-reveal
-          style={{ "--i": 1 } as React.CSSProperties}
-          className="sticky top-17 hidden lg:block"
-        >
-          <LeftRail />
-        </aside>
-
-        <div className="mx-auto w-full min-w-0 max-w-190 lg:mx-0 lg:max-w-none">
-      <div
-        data-reveal
-        style={{ "--i": 2 } as React.CSSProperties}
-        // 圆角由 .fm-glass（层外，var(--fm-radius)）决定；原来的 md:rounded-[10px] 实际从未生效
-        className="fm-glass overflow-clip"
-      >
-        {/* overflow-clip 而不是 overflow-hidden：后者会让卡片变成滚动容器，
-            `sticky top-[60px]` 便相对卡片顶部下移 60px，永久压住第一场比赛行。 */}
-        <div
-          ref={stickyRef}
-          data-stuck={stuck}
-          className="fm-sticky-bar sticky top-14 z-30"
-        >
-          <DateStrip date={date} onDate={selectDate} />
-          {/* pt-1：日历按钮 / 只看关注 的 44px 命中区向上扩 10px，与上方日期格（下方留白 8px）不重叠；
-              下方 pb-2 + chips 滚动条 pt-2 = 16px，正好容下两边的扩展区（10 + 6）。 */}
-          <div className="flex items-center justify-between px-4 pt-1 pb-2 fs-14 font-medium text-ink-4">
-            <span className="flex items-center gap-2">
-              {new Date(
-                Number(date.slice(0, 4)),
-                Number(date.slice(4, 6)) - 1,
-                Number(date.slice(6, 8)),
-              ).toLocaleDateString(lang === "zh" ? "zh-CN" : "en-GB", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-              })}
-              {/* 轻量日历选择器：跨多天跳转，不挤占 10 天胶囊的布局 */}
-              {/* 视觉 24×24（原 22，对齐 4px 网格）；透明的原生日期输入铺成 44×44 居中，命中区够大但图标不放大。
-                  输入框是透明的，焦点环画在外层 label 上（has-[:focus-visible]）。 */}
-              <label
-                title={lang === "zh" ? "选择日期" : "Pick a date"}
-                className="relative inline-grid size-6 cursor-pointer place-items-center rounded-sm text-ink-3 transition-colors hover:bg-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--fm-focus)]"
+      <div className="fm-page" data-home-sync-at={syncAt} data-home-poll-count={pollCount}>
+        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[clamp(200px,20%,248px)_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[clamp(200px,17%,256px)_minmax(0,1fr)_clamp(280px,22%,384px)]">
+          {/* 左栏 · 输入源（B 控制台的 SRC 面板：全部赛事 + 各联赛计数 + 筛选 chips + 图例） */}
+          <aside
+            data-reveal
+            style={{ "--i": 1, opacity: 1 } as React.CSSProperties}
+            className="hidden min-w-0 lg:sticky lg:top-17 lg:block lg:self-start"
+          >
+            <div className="flex flex-col gap-3">
+              <Tile
+                src="SRC"
+                title={lang === "zh" ? "输入源" : "Sources"}
+                meta={liveCount > 0 ? `LIVE ${liveCount}` : `${totalAll} 场`}
               >
-                <CalendarDays size={14} aria-hidden />
-                <input
-                  type="date"
-                  data-date-picker=""
-                  aria-label={lang === "zh" ? "选择日期" : "Pick a date"}
-                  value={`${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    if (v) selectDate(v.replaceAll("-", ""));
-                  }}
-                  onClick={(e) => {
-                    // 桌面端点在透明输入框的「年月日」段上不会弹出选择器，统一主动打开（不支持的浏览器维持原行为）
-                    try {
-                      e.currentTarget.showPicker?.();
-                    } catch {
-                      /* 非用户手势或跨域 iframe 下会抛错，忽略即可 */
-                    }
-                  }}
-                  className="absolute top-1/2 left-1/2 size-hit -translate-x-1/2 -translate-y-1/2 cursor-pointer opacity-0"
+                <SourceList
+                  lang={lang}
+                  groups={allGroups}
+                  total={totalAll}
+                  liveTotal={liveCount}
+                  value={leagueFilter}
+                  onChange={setLeagueFilter}
                 />
-              </label>
-            </span>
-            <span className="flex items-center gap-2">
-              {hasFavs && (
-                <button
-                  type="button"
-                  aria-pressed={onlyFav}
-                  onClick={() => setOnlyFav((v) => !v)}
-                  className={`fm-hit inline-flex h-6 items-center rounded-full px-2 fs-14 font-semibold transition-colors ${
-                    onlyFav
-                      ? "bg-brand text-[var(--fm-on-accent)]"
-                      : "bg-hover text-ink-3"
-                  }`}
-                >
-                  <span aria-hidden>★</span> 只看关注
-                </button>
-              )}
-              {hasLive && (
-                <span className="flex items-center gap-1 font-semibold text-live">
-                  <span
-                    aria-hidden
-                    className="fm-pulse inline-block size-1.5 rounded-full bg-live"
+                <div className="border-t border-line px-3 py-2">
+                  <ScopeChips
+                    lang={lang}
+                    scope={scope}
+                    onScope={setScope}
+                    counts={scopeCounts}
+                    hasFavs={hasFavs}
                   />
-                  LIVE
-                </span>
-              )}
-              {!loading && !stale && (
-                <span data-match-count="">
-                  {lang === "en"
-                    ? filtered
-                      ? `${total} of ${totalAll} matches`
-                      : `${total} matches`
-                    : filtered
-                      ? `共 ${total} 场 · 全部 ${totalAll} 场`
-                      : `共 ${total} 场`}
-                </span>
-              )}
-            </span>
-          </div>
+                </div>
+              </Tile>
+              <Tile src="KEY" title={lang === "zh" ? "状态图例" : "Legend"}>
+                <StatusLegend lang={lang} />
+              </Tile>
+              {/* 收藏球队 / 联赛 + 顶级联赛入口（沿用既有 LeftRail 的数据与请求） */}
+              <LeftRail />
+            </div>
+          </aside>
 
-          {/* 筛选 chips：对齐 fotmob 的 直播 / 电视播出 / 开赛时间。
-              Round 38：外层不滚动、行尾「全部展开/全部收起」恒定可见；
-              只有内层 chips 横向滚动，390 宽下按钮不会被滚出屏。 */}
-          {/* 滚动容器会裁掉 chip 的上下命中扩展（32 → 44 各 6px），所以 py-2 放在滚动容器上；
-              -mx-1 px-1 给首尾 chip 的焦点环留出 4px。chip 之间 8px。 */}
-          <div className="flex items-center gap-2 px-4">
-            <div className="fm-no-scrollbar -mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-2">
-            <Chip
-              active={liveOnly}
-              onClick={() => {
-                // 开「直播」时清掉时段/转播筛选，保证列表条数 = hero 的「正在进行 N 场」
-                setLiveOnly((v) => {
-                  const next = !v;
-                  if (next) {
-                    setSlot("all");
-                    setTvOnly(false);
-                  }
-                  return next;
-                });
-              }}
+          {/* 中栏 · SEL 日期条 → PGM 焦点卡 → RUN 赛程分组 */}
+          <div className="flex min-w-0 flex-col gap-3">
+            <div
+              ref={stickyRef}
+              data-stuck={stuck}
+              className="fm-sticky-bar sticky top-14 z-30"
             >
-              <span
-                aria-hidden
-                className={`mr-1 inline-block size-1.5 rounded-full ${
-                  liveOnly ? "bg-[var(--fm-on-accent)]" : "bg-live"
-                }`}
+              <DateBar
+                date={date}
+                onDate={selectDate}
+                lang={lang}
+                todayText={heroDateText}
+                countText={countText}
+                liveCount={liveCount}
+                hasLive={hasLive}
+                hasFavs={hasFavs}
+                onlyFav={onlyFav}
+                onToggleFav={() => setOnlyFav((v) => !v)}
               />
-              {t("liveNow")}
-            </Chip>
-            <Chip active={tvOnly} onClick={() => setTvOnly((v) => !v)}>
-              {t("tvBroadcast")}
-            </Chip>
-            {tvOnly ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button
-                    data-chip=""
-                    type="button"
-                    title="选择转播地区"
-                    className={`t-tab ${CHIP_BASE} gap-1 px-3 ${CHIP_IDLE}`}
+            </div>
+
+            <FocusCard
+              match={focusPick?.m ?? null}
+              leagueName={focusPick?.league ?? ""}
+              stage={focusStage}
+              lang={lang}
+              pvw={pvw}
+            />
+
+            {/* 移动端：5 个筛选 chip（桌面在左侧 SRC 面板里） */}
+            <div className="lg:hidden">
+              <ScopeChips
+                lang={lang}
+                scope={scope}
+                onScope={setScope}
+                counts={scopeCounts}
+                hasFavs={hasFavs}
+              />
+            </div>
+
+            {/* 二级筛选工具条：电视播出 / 转播地区 / 开赛时段 / 清除 / 全部展开 */}
+            <div className="flex items-center gap-2">
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5">
+                <Chip active={tvOnly} onClick={() => setTvOnly((v) => !v)}>
+                  {t("tvBroadcast")}
+                </Chip>
+                {tvOnly ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button
+                        data-chip=""
+                        type="button"
+                        title="选择转播地区"
+                        className={`t-tab ${CHIP_BASE} gap-1 px-3 ${CHIP_IDLE}`}
+                      >
+                        {tvRegionName(tvCountry, lang)}
+                        <ChevronDown className="size-2.5 opacity-70" aria-hidden />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      sideOffset={6}
+                      className={`max-h-[70vh] min-w-42 overflow-y-auto ${MENU_CLASS}`}
+                    >
+                      {TV_QUICK_CODES.map((c) => (
+                        <DropdownMenuItem
+                          key={c}
+                          onSelect={() => setTvCountry(c)}
+                          aria-current={c === tvCountry ? "true" : undefined}
+                          className={MENU_ITEM_CLASS}
+                        >
+                          <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
+                            {c === tvCountry ? "✓" : ""}
+                          </span>
+                          {tvRegionName(c, lang)}
+                        </DropdownMenuItem>
+                      ))}
+                      <DropdownMenuSeparator className="bg-line" />
+                      {TV_REGIONS.filter((r) => !TV_QUICK_CODES.includes(r.code)).map((r) => (
+                        <DropdownMenuItem
+                          key={r.code}
+                          onSelect={() => setTvCountry(r.code)}
+                          aria-current={r.code === tvCountry ? "true" : undefined}
+                          className={MENU_ITEM_CLASS}
+                        >
+                          <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
+                            {r.code === tvCountry ? "✓" : ""}
+                          </span>
+                          {lang === "zh" ? r.zh : r.en}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                ) : null}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      title="按开赛时段筛选"
+                      className={`${CHIP_BASE} gap-1 px-3 fs-14 font-semibold ${
+                        slot === "all" ? CHIP_IDLE : CHIP_ACTIVE
+                      }`}
+                    >
+                      {t(SLOTS.find((x) => x.key === slot)?.i18n ?? "kickoff")}
+                      <ChevronDown className="size-2.5 opacity-70" aria-hidden />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent
+                    align="start"
+                    sideOffset={6}
+                    className={`min-w-32 ${MENU_CLASS}`}
                   >
-                    {tvRegionName(tvCountry, lang)}
-                    <ChevronDown className="size-2.5 opacity-70" aria-hidden />
+                    {SLOTS.map((x) => (
+                      <DropdownMenuItem
+                        key={x.key}
+                        onSelect={() => setSlot(x.key)}
+                        aria-current={x.key === slot ? "true" : undefined}
+                        className={MENU_ITEM_CLASS}
+                      >
+                        <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
+                          {x.key === slot ? "✓" : ""}
+                        </span>
+                        {t(x.i18n)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                {liveOnly || tvOnly || slot !== "all" || phase !== "all" || leagueFilter !== null ? (
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className={`${CHIP_BASE} px-2 fs-14 font-semibold ${CHIP_IDLE}`}
+                  >
+                    {t("clear")}
                   </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={6}
-                  className={`max-h-[70vh] min-w-42 overflow-y-auto ${MENU_CLASS}`}
-                >
-                  {TV_QUICK_CODES.map((c) => (
-                    <DropdownMenuItem
-                      key={c}
-                      onSelect={() => setTvCountry(c)}
-                      aria-current={c === tvCountry ? "true" : undefined}
-                      className={MENU_ITEM_CLASS}
-                    >
-                      <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
-                        {c === tvCountry ? "✓" : ""}
-                      </span>
-                      {tvRegionName(c, lang)}
-                    </DropdownMenuItem>
-                  ))}
-                  <DropdownMenuSeparator className="bg-line" />
-                  {TV_REGIONS.filter((r) => !TV_QUICK_CODES.includes(r.code)).map((r) => (
-                    <DropdownMenuItem
-                      key={r.code}
-                      onSelect={() => setTvCountry(r.code)}
-                      aria-current={r.code === tvCountry ? "true" : undefined}
-                      className={MENU_ITEM_CLASS}
-                    >
-                      <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
-                        {r.code === tvCountry ? "✓" : ""}
-                      </span>
-                      {lang === "zh" ? r.zh : r.en}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+                ) : null}
+              </div>
+              {showFoldButton ? (
                 <button
                   type="button"
-                  title="按开赛时段筛选"
-                  className={`${CHIP_BASE} gap-1 px-3 fs-14 font-semibold ${
-                    slot === "all" ? CHIP_IDLE : CHIP_ACTIVE
-                  }`}
+                  onClick={toggleAllGroups}
+                  disabled={foldDisabled}
+                  aria-label={collapsedCount > 0 ? t("expandAll") : t("collapseAll")}
+                  className={`${CHIP_BASE} shrink-0 px-2 fs-14 font-semibold ${CHIP_IDLE} hover:bg-line-soft disabled:cursor-not-allowed disabled:opacity-50`}
                 >
-                  {t(SLOTS.find((x) => x.key === slot)?.i18n ?? "kickoff")}
-                  <ChevronDown className="size-2.5 opacity-70" aria-hidden />
+                  {collapsedCount > 0 ? t("expandAll") : t("collapseAll")}
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                sideOffset={6}
-                className={`min-w-32 ${MENU_CLASS}`}
-              >
-                {SLOTS.map((x) => (
-                  <DropdownMenuItem
-                    key={x.key}
-                    onSelect={() => setSlot(x.key)}
-                    aria-current={x.key === slot ? "true" : undefined}
-                    className={MENU_ITEM_CLASS}
-                  >
-                    <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
-                      {x.key === slot ? "✓" : ""}
-                    </span>
-                    {t(x.i18n)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
-            {(liveOnly || tvOnly || slot !== "all") && (
-              <button
-                type="button"
-                onClick={() => {
-                  setLiveOnly(false);
-                  setTvOnly(false);
-                  setSlot("all");
-                }}
-                className={`${CHIP_BASE} px-2 fs-14 font-semibold ${CHIP_IDLE}`}
-              >
-                {t("clear")}
-              </button>
-            )}
+              ) : null}
             </div>
-            {showFoldButton ? (
-              <button
-                type="button"
-                onClick={toggleAllGroups}
-                disabled={foldDisabled}
-                aria-label={
-                  collapsedCount > 0 ? t("expandAll") : t("collapseAll")
-                }
-                className={`${CHIP_BASE} px-2 fs-14 font-semibold ${CHIP_IDLE} hover:bg-line-soft disabled:cursor-not-allowed disabled:opacity-50`}
-              >
-                {collapsedCount > 0 ? t("expandAll") : t("collapseAll")}
-              </button>
-            ) : null}
-          </div>
-        </div>
 
-        {stale || (loading && !data) ? (
-          <HomeSkeleton />
-        ) : err && !data ? (
-          // 不再把原始错误串（如「502」）直出给用户：辅文用 ErrorState 默认的「请检查网络后重试」；
-          // 原始错误留在 data-home-error 上便于排查。load 返回 Promise，重试按钮自带忙碌态。
-          <div data-home-error={err}>
-            <ErrorState
-              title={t("error")}
-              onRetry={() => load(date)}
-              retryLabel={t("retry")}
+            <Tile
+              src="RUN"
+              title={
+                lang === "zh"
+                  ? `赛程分组 · ${isToday ? "今日" : "当日"} ${total} 场`
+                  : `Rundown · ${total}`
+              }
+              meta={
+                liveCount > 0 ? (
+                  <span className="text-[var(--b-live)]">LIVE {liveCount}</span>
+                ) : `${allGroups.length} 项赛事`}
+              action={
+                <span className="pr-1 fs-10 font-bold text-[var(--b-text-4)]">
+                  {filtered ? `${total}/${totalAll}` : `${total}`}
+                </span>
+              }
+            >
+              {stale || (loading && !data) ? (
+                <HomeSkeleton />
+              ) : err && !data ? (
+                // 原始错误串留在 data-home-error 上便于排查，界面只给「请检查网络后重试」
+                <div data-home-error={err}>
+                  <ErrorState title={t("error")} onRetry={() => load(date)} retryLabel={t("retry")} />
+                </div>
+              ) : groups.length === 0 && filtered ? (
+                <EmptyState
+                  icon="☆"
+                  title={
+                    liveOnly
+                      ? "此刻没有正在进行的比赛"
+                      : tvOnly
+                        ? "该地区今天没有电视转播场次"
+                        : onlyFav
+                          ? "关注的球队今天没有比赛"
+                          : phase === "upcoming"
+                            ? "这个时段没有未赛场次"
+                            : phase === "finished"
+                              ? "还没有完场的比赛"
+                              : "这个时段没有比赛"
+                  }
+                  action={
+                    <button
+                      type="button"
+                      onClick={clearAll}
+                      className="fm-press fm-hit-y inline-flex h-control items-center rounded-md bg-brand px-4 fs-14 font-semibold text-[var(--fm-on-accent)]"
+                    >
+                      看全部比赛
+                    </button>
+                  }
+                />
+              ) : groups.length === 0 ? (
+                <EmptyState
+                  icon="⚽"
+                  title={t("noMatches")}
+                  action={
+                    <button
+                      type="button"
+                      onClick={() => selectDate(shiftDate(date, 1))}
+                      className="fm-press fm-hit-y inline-flex h-control items-center rounded-md bg-brand px-4 fs-14 font-semibold text-[var(--fm-on-accent)]"
+                    >
+                      {lang === "en"
+                        ? isToday
+                          ? "See tomorrow's matches"
+                          : "See the next day"
+                        : isToday
+                          ? "看明天的比赛"
+                          : "看后一天的比赛"}
+                    </button>
+                  }
+                />
+              ) : (
+                <div className="fm-fade" ref={listRef}>
+                  {groups.map((lg, i) => (
+                    <RunGroup
+                      key={`${lg.id}-${lg.name}-${filterKey}`}
+                      league={lg}
+                      index={i}
+                      lang={lang}
+                      listDate={date}
+                      defaultOpen={isGroupOpen(lg, i)}
+                      foldSeq={foldAll.seq}
+                      foldOpen={foldAll.open}
+                      onOpenChange={(open) => {
+                        setFoldOverrides((prev) => ({ ...prev, [foldKeyOf(lg)]: open }));
+                      }}
+                      tvById={tvOnly ? (tvById ?? undefined) : undefined}
+                      isFavTeam={isFavTeam}
+                      onToggleTeam={toggleTeam}
+                    />
+                  ))}
+                  <p className="px-3 py-2 fs-10 text-[var(--b-text-4)]">
+                    {lang === "zh"
+                      ? "每组默认 4 行 · 直播场次排最前 · 点组头折叠"
+                      : "4 rows per group · live first · click header to fold"}
+                  </p>
+                </div>
+              )}
+            </Tile>
+          </div>
+
+          {/* 右栏 · SIDE（计数 / 要闻 / 转会 / 预告）：移动端自然下沉到列表之后 */}
+          <aside
+            data-reveal
+            style={{ "--i": 3, opacity: 1 } as React.CSSProperties}
+            className="order-3 min-w-0 xl:sticky xl:top-17 xl:self-start"
+          >
+            <SideRail
+              lang={lang}
+              liveCount={liveCount}
+              comps={heroLeagueCount}
+              todayTotal={totalAll}
+              upcoming={upcoming}
             />
-          </div>
-        ) : groups.length === 0 && (onlyFav || liveOnly || tvOnly || slot !== "all") ? (
-          <EmptyState
-            icon="☆"
-            title={
-              liveOnly
-                ? "此刻没有正在进行的比赛"
-                : tvOnly
-                  ? "该地区今天没有电视转播场次"
-                  : onlyFav
-                    ? "关注的球队今天没有比赛"
-                    : "这个时段没有比赛"
-            }
-            action={
-              <button
-                type="button"
-                onClick={() => {
-                  setOnlyFav(false);
-                  setLiveOnly(false);
-                  setTvOnly(false);
-                  setSlot("all");
-                }}
-                className="fm-press fm-hit-y inline-flex h-control items-center rounded-md bg-brand px-4 fs-14 font-semibold text-[var(--fm-on-accent)]"
-              >
-                看全部比赛
-              </button>
-            }
-          />
-        ) : groups.length === 0 ? (
-          // 当天没有比赛：给下一步（HIG M6），调用现有的切日逻辑跳到后一天
-          <EmptyState
-            icon="⚽"
-            title={t("noMatches")}
-            action={
-              <button
-                type="button"
-                onClick={() => selectDate(shiftDate(date, 1))}
-                className="fm-press fm-hit-y inline-flex h-control items-center rounded-md bg-brand px-4 fs-14 font-semibold text-[var(--fm-on-accent)]"
-              >
-                {lang === "en"
-                  ? isToday
-                    ? "See tomorrow's matches"
-                    : "See the next day"
-                  : isToday
-                    ? "看明天的比赛"
-                    : "看后一天的比赛"}
-              </button>
-            }
-          />
-        ) : (
-          <div className="fm-fade" ref={listRef}>
-            {groups.map((lg, i) => (
-              <LeagueSection
-                key={`${lg.id}-${lg.name}-${filterKey}`}
-                league={lg}
-                index={i}
-                defaultOpen={isGroupOpen(lg, i)}
-                listDate={date}
-                foldSeq={foldAll.seq}
-                foldOpen={foldAll.open}
-                onOpenChange={(open) => {
-                  setFoldOverrides((prev) => ({
-                    ...prev,
-                    [foldKeyOf(lg)]: open,
-                  }));
-                }}
-                tvById={tvOnly ? (tvById ?? undefined) : undefined}
-              />
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* 移动端：新闻下沉到列表尾部；桌面端由右栏承载 */}
-      <div className="lg:hidden">
-        <HomeNews lang={lang} />
-      </div>
-
+          </aside>
         </div>
-
-        {/* 右栏：新闻流 + 联赛迷你积分榜 */}
-        <aside
-          data-reveal
-          style={{ "--i": 3 } as React.CSSProperties}
-          className="sticky top-17 hidden lg:block"
-        >
-          <RightRail lang={lang} />
-        </aside>
-      </div>
       </div>
     </>
   );

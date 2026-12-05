@@ -107,35 +107,31 @@ export function XGTimeline({
     : `${title}: ${homeName} ${geom.homeXg.toFixed(2)}, ${awayName} ${geom.awayXg.toFixed(2)}${goalsText ? `; goals: ${goalsText}` : ""}`;
 
   return (
-    <div className="border-t px-3 py-3" style={{ borderColor: "var(--fm-line)" }}>
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-1">
-        <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-          {title}
+    <div className="mcb-chart">
+      {/* B 图表头：标题 + 双方 xG（色条 + 队名 + 数字，不只靠颜色区分主客） */}
+      <div className="mcb-chart-hd">
+        <span>{title} · XG</span>
+        <span className="val h">
+          <i aria-hidden />
+          <span className="truncate">{homeName}</span>
+          <b>{geom.homeXg.toFixed(2)}</b>
         </span>
-        {/* 图例（HIG H10）：色条 + 队名 + 数字，不只靠颜色区分主客。
-            色条用主客图形色（--blue / --garnet），文字用对应的文字色令牌（白底 ≥4.5） */}
-        <span className="flex min-w-0 items-center gap-3 fs-14 font-semibold tabular-nums">
-          <span className="flex min-w-0 items-center gap-1" style={{ color: "var(--fm-accent-text)" }}>
-            <i aria-hidden className="inline-block h-0.5 w-4 shrink-0 rounded-full" style={{ background: "var(--blue)" }} />
-            <span className="max-w-24 truncate">{homeName}</span>
-            {geom.homeXg.toFixed(2)}
-          </span>
-          <span className="flex min-w-0 items-center gap-1" style={{ color: "var(--fm-red-text)" }}>
-            <i aria-hidden className="inline-block h-0.5 w-4 shrink-0 rounded-full" style={{ background: "var(--garnet)" }} />
-            <span className="max-w-24 truncate">{awayName}</span>
-            {geom.awayXg.toFixed(2)}
-          </span>
+        <span className="val a">
+          <b>{geom.awayXg.toFixed(2)}</b>
+          <span className="truncate">{awayName}</span>
+          <i aria-hidden />
         </span>
       </div>
 
-      <div className="relative h-26" role="img" aria-label={summary}>
+      <div className="mcb-chart-bd">
+        <div className="relative h-26" role="img" aria-label={summary}>
         <svg
           viewBox={`0 0 100 ${geom.H}`}
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
           aria-hidden="true"
         >
-          {/* 网格走 --fm-grid（原 rgba 黑在深色主题下看不见），零线走 --fm-axis */}
+          {/* 网格 / 零线改走 B 令牌（--b-line / --b-line-2），深浅主题一致 */}
           {ticks.map((m) => (
             <line
               key={m}
@@ -143,8 +139,8 @@ export function XGTimeline({
               y1="0"
               x2={(m / geom.maxMin) * 100}
               y2={geom.H}
-              stroke="var(--fm-grid)"
-              strokeWidth="0.4"
+              stroke="var(--b-line)"
+              strokeWidth="0.6"
             />
           ))}
           {[0.25, 0.5, 0.75].map((r) => (
@@ -154,8 +150,8 @@ export function XGTimeline({
               y1={geom.H * r}
               x2="100"
               y2={geom.H * r}
-              stroke="var(--fm-grid)"
-              strokeWidth="0.4"
+              stroke="var(--b-line)"
+              strokeWidth="0.6"
             />
           ))}
           <line
@@ -163,14 +159,14 @@ export function XGTimeline({
             y1={geom.py(0)}
             x2="100"
             y2={geom.py(0)}
-            stroke="var(--fm-axis)"
-            strokeWidth="0.5"
+            stroke="var(--b-line-2)"
+            strokeWidth="0.8"
           />
 
           <path
             d={geom.homePath}
             fill="none"
-            stroke="var(--blue)"
+            stroke="var(--b-accent-fill)"
             strokeWidth="1.6"
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
@@ -178,7 +174,7 @@ export function XGTimeline({
           <path
             d={geom.awayPath}
             fill="none"
-            stroke="var(--garnet)"
+            stroke="var(--b-live)"
             strokeWidth="1.6"
             vectorEffect="non-scaling-stroke"
             strokeLinejoin="round"
@@ -190,32 +186,31 @@ export function XGTimeline({
           <span
             key={i}
             title={`${g.player} ${g.m}' · xG ${g.xg.toFixed(2)}`}
-            className="absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className="mcb-goal-dot"
             style={{
               left: `${(g.m / geom.maxMin) * 100}%`,
               top: `${(geom.py(g.v) / geom.H) * 100}%`,
-              background: g.side === "h" ? "var(--blue)" : "var(--garnet)",
-              boxShadow: "0 0 0 2px var(--fm-card)",
+              background: g.side === "h" ? "var(--b-accent-fill)" : "var(--b-live)",
             }}
           />
         ))}
       </div>
 
-      {/* 刻度文字走 --fm-axis；最右一个改右对齐，避免 90' 一半伸出卡片。
-          队名已并入上方图例，底部不再重复一行 */}
-      <div aria-hidden className="relative mt-1 h-5 fs-14 tabular-nums" style={{ color: "var(--fm-axis)" }}>
-        {ticks.map((m) => {
-          const pct = (m / geom.maxMin) * 100;
-          return (
-            <span
-              key={m}
-              className={`absolute top-0 whitespace-nowrap ${pct > 94 ? "-translate-x-full" : "-translate-x-1/2"}`}
-              style={{ left: `${pct}%` }}
-            >
-              {m}&apos;
-            </span>
-          );
-        })}
+        {/* 刻度文字：最右一个改右对齐，避免 90' 一半伸出卡片；队名已并入上方图例 */}
+        <div aria-hidden className="mcb-chart-x">
+          {ticks.map((m) => {
+            const pct = (m / geom.maxMin) * 100;
+            return (
+              <span
+                key={m}
+                className={`mcb-chart-t${pct > 94 ? " end" : ""}`}
+                style={{ left: `${pct}%` }}
+              >
+                {m}&apos;
+              </span>
+            );
+          })}
+        </div>
       </div>
     </div>
   );

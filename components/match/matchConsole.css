@@ -1,0 +1,909 @@
+/* ==========================================================================
+   看台 THE STAND · 方向 B「控制台」— 比赛详情页结构层（2026-12-06）
+   - 只服务 app/match/[matchId]/[[...tab]]/page.tsx 及其子组件；类名前缀 mcb-。
+   - 颜色一律取 B 令牌（--b-*）或已由 b-console.css 映射的语义令牌（--fm-*），
+     本文件不新增任何硬编码色值；删掉本文件 + 页面上的 mcb- 类即可回滚。
+   - 结构对照 B-SPEC 10.2：PGM 记分牌 .board.mon → 编号页签 .tabs.boxed →
+     24 栏 1px 接缝 tiles（.tile-h + 内容）。
+   ========================================================================== */
+
+.mcb {
+  /* 等宽字族（B 的队码/分钟/比分都用等宽），只定义字族，不含色值 */
+  --mcb-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  --mcb-gutter: 14px;
+  overflow-x: clip; /* 移动端零横向溢出；clip 不创建滚动容器，sticky 不受影响 */
+}
+
+.mcb .num,
+.mcb-mono {
+  font-family: var(--mcb-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- 外框 ---------- */
+.mcb-frame {
+  background: var(--b-surface);
+  border: 1px solid var(--b-line);
+  border-radius: 0;
+}
+
+/* ---------- 1. 记分牌（B PGM） ---------- */
+.mcb-board {
+  position: relative;
+  background: var(--b-screen);
+  border-bottom: 1px solid var(--b-line-2);
+}
+
+.mcb-board-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 var(--mcb-gutter);
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+}
+
+.mcb-src {
+  flex: 0 0 auto;
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  color: var(--b-accent);
+  text-transform: uppercase;
+}
+
+.mcb-board-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--b-text-2);
+}
+.mcb-board-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.mcb-board-title a:hover {
+  color: var(--b-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mcb-board-title span {
+  color: var(--b-text-4);
+}
+
+.mcb-board-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--b-text-3);
+}
+
+/* 状态 chip：方角 + 等宽大写（B 用 chip.live / chip.ft / chip.pre） */
+.mcb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--b-line-2);
+  border-radius: 0;
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+  white-space: nowrap;
+}
+.mcb-chip.live {
+  background: var(--b-live);
+  border-color: var(--b-live);
+  color: var(--b-inv-text);
+}
+.mcb-chip.ft {
+  background: var(--b-inv);
+  border-color: var(--b-inv);
+  color: var(--b-inv-text);
+}
+.mcb-chip.canc {
+  border-color: var(--b-warn);
+  color: var(--b-warn);
+}
+.mcb-lamp {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  animation: mcb-tally 1.6s ease-out infinite;
+}
+@keyframes mcb-tally {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--b-live) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mcb-lamp {
+    animation: none;
+  }
+}
+
+.mcb-board-bd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(12px, 3vw, 48px);
+  padding: 26px 20px 18px;
+}
+
+.mcb-team {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+.mcb-team.h {
+  align-items: flex-end;
+  text-align: right;
+}
+.mcb-team.a {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.mcb-team-link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+.mcb-team.h .mcb-team-link {
+  align-items: flex-end;
+}
+.mcb-team.a .mcb-team-link {
+  align-items: flex-start;
+}
+.mcb-team-link:hover .mcb-name {
+  color: var(--b-accent);
+}
+
+.mcb-crest {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+}
+.mcb-crest img {
+  display: block;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+.mcb-red {
+  position: absolute;
+  top: 0;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--b-live);
+  color: var(--b-inv-text);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.mcb-code {
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  color: var(--b-accent);
+  text-transform: uppercase;
+}
+
+.mcb-name {
+  font-size: clamp(18px, 2.4vw, 32px);
+  font-weight: 900;
+  line-height: 1.06;
+  letter-spacing: -0.01em;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+
+.mcb-sub {
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--b-text-4);
+  text-transform: uppercase;
+}
+
+.mcb-c {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+/* 大比分：等宽、数字大、方角；完场加粗，未赛显示开球时间 */
+.mcb-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--mcb-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 0.94;
+  color: var(--b-text);
+}
+.mcb-score b {
+  font-size: clamp(40px, 6vw, 66px);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.mcb-score[data-state="ft"] b {
+  font-weight: 900;
+}
+.mcb-score[data-state="live"] b {
+  color: var(--b-text);
+}
+.mcb-score em {
+  font-style: normal;
+  font-size: clamp(22px, 3vw, 34px);
+  font-weight: 700;
+  color: var(--b-text-4);
+}
+.mcb-score.ko b {
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: 0.01em;
+}
+
+.mcb-clock {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+.mcb-clock b {
+  margin: 0;
+  font-weight: 800;
+  color: var(--b-live);
+}
+.mcb-clock .mcb-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--b-live);
+  animation: mcb-tally 1.6s ease-out infinite;
+}
+
+/* 直播进度轨（90 分钟） */
+.mcb-prog {
+  width: min(220px, 62vw);
+  height: 3px;
+  background: var(--b-line);
+  overflow: hidden;
+}
+.mcb-prog i {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  background: var(--b-live);
+}
+
+/* 字幕条：场地 · 开球 · 裁判 */
+.mcb-l3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 7px var(--mcb-gutter);
+  background: var(--b-surface-2);
+  border-top: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+.mcb-l3 b {
+  font-weight: 700;
+  color: var(--b-text-2);
+}
+.mcb-l3 .sep {
+  color: var(--b-line-2);
+}
+
+.mcb-var {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px var(--mcb-gutter);
+  border-top: 1px solid var(--b-line);
+  background: color-mix(in srgb, var(--fm-var) 12%, var(--b-surface));
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--fm-var);
+}
+.mcb-var span {
+  width: 6px;
+  height: 6px;
+  background: var(--fm-var);
+  animation: mcb-tally 1.6s ease-out infinite;
+}
+
+/* ---------- 2. 编号页签（吸顶、横向滚动） ---------- */
+.mcb-tabs {
+  position: sticky;
+  z-index: 30;
+  display: flex;
+  align-items: stretch;
+  background: var(--b-surface);
+  border-bottom: 1px solid var(--b-line);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.mcb-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.mcb-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 0 var(--mcb-gutter);
+  border-right: 1px solid var(--b-line);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--b-text-3);
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.mcb-tab:last-child {
+  border-right: 0;
+}
+.mcb-tab i {
+  font-family: var(--mcb-mono);
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--b-text-4);
+}
+.mcb-tab:hover {
+  background: var(--b-surface-2);
+  color: var(--b-text);
+}
+.mcb-tab[data-active="true"] {
+  background: var(--b-accent-tint);
+  color: var(--b-text);
+}
+.mcb-tab[data-active="true"] i {
+  color: var(--b-accent);
+}
+.mcb-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 2px;
+  background: var(--b-accent-fill);
+}
+
+/* ---------- 3. 1px 接缝双栏 tiles（主栏 + 340px 侧栏） ---------- */
+/* 两列各自纵向排列，邻居之间用 1px 发丝线断开；手机单列，同一个分隔规则。
+   侧栏比主栏短时露出的是表面色（与 tile 同色），不会出现色块空洞。 */
+.mcb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--b-surface);
+}
+@media (min-width: 1024px) {
+  .mcb-grid.two {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+}
+
+.mcb-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--b-surface);
+}
+.mcb-col > * + * {
+  border-top: 1px solid var(--b-line);
+}
+.mcb-grid.two > .mcb-col + .mcb-col {
+  border-top: 1px solid var(--b-line);
+}
+@media (min-width: 1024px) {
+  .mcb-grid.two > .mcb-col + .mcb-col {
+    border-top: 0;
+    border-left: 1px solid var(--b-line);
+  }
+}
+
+.mcb-tile {
+  min-width: 0;
+  background: var(--b-surface);
+}
+/* 子组件自带的 border-t 在 tile 里会和发丝线叠成双线：只掐掉第一层 */
+.mcb-tile > :first-child {
+  border-top-width: 0;
+}
+
+/* 视频位：只做容器版式，播放器内部（封面/可播/失败）完全不动。
+   HighlightSection 未命中集锦时 return null（SSR 只留 Suspense 注释），
+   整段要能彻底消失，不能留一条空屏带。 */
+.mcb-video:empty {
+  display: none;
+}
+.mcb-video:not(:has(section)) {
+  display: none;
+}
+.mcb-video {
+  background: var(--b-screen);
+  border-bottom: 1px solid var(--b-line-2);
+}
+.mcb-video > section {
+  border-top: 0;
+}
+.mcb-video .mcb-th {
+  border-bottom: 1px solid var(--b-line);
+}
+
+/* tile 内的统一小标题（信源码 + 标题 + 备注） */
+.mcb-th {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 var(--mcb-gutter);
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+.mcb-th .src {
+  color: var(--b-accent);
+}
+.mcb-th b {
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--b-text);
+}
+.mcb-th .meta {
+  margin-left: auto;
+  color: var(--b-text-4);
+  letter-spacing: 0.08em;
+}
+
+/* ---------- 4. 统计条（B .mtr 电平行） ---------- */
+.mcb-mtr {
+  padding: 4px 0 10px;
+}
+.mcb-mtr-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px var(--mcb-gutter);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+.mcb-mtr-hd > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mcb-mtr-hd > span.h {
+  color: var(--b-text);
+}
+.mcb-mtr-hd > span.a {
+  justify-content: flex-end;
+  color: var(--b-text);
+}
+.mcb-mtr-hd i {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: var(--b-accent-fill);
+}
+.mcb-mtr-hd > span.a i {
+  background: var(--b-live);
+}
+
+.mcb-mtr-g {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px var(--mcb-gutter);
+  background: var(--b-surface-2);
+  border-top: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.mcb-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px var(--mcb-gutter);
+}
+.mcb-row + .mcb-row {
+  border-top: 1px solid var(--b-line-soft);
+}
+.mcb-row .v {
+  font-family: var(--mcb-mono);
+  font-size: 13px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-3);
+}
+.mcb-row .v.h {
+  text-align: right;
+}
+.mcb-row .v.a {
+  text-align: left;
+}
+.mcb-row .v.lead {
+  color: var(--b-data);
+}
+.mcb-row .k {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.mcb-row .k > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  color: var(--b-text-3);
+}
+.mcb-row .lv {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+}
+.mcb-row .lv > span {
+  display: flex;
+  flex: 1 1 0;
+  background: color-mix(in srgb, var(--b-line) 60%, var(--b-surface));
+}
+.mcb-row .lv > span.h {
+  justify-content: flex-end;
+}
+.mcb-row .lv i {
+  display: block;
+  height: 100%;
+}
+.mcb-row .lv > span.h i {
+  background: var(--b-accent-fill);
+}
+.mcb-row .lv > span.a i {
+  background: var(--b-live);
+}
+.mcb-row .lv i[data-dim] {
+  opacity: 0.38;
+}
+
+/* 阶段切换（B 方角 chip） */
+.mcb-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px var(--mcb-gutter);
+}
+.mcb-seg button {
+  height: 24px;
+  padding: 0 9px;
+  border: 1px solid var(--b-line);
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+.mcb-seg button[aria-checked="true"] {
+  background: var(--b-inv);
+  border-color: var(--b-inv);
+  color: var(--b-inv-text);
+}
+
+/* ---------- 5. 交锋 / xG 收紧 ---------- */
+.mcb-h2h {
+  padding: 0 0 6px;
+}
+.mcb-h2h-hd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--mcb-gutter);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.mcb-h2h-li {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 var(--mcb-gutter);
+  border-bottom: 1px solid var(--b-line-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--b-text-2);
+}
+.mcb-h2h-li:last-child {
+  border-bottom: 0;
+}
+.mcb-h2h-li > span:first-child {
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--b-text-4);
+}
+.mcb-h2h-li .t {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcb-h2h-li .t.a {
+  justify-content: flex-start;
+}
+.mcb-h2h-li .crest-sm {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+.mcb-h2h-hd .meta {
+  margin-left: auto;
+  color: var(--b-text-3);
+}
+.mcb-h2h-li .t.h {
+  text-align: right;
+}
+.mcb-sbox {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 20px;
+  padding: 0 5px;
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+  border-radius: 0;
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.mcb-chart {
+  background: var(--b-surface);
+}
+.mcb-chart-bd {
+  padding: 6px var(--mcb-gutter) 8px;
+}
+.mcb-chart-x {
+  position: relative;
+  margin-top: 4px;
+  height: 14px;
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+}
+.mcb-chart-t {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+}
+.mcb-chart-t.end {
+  transform: translateX(-100%);
+}
+.mcb-chart-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px var(--mcb-gutter);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.mcb-chart-hd .val {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--b-text-2);
+}
+.mcb-chart-hd .val.h {
+  margin-left: auto;
+}
+.mcb-chart-hd .val i {
+  width: 8px;
+  height: 2px;
+  flex: 0 0 auto;
+  background: var(--b-accent-fill);
+}
+.mcb-chart-hd .val.a i {
+  background: var(--b-live);
+}
+.mcb-chart-hd .val b {
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+/* xG 曲线上的进球点：方角 + 与底色同色的 2px 描边（B 不用圆点） */
+.mcb-goal-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 2px var(--b-surface);
+}
+
+/* ---------- 6. 移动端 390：记分牌压两行、页签横滚 ---------- */
+@media (max-width: 760px) {
+  .mcb {
+    --mcb-gutter: 12px;
+  }
+  .mcb-board-hd {
+    min-height: 36px;
+    gap: 8px;
+  }
+  .mcb-board-meta {
+    gap: 6px;
+    font-size: 10px;
+  }
+  .mcb-board-meta .mcb-board-time {
+    display: none;
+  }
+  .mcb-board-bd {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "h a"
+      "c c";
+    align-items: stretch;
+    gap: 12px 10px;
+    padding: 14px var(--mcb-gutter) 10px;
+  }
+  .mcb-team.h {
+    grid-area: h;
+  }
+  .mcb-team.a {
+    grid-area: a;
+  }
+  .mcb-c {
+    grid-area: c;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px 14px;
+    padding-top: 4px;
+    border-top: 1px solid var(--b-line);
+  }
+  .mcb-crest img {
+    width: 40px;
+    height: 40px;
+  }
+  .mcb-name {
+    font-size: 17px;
+  }
+  .mcb-score b {
+    font-size: 36px;
+  }
+  .mcb-score em {
+    font-size: 20px;
+  }
+  .mcb-prog {
+    width: 150px;
+  }
+  .mcb-l3 {
+    font-size: 10px;
+    gap: 4px 8px;
+  }
+  .mcb-tab {
+    min-height: 44px;
+    padding: 0 11px;
+    font-size: 12px;
+  }
+  /* 数据行：两侧数值收窄，标签居中仍可读 */
+  .mcb-row {
+    grid-template-columns: 40px minmax(0, 1fr) 40px;
+    gap: 8px;
+  }
+  .mcb-row .v {
+    font-size: 12px;
+  }
+  .mcb-h2h-li {
+    grid-template-columns: 38px minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 6px;
+    font-size: 11px;
+  }
+}

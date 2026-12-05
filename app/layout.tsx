@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import "./globals.css";
+// 方向 B「控制台」皮肤层（P1 切片）：只做追加覆盖，删除本行即可回滚。
+import "./b-console.css";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { TelegramMiniAppBridge } from "@/components/layout/TelegramMiniAppBridge";
-import { TopNav } from "@/components/layout/TopNav";
+import { B2ChannelRail } from "@/components/layout/b2/B2ChannelRail";
+import { B2StatusBar } from "@/components/layout/b2/B2StatusBar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { MotionRoot } from "@/components/layout/MotionRoot";
@@ -101,7 +104,9 @@ document.documentElement.classList.add("js");})();`,
             >
               跳到主要内容
             </a>
-            <TopNav />
+            <B2ChannelRail />
+            <div className="b-console">
+            <B2StatusBar />
             {/* overflow-x: clip 而不是 hidden：clip 不创建滚动容器，sticky 不受影响；
                 首页头图用负外边距铺满 100vw，会多出「滚动条宽度/2」的溢出，这里裁掉避免横向滚动。 */}
             <div className="w-full overflow-x-clip">
@@ -116,6 +121,7 @@ document.documentElement.classList.add("js");})();`,
               </div>
             </div>
             <BottomNav />
+            </div>
           </I18nProvider>
         </ThemeProvider>
       </body>

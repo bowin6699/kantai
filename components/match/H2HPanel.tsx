@@ -13,55 +13,44 @@ export function H2HPanel({ matches }: { matches: H2HMatch[] }) {
   if (!matches?.length) return <EmptyState title={t("noData")} />;
 
   return (
-    <div className="px-3 py-3">
-      <div className="mb-2 px-1 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-        {t("h2h")}
+    <div className="mcb-h2h" data-p8="match-h2h">
+      <div className="mcb-h2h-hd">
+        <span>{t("h2h")} · H2H</span>
+        <span className="meta">
+          {matches.length} {lang === "en" ? "MEETINGS" : "场交锋"}
+        </span>
       </div>
       {matches.slice(0, 12).map((m, i) => {
         const d = new Date(m.time.utcTime);
         return (
-          <div
-            key={i}
-            className="flex items-center gap-2 border-b py-2 last:border-0"
-            style={{ borderColor: "var(--fm-line-soft)" }}
-          >
-            <span
-              className="w-11 shrink-0 fs-14 font-semibold tabular-nums"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
-              {d.getFullYear()}
-            </span>
-            <span className="min-w-0 flex-1 truncate text-right fs-14 font-semibold">
+          <div key={i} className="mcb-h2h-li" title={zhLeague(m.league?.name, lang)}>
+            <span>{d.getFullYear()}</span>
+            <span className="t h">
+              <img
+                src={teamLogo(m.home?.id ?? 0)}
+                alt=""
+                width={14}
+                height={14}
+                className="crest-sm"
+                onError={(e) => {
+                  e.currentTarget.style.visibility = "hidden";
+                }}
+              />
               {zhTeam(m.home?.name, lang)}
             </span>
-            <img
-              src={teamLogo(m.home?.id ?? 0)}
-              alt=""
-              width={16}
-              height={16}
-              className="size-4 shrink-0 object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-            />
-            <span
-              className="grid h-6 min-w-12 shrink-0 place-items-center rounded-sm px-1 fs-14 font-semibold tabular-nums"
-              style={{ background: "var(--fm-hover)" }}
-            >
-              {m.status?.scoreStr || "vs"}
-            </span>
-            <img
-              src={teamLogo(m.away?.id ?? 0)}
-              alt=""
-              width={16}
-              height={16}
-              className="size-4 shrink-0 object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
-            />
-            <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
+            <span className="mcb-sbox">{m.status?.scoreStr || "vs"}</span>
+            <span className="t a">
               {zhTeam(m.away?.name, lang)}
-            </span>
-            <span
-              className="hidden w-24 shrink-0 truncate text-right fs-14 sm:block"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
-              {zhLeague(m.league?.name, lang)}
+              <img
+                src={teamLogo(m.away?.id ?? 0)}
+                alt=""
+                width={14}
+                height={14}
+                className="crest-sm"
+                onError={(e) => {
+                  e.currentTarget.style.visibility = "hidden";
+                }}
+              />
             </span>
           </div>
         );

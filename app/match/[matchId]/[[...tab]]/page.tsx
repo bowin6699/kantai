@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { fm } from "@/lib/fotmob";
 import { fmCached } from "@/lib/entityData";
 import type { FmLeague, FmTableRow } from "@/lib/fotmob";
-import type { MatchDetail, MatchEvent, MatchInfoBox } from "@/lib/matchTypes";
+import type { MatchDetail, MatchEvent, MatchInfoBox, StatItem } from "@/lib/matchTypes";
 import { listMatchEvents } from "@/lib/db";
 import { matchDetailsRevalidate, matchDetailsTtlMs } from "@/lib/matchTtl";
 import { computeMatchFingerprint } from "@/lib/matchLiveSyncPure";
@@ -22,7 +22,7 @@ import { zhLeague, zhTeam } from "@/lib/zhNames";
 import { TabsBar } from "@/components/match/TabsBar";
 import { EventTimeline } from "@/components/match/EventTimeline";
 import { AboutMatch, type MatchWeather } from "@/components/match/AboutMatch";
-import { StatsPanel, Empty } from "@/components/match/StatsPanel";
+import { StatsPanel, StatBars, Empty } from "@/components/match/StatsPanel";
 import { LineupPanel, ShotMap } from "@/components/match/LineupPanel";
 import { H2HPanel, TablePanel } from "@/components/match/H2HPanel";
 import { MomentumChart } from "@/components/match/MomentumChart";
@@ -38,6 +38,8 @@ import {
 } from "@/components/match/DeepPanels";
 import { OddsPanel } from "@/components/match/OddsPanel";
 import { PredictionPanel } from "@/components/match/PredictionPanel";
+// B 控制台比赛页样式层（只新增覆盖：记分牌 / 页签 / tiles / 统计行）
+import "../../../../components/match/matchConsole.css";
 
 /**
  * 比赛页：动态渲染（Round 37）。
@@ -281,6 +283,19 @@ export default async function MatchPage({
     return null;
   })();
 
+  /**
+   * 赛况页「关键数据」四行：与「数据」页同一份 content.stats.Periods.All，
+   * 只按固定顺序挑控球 / 射门 / 射正 / 角球，缺哪项少哪行（不补零、不改口径）。
+   */
+  const summaryStatItems: StatItem[] = (() => {
+    const groups = content.stats?.Periods?.All?.stats ?? [];
+    const pool = groups.flatMap((g) => g.stats ?? []);
+    const wanted = ["Ball possession", "Total shots", "Shots on target", "Corners"];
+    return wanted
+      .map((title) => pool.find((s) => s.title === title))
+      .filter((s): s is StatItem => Boolean(s));
+  })();
+
   // 未开赛时的紧凑提示（替代事件流的大块空态）
   const kickoffDate = new Date(general.matchTimeUTCDate);
   const kickoffLabel = `${kickoffDate.getMonth() + 1}月${kickoffDate.getDate()}日 ${String(
@@ -321,10 +336,21 @@ export default async function MatchPage({
     minuteText: header.status.liveTime?.short,
   });
 
+  const infoBox = content.matchFacts?.infoBox;
+  // 视频/集锦位只在已完赛时出现（HighlightSection 自身还有「无集锦则不渲染」的判断）
+  const showVideo = Boolean(header.status.finished);
+
   return (
-    <div className="fm-page md:mt-4">
-      <div className="fm-glass overflow-clip">
-        <MatchHeaderCard general={general} header={header} pendingVAR={data.hasPendingVAR} />
+    <div className="fm-page mcb md:mt-4">
+      <div className="mcb-frame">
+        <MatchHeaderCard
+          general={general}
+          header={header}
+          pendingVAR={data.hasPendingVAR}
+          stadium={infoBox?.Stadium?.name ?? null}
+          city={infoBox?.Stadium?.city ?? null}
+          referee={infoBox?.Referee?.text ?? null}
+        />
         {/* Round 37 / 37.5：开球窗口内静默补刷 + 指纹变化才刷新；已完赛（FT）内部直接 no-op */}
         <MatchLiveSync
           matchId={matchId}
@@ -333,122 +359,197 @@ export default async function MatchPage({
           finished={Boolean(header.status.finished)}
           initialFingerprint={initialFingerprint}
         />
-        <TabsBar tabs={tabs} active={active} stickyTop={56} />
+        <TabsBar tabs={tabs} active={active} stickyTop={56} numbered />
 
-        <div className="fm-fade">
-          {active === "summary" && (
-            <>
-              {/* 赛前：模型预测 + 赔率（都已完赛/无数据时自行隐藏） */}
-              <PredictionPanel matchId={matchId} />
-              <OddsPanel matchId={matchId} />
-              {/* 比赛集锦：服务端取数 + Facade 懒加载；未完赛/未命中整块不渲染 */}
-              {header.status.finished ? (
-                <Suspense fallback={null}>
-                  <HighlightSection general={general} header={header} />
-                </Suspense>
-              ) : null}
-              {content.momentum?.main?.data?.length ? (
-                <MomentumChart
-                  data={content.momentum.main.data}
+        {/* 视频位：紧贴记分牌/页签下方，只做容器版式；播放器（封面 → 可播 → 失败）内部完全沿用 */}
+        {showVideo ? (
+          <div className="mcb-video">
+            <div className="mcb-th">
+              <span className="src">VID</span>
+              <b>视频</b>
+              <span className="meta">HLS · 集锦</span>
+            </div>
+            <Suspense fallback={null}>
+              <HighlightSection general={general} header={header} />
+            </Suspense>
+          </div>
+        ) : null}
+
+        {active === "summary" && (
+          <>
+            <div className="mcb-grid two">
+              {/* 主栏：时间轴 → 动量 → 射门图 → xG 走势 */}
+              <div className="mcb-col">
+                <div className="mcb-tile">
+                  <EventTimeline
+                    events={events}
+                    homeName={homeName}
+                    awayName={awayName}
+                    note={!header.status.started ? kickoffLabel : undefined}
+                  />
+                </div>
+
+                {summaryStatItems.length ? (
+                  <div className="mcb-tile">
+                    <StatBars
+                      items={summaryStatItems}
+                      homeName={homeName}
+                      awayName={awayName}
+                    />
+                  </div>
+                ) : null}
+
+                {content.momentum?.main?.data?.length ? (
+                  <div className="mcb-tile">
+                    <MomentumChart
+                      data={content.momentum.main.data}
+                      homeName={homeName}
+                      awayName={awayName}
+                    />
+                  </div>
+                ) : null}
+
+                {content.shotmap?.shots?.length ? (
+                  <div className="mcb-tile">
+                    <ShotMap
+                      shots={content.shotmap.shots}
+                      homeId={general.homeTeam.id}
+                      awayId={general.awayTeam.id}
+                      homeName={homeName}
+                      awayName={awayName}
+                    />
+                  </div>
+                ) : null}
+
+                {content.shotmap?.shots?.length ? (
+                  <div className="mcb-tile">
+                    <XGTimeline
+                      shots={content.shotmap.shots}
+                      homeId={general.homeTeam.id}
+                      homeName={homeName}
+                      awayName={awayName}
+                      xg={xgFromStats}
+                    />
+                  </div>
+                ) : null}
+              </div>
+
+              {/* 侧栏：赛前模型/赔率 → 点球 → 最佳球员 → 数据洞察 → 近期战绩 */}
+              <div className="mcb-col">
+                {/* 赛前：模型预测 + 赔率（都已完赛/无数据时自行隐藏） */}
+                <PredictionPanel matchId={matchId} />
+                <OddsPanel matchId={matchId} />
+                <PenaltyShootout events={events} />
+                {content.matchFacts?.playerOfTheMatch ? (
+                  <PlayerOfTheMatch player={content.matchFacts.playerOfTheMatch} />
+                ) : null}
+                <TopPlayers
+                  home={content.matchFacts?.topPlayers?.homeTopPlayers ?? []}
+                  away={content.matchFacts?.topPlayers?.awayTopPlayers ?? []}
                   homeName={homeName}
                   awayName={awayName}
                 />
-              ) : null}
-              <EventTimeline
-                events={events}
-                homeName={homeName}
-                awayName={awayName}
-                note={!header.status.started ? kickoffLabel : undefined}
-              />
-              <PenaltyShootout events={events} />
-              {content.shotmap?.shots?.length ? (
-                <div className="border-t" style={{ borderColor: "var(--fm-line)" }}>
-                  <ShotMap
-                    shots={content.shotmap.shots}
-                    homeId={general.homeTeam.id}
-                    awayId={general.awayTeam.id}
+                <Insights
+                  items={content.matchFacts?.insights ?? []}
+                  teams={[
+                    { id: general.homeTeam.id, name: homeName },
+                    { id: general.awayTeam.id, name: awayName },
+                  ]}
+                />
+                <TeamFormStrip
+                  home={content.matchFacts?.teamForm?.[0] ?? []}
+                  away={content.matchFacts?.teamForm?.[1] ?? []}
+                  homeName={homeName}
+                  awayName={awayName}
+                />
+              </div>
+            </div>
+
+            {/* 比赛信息（场地 / 天气 / 裁判）放最后一条通栏，窄屏也不会挤成两行 */}
+            <div className="mcb-grid">
+              <div className="mcb-col">
+                <AboutMatch
+                  info={content.matchFacts?.infoBox}
+                  weather={weather}
+                  venueId={venueId}
+                  refereeId={refereeId}
+                />
+              </div>
+            </div>
+          </>
+        )}
+
+        {active === "lineups" && (
+          <div className="mcb-grid">
+            <div className="mcb-col">
+              <div className="mcb-tile">
+                {content.lineup ? (
+                  <LineupPanel lineup={content.lineup} />
+                ) : (
+                  <Empty label="阵容尚未公布" />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {active === "stats" && (
+          <div className="mcb-grid">
+            <div className="mcb-col">
+              <div className="mcb-tile">
+                {content.stats ? (
+                  <StatsPanel
+                    stats={content.stats}
                     homeName={homeName}
                     awayName={awayName}
                   />
-                </div>
-              ) : null}
-              {content.shotmap?.shots?.length ? (
-                <XGTimeline
-                  shots={content.shotmap.shots}
-                  homeId={general.homeTeam.id}
+                ) : (
+                  <Empty label="暂无数据" />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {active === "table" && (
+          <div className="mcb-grid">
+            <div className="mcb-col">
+              <div className="mcb-tile">
+                <TablePanel
+                  rows={tableRows}
+                  highlight={[general.homeTeam.id, general.awayTeam.id]}
+                  leagueId={general.leagueId}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {active === "h2h" && (
+          <div className="mcb-grid">
+            <div className="mcb-col">
+              <div className="mcb-tile">
+                <H2HPanel matches={content.h2h?.matches ?? []} />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {active === "playbyplay" && (
+          <div className="mcb-grid">
+            <div className="mcb-col">
+              <div className="mcb-tile">
+                <PlayByPlay
+                  events={events}
                   homeName={homeName}
                   awayName={awayName}
-                  xg={xgFromStats}
+                  live={header.status.started && !header.status.finished}
                 />
-              ) : null}
-              {content.matchFacts?.playerOfTheMatch ? (
-                <PlayerOfTheMatch player={content.matchFacts.playerOfTheMatch} />
-              ) : null}
-              <TopPlayers
-                home={content.matchFacts?.topPlayers?.homeTopPlayers ?? []}
-                away={content.matchFacts?.topPlayers?.awayTopPlayers ?? []}
-                homeName={homeName}
-                awayName={awayName}
-              />
-              <Insights
-                items={content.matchFacts?.insights ?? []}
-                teams={[
-                  { id: general.homeTeam.id, name: homeName },
-                  { id: general.awayTeam.id, name: awayName },
-                ]}
-              />
-              <TeamFormStrip
-                home={content.matchFacts?.teamForm?.[0] ?? []}
-                away={content.matchFacts?.teamForm?.[1] ?? []}
-                homeName={homeName}
-                awayName={awayName}
-              />
-              <AboutMatch
-                info={content.matchFacts?.infoBox}
-                weather={weather}
-                venueId={venueId}
-                refereeId={refereeId}
-              />
-            </>
-          )}
-
-          {active === "lineups" &&
-            (content.lineup ? (
-              <LineupPanel lineup={content.lineup} />
-            ) : (
-              <Empty label="阵容尚未公布" />
-            ))}
-
-          {active === "stats" &&
-            (content.stats ? (
-              <StatsPanel stats={content.stats} homeName={homeName} awayName={awayName} />
-            ) : (
-              <Empty label="暂无数据" />
-            ))}
-
-          {active === "table" && (
-            <TablePanel
-              rows={tableRows}
-              highlight={[general.homeTeam.id, general.awayTeam.id]}
-              leagueId={general.leagueId}
-            />
-          )}
-
-          {active === "h2h" && (
-            <H2HPanel matches={content.h2h?.matches ?? []} />
-          )}
-
-          {active === "playbyplay" && (
-            <PlayByPlay
-              events={events}
-              homeName={homeName}
-              awayName={awayName}
-              live={header.status.started && !header.status.finished}
-            />
-          )}
-        </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
-
     </div>
   );
 }

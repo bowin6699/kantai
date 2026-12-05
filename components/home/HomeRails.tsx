@@ -199,7 +199,7 @@ function articleHref(n: NewsItem): string {
   return `/article?${q.toString()}`;
 }
 
-function RailNews({ lang }: { lang: string }) {
+export function RailNews({ lang }: { lang: string }) {
   const { t } = useI18n();
   const [items, setItems] = useState<NewsItem[]>([]);
   const [now, setNow] = useState(0);

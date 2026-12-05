@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import type { CSSProperties } from "react";
 import type { MatchGeneral, MatchHeader } from "@/lib/matchTypes";
 import { teamLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
@@ -9,20 +10,47 @@ import { zhLeague, zhRound, zhTeam } from "@/lib/zhNames";
 import { TvChannels } from "./TvChannels";
 import { liveClockLabel, matchPhaseLabel } from "@/lib/matchState";
 
+/**
+ * 比赛详情页顶部记分牌（方向 B「控制台」：PGM 式 .board）。
+ *
+ * 结构（B-SPEC 10.2）：
+ *   PGM ─ 联赛 · 轮次 ───────────── 开球日 时:分 ─ chip(LIVE/FT/未赛)
+ *   队徽 队码 简称+全名 | 大比分（完场加粗 / 未赛开球时间）| 队徽 队码 简称+全名
+ *   ─────────────── 分钟 · 进度轨（直播时）
+ *   字幕条：球场 · 城市 · 主裁判
+ *
+ * 数据、状态判定与读屏播报逻辑与旧头卡完全一致（只用现有 props）；
+ * 颜色全部走 --b-* / --fm-* 令牌，本组件不写死任何色值。
+ */
+
+const TEXT = {
+  zh: { home: "主队", away: "客队", kickoff: "开球", timeline: "赛况" },
+  en: { home: "HOME", away: "AWAY", kickoff: "K/O", timeline: "MATCH" },
+} as const;
+
 export function MatchHeaderCard({
   general,
   header,
   pendingVAR,
+  stadium,
+  city,
+  referee,
 }: {
   general: MatchGeneral;
   header: MatchHeader;
   pendingVAR?: boolean;
+  /** 以下三项来自 content.matchFacts.infoBox，缺省时不占位 */
+  stadium?: string | null;
+  city?: string | null;
+  referee?: string | null;
 }) {
   const { t, lang } = useI18n();
   const [home, away] = header.teams;
   const st = header.status;
   const live = st.started && !st.finished;
   const score = st.scoreStr?.replace(/\s+/g, "") ?? "";
+  const zh = lang !== "en";
+  const copy = TEXT[zh ? "zh" : "en"];
 
   const statusLabel = st.cancelled
     ? t("cancelled")
@@ -36,6 +64,12 @@ export function MatchHeaderCard({
           });
 
   const kickoff = new Date(general.matchTimeUTCDate);
+  const kickoffDate = `${String(kickoff.getMonth() + 1).padStart(2, "0")}-${String(
+    kickoff.getDate(),
+  ).padStart(2, "0")}`;
+  const kickoffTime = `${String(kickoff.getHours()).padStart(2, "0")}:${String(
+    kickoff.getMinutes(),
+  ).padStart(2, "0")}`;
 
   // ── 读屏播报（HIG H2）：只有一个 sr-only 的 status 节点，读「比分 + 阶段/分钟」。
   // 只在比分、比赛阶段或 VAR 状态变化时更新文字；分钟每跳一次不播报，首屏也不播报。
@@ -44,7 +78,6 @@ export function MatchHeaderCard({
   const phase = matchPhaseLabel(st, lang === "en" ? "en" : "zh");
   const [homeGoals, awayGoals] = score.split("-");
   const minute = live ? /^(\d{1,3}(?:\+\d{1,2})?)'$/.exec(liveClockLabel(st))?.[1] : undefined;
-  const zh = lang !== "en";
   const liveSentence = [
     score && awayGoals !== undefined
       ? zh
@@ -66,151 +99,207 @@ export function MatchHeaderCard({
     setAnnounced({ key: liveKey, text: liveSentence });
   }
 
+  const hasScore = score.includes("-") && awayGoals !== undefined;
+  const scoreState = st.finished ? "ft" : live ? "live" : "pre";
+  const minuteNum = minute ? Number(String(minute).split("+")[0]) : null;
+  const progress =
+    st.finished && hasScore ? 100 : minuteNum ? Math.min(99, (minuteNum / 90) * 100) : 0;
+
   return (
-    <div
-      className="relative overflow-hidden"
-      style={{ borderBottom: "1px solid var(--fm-line)", background: "var(--fm-card)" }}
-    >
-      {/* breadcrumb */}
-      <div className="flex items-center gap-2 px-4 pt-3 fs-14 font-semibold lg:justify-center lg:pt-4">
-        <Link
-          href={`/leagues/${general.leagueId}/overview`}
-          className="fm-hit rounded-sm text-ink-3 transition-colors hover:text-brand-text"
-        >
-          {zhLeague(general.leagueName, lang, general.countryCode)}
-        </Link>
-        {general.leagueRoundName && (
+    <section className="mcb-board" data-p8="match-header" data-state={scoreState}>
+      {/* ── 卡头：信源 + 联赛·轮次 + 开球 + 状态 chip ── */}
+      <div className="mcb-board-hd">
+        <span className="mcb-src">PGM</span>
+        <span className="mcb-board-title">
+          <Link href={`/leagues/${general.leagueId}/overview`} className="fm-hit">
+            {zhLeague(general.leagueName, lang, general.countryCode)}
+          </Link>
+          {general.leagueRoundName && (
+            <>
+              <span aria-hidden> · </span>
+              <span>{zhRound(general.leagueRoundName, lang)}</span>
+            </>
+          )}
+        </span>
+        <span className="mcb-board-meta">
+          <span className="mcb-board-time">
+            {kickoffDate} {kickoffTime}
+          </span>
+          {st.cancelled ? (
+            <span className="mcb-chip canc">{t("cancelled")}</span>
+          ) : live ? (
+            <span className="mcb-chip live">
+              <i aria-hidden className="mcb-lamp" />
+              {t("live")}
+            </span>
+          ) : st.finished ? (
+            <span className="mcb-chip ft">{t("fullTime")}</span>
+          ) : (
+            <span className="mcb-chip">{t("notStarted")}</span>
+          )}
+        </span>
+      </div>
+
+      {/* ── 主队 / 比分 / 客队 ── */}
+      <div className="mcb-board-bd">
+        <TeamSide
+          side="h"
+          id={home.id}
+          name={homeName}
+          code={teamCode(home.name)}
+          label={copy.home}
+          href={`/teams/${home.id}/overview`}
+          redCards={st.numberOfHomeRedCards}
+          lang={lang}
+        />
+
+        <div className="mcb-c">
+          {/* 可见比分不带 aria-live（分钟每跳都会打断读屏）；播报交给下面的 sr-only 节点 */}
+          {hasScore ? (
+            <span
+              className="mcb-score"
+              data-state={scoreState}
+              data-score={score}
+              aria-label={`${homeName} ${score} ${awayName}`}
+            >
+              <b>{homeGoals}</b>
+              <em aria-hidden>-</em>
+              <b>{awayGoals}</b>
+            </span>
+          ) : (
+            <span className="mcb-score ko" data-state="pre">
+              <b>{kickoffTime}</b>
+            </span>
+          )}
+
+          <span className="mcb-clock">
+            {live && <i aria-hidden className="mcb-dot" />}
+            <b>{statusLabel}</b>
+            {!live && !st.finished && (
+              <span aria-hidden>· {copy.kickoff} {kickoffDate}</span>
+            )}
+          </span>
+
+          {live && (
+            <span
+              className="mcb-prog"
+              aria-hidden
+              style={{ "--p": `${progress}%` } as CSSProperties}
+            >
+              <i />
+            </span>
+          )}
+        </div>
+
+        <TeamSide
+          side="a"
+          id={away.id}
+          name={awayName}
+          code={teamCode(away.name)}
+          label={copy.away}
+          href={`/teams/${away.id}/overview`}
+          redCards={st.numberOfAwayRedCards}
+          lang={lang}
+        />
+      </div>
+
+      {/* 「这场在哪看」：频道胶囊，数据为空时不占位（组件自身返回 null） */}
+      <TvChannels matchId={general.matchId} />
+
+      {/* ── 字幕条：球场 · 城市 · 主裁判 ── */}
+      <div className="mcb-l3">
+        <span>{copy.timeline}</span>
+        <span aria-hidden className="sep">|</span>
+        <span>
+          {kickoffDate} {kickoffTime} {copy.kickoff}
+        </span>
+        {stadium && (
           <>
-            <span style={{ color: "var(--fm-ink-4)" }}>·</span>
-            <span style={{ color: "var(--fm-ink-4)" }}>
-              {zhRound(general.leagueRoundName, lang)}
+            <span aria-hidden className="sep">|</span>
+            <span>
+              <b>{stadium}</b>
+              {city ? ` · ${city}` : ""}
+            </span>
+          </>
+        )}
+        {referee && (
+          <>
+            <span aria-hidden className="sep">|</span>
+            <span>
+              {t("referee")} <b>{referee}</b>
             </span>
           </>
         )}
       </div>
 
-      {/* teams + score */}
-      <div className="flex items-start gap-2 px-4 pb-3 pt-3 lg:gap-8 lg:px-8 lg:pb-4">
-        <TeamBlock
-          id={home.id}
-          name={zhTeam(home.name, lang)}
-          href={`/teams/${home.id}/overview`}
-          redCards={st.numberOfHomeRedCards}
-        />
-
-        <div className="flex w-[92px] shrink-0 flex-col items-center gap-1 pt-1 lg:w-[160px] lg:gap-2">
-          {/* 可见的比分/时间不带 aria-live（分钟每跳都会打断读屏）；播报交给下面的 sr-only 节点 */}
-          <span
-            className="num fs-20 font-semibold tracking-[-0.03em]"
-            style={{ color: live ? "var(--fm-live)" : "var(--fm-ink)" }}
-          >
-            {score || "vs"}
-          </span>
-          <span
-            className="flex items-center gap-1 fs-12 font-semibold"
-            style={{ color: live ? "var(--fm-live)" : "var(--fm-ink-4)" }}
-          >
-            {live && (
-              <span
-                aria-hidden
-                className="fm-pulse inline-block size-1.5 rounded-full"
-                style={{ background: "var(--fm-live)" }}
-              />
-            )}
-            {statusLabel}
-          </span>
-          <span className="fs-12" style={{ color: "var(--fm-ink-4)" }}>
-            {`${kickoff.getMonth() + 1}月${kickoff.getDate()}日`}
-          </span>
-          <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-            {announced.text}
-          </span>
-        </div>
-
-        <TeamBlock
-          id={away.id}
-          name={zhTeam(away.name, lang)}
-          href={`/teams/${away.id}/overview`}
-          redCards={st.numberOfAwayRedCards}
-        />
-      </div>
-
-      {/* 「这场在哪看」：分数/开球时间下方一条频道胶囊，数据为空时不占位 */}
-      <TvChannels matchId={general.matchId} />
-
       {/* VAR 色 --fm-var（HIG M7）；横幅本身不再带 role="status"，
           「VAR 判罚中」已由上面的 sr-only 播报节点读出，避免重复播报 */}
       {pendingVAR && (
-        <div
-          className="fm-fade mx-4 mb-3 flex items-center justify-center gap-2 rounded-sm py-2 fs-14 font-semibold lg:mx-8"
-          style={{
-            background: "color-mix(in srgb, var(--fm-var) 10%, transparent)",
-            color: "var(--fm-var)",
-          }}
-        >
-          <span
-            aria-hidden
-            className="fm-pulse inline-block size-1.5 rounded-full"
-            style={{ background: "var(--fm-var)" }}
-          />
-          VAR 判罚中 · 等待裁决
+        <div className="mcb-var">
+          <span aria-hidden />
+          VAR · {zh ? "判罚中，等待裁决" : "check in progress"}
         </div>
       )}
-    </div>
+
+      <span role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {announced.text}
+      </span>
+    </section>
   );
 }
 
-function TeamBlock({
+/** 队码：中文取前两个字（纽卡斯尔联 → 纽卡），拉丁名取前三字母大写（Newcastle → NEW） */
+function teamCode(name: string): string {
+  const cjk = name.replace(/[^\u4e00-\u9fa5]/g, "");
+  if (cjk.length >= 2) return cjk.slice(0, 2);
+  const ascii = name.replace(/[^A-Za-z]/g, "");
+  return (ascii || name).slice(0, 3).toUpperCase();
+}
+
+function TeamSide({
+  side,
   id,
   name,
+  code,
+  label,
   href,
   redCards,
+  lang,
 }: {
+  side: "h" | "a";
   id: number;
   name: string;
+  code: string;
+  label: string;
   href: string;
   redCards?: number;
+  lang: string;
 }) {
-  const { lang } = useI18n();
   return (
-    <Link
-      href={href}
-      className="hv-card flex min-w-0 flex-1 flex-col items-center gap-2 rounded-md py-1"
-    >
-      <div data-zoom-inner className="flex flex-col items-center gap-2">
-      <div className="crest relative">
-        <img
-          src={teamLogo(id, "big")}
-          alt=""
-          width={54}
-          height={54}
-          className="h-[54px] w-[54px] object-contain lg:h-[68px] lg:w-[68px]"
-        />
-        {/* 红牌角标是图形冗余（10px 只用于冗余角标），读屏改读队名后面的 sr-only 文字 */}
-        {!!redCards && (
-          <span
-            aria-hidden
-            className="absolute -right-1 top-0 grid h-[14px] w-[11px] place-items-center rounded-xs fs-10 font-semibold"
-            style={{ background: "var(--fm-red)", color: "var(--fm-on-solid)" }}
-          >
-            {redCards}
-          </span>
-        )}
-      </div>
-      <span
-        className="line-clamp-2 text-center fs-16 font-semibold"
-        style={{ color: "var(--fm-ink)" }}
-      >
-        {name}
-        {!!redCards && (
-          <span className="sr-only">
-            {lang === "en"
-              ? `, ${redCards} red card${redCards > 1 ? "s" : ""}`
-              : `，红牌 ${redCards} 张`}
-          </span>
-        )}
-      </span>
-      </div>
-    </Link>
+    <div className={`mcb-team ${side}`}>
+      <Link href={href} className="mcb-team-link hv-card">
+        <span className="mcb-crest">
+          <img src={teamLogo(id, "big")} alt="" width={52} height={52} />
+          {/* 红牌角标是图形冗余（11px 只用于冗余角标），读屏改读队名后面的 sr-only 文字 */}
+          {!!redCards && (
+            <span aria-hidden className="mcb-red">
+              {redCards}
+            </span>
+          )}
+        </span>
+        <span className="mcb-code">{code}</span>
+        <span className="mcb-name">
+          {name}
+          {!!redCards && (
+            <span className="sr-only">
+              {lang === "en"
+                ? `, ${redCards} red card${redCards > 1 ? "s" : ""}`
+                : `，红牌 ${redCards} 张`}
+            </span>
+          )}
+        </span>
+        <span className="mcb-sub">{label}</span>
+      </Link>
+    </div>
   );
 }

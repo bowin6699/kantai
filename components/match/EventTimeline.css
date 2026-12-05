@@ -1,55 +1,263 @@
-/* ─────────────────────────────────────────────────────────────────────────
- * 比赛页「事件时间轴」手机端对称网格（只在 <640px 生效）
- *
- * 问题（2026-11-25 用户报「手机端换人事件主客队左右错位」）：
- * 时间轴行原本是 flex：[主队 flex-1] [分钟] [客队 flex-1]。
- * 换人事件的球员名很长（如「利内凯尔·罗德里古埃斯·多斯桑托斯 / 塞尔吉·索兰斯」），
- * 客队列作为 flex 项默认 min-width:auto，缩不到文字宽度以下；负空间只能从
- * 空着的主队列里扣，于是分钟被推到屏幕左侧、客队名字左半截落进左半场。
- * 390×844 实测：85' 换人行客队列 left≈72 / right≈417（中线在 187，视口 390）。
- *
- * 修复：<640px 下整行改为固定三列网格 —— 左右各 minmax(0,1fr) 等宽、中间 36px
- * 留给分钟。列宽由网格定死，主队永远在第 1 列右侧对齐、客队永远在第 3 列左侧
- * 对齐，内容再长也只能在自己的列里省略号截断，不可能把对面挤走或换到左边。
- *
- * 桌面端（≥640px）本文件不写任何规则：原 flex 行、gap、pr-1/pl-1 视觉零回退。
- * 依赖：Tailwind v4 把 utilities 放在 @layer 里，本文件未分层（unlayered），
- * 同属性下未分层样式优先，因此 display/align-items/column-gap 能覆盖
- * `.flex` / `.items-stretch` / `.gap-2`；再叠加 `.et-timeline` 前缀提高特异度兜底。
- * ───────────────────────────────────────────────────────────────────────── */
+/* ==========================================================================
+   赛况时间轴（方向 B「控制台」）— EventTimeline.tsx 专用
+   - 方角、1px 接缝、等宽分钟；颜色全部取 --b-* / --fm-* 令牌。
+   - 手机（≤760px）收窄中轴与字号，保持三列对称、零横向溢出。
+   ========================================================================== */
 
-@media (max-width: 639.98px) {
-  /* 行外壳：桌面是 flex，手机改成「中轴对称」的三列网格。
-     中轴由父级 absolute left-1/2 的竖线给出，36px 中列正好跨在中线上。 */
-  .et-timeline .et-row-inner {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 36px minmax(0, 1fr);
-    align-items: center;
-    column-gap: 0;
+.mcb-tl {
+  background: var(--b-surface);
+}
+
+/* 表头：主队 · TIMELINE · 客队 */
+.mcb-tl-hd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 var(--mcb-gutter, 14px);
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--b-text-2);
+}
+.mcb-tl-team {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.mcb-tl-team.h {
+  justify-content: flex-start;
+}
+.mcb-tl-team.a {
+  justify-content: flex-end;
+}
+.mcb-tl-team .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcb-side-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  background: var(--b-accent-fill);
+}
+.mcb-side-dot.a {
+  background: var(--b-live);
+}
+.mcb-tl-key {
+  font-family: var(--mcb-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+.mcb-tl-list {
+  position: relative;
+  padding: 2px 0;
+}
+
+/* 主客对称行：左翼（右对齐）· 中轴分钟 · 右翼（左对齐） */
+.mcb-tl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 2px var(--mcb-gutter, 14px);
+}
+.mcb-tl-row + .mcb-tl-row {
+  border-top: 1px solid var(--b-line-soft);
+}
+.mcb-tl-side {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.mcb-tl-side.h {
+  justify-content: flex-end;
+  text-align: right;
+}
+.mcb-tl-side.a {
+  justify-content: flex-start;
+  text-align: left;
+}
+
+.mcb-tl-name {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--b-text);
+}
+.mcb-tl-name b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.mcb-tl-name small {
+  flex: 0 0 auto;
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.mcb-tl-name small.asst {
+  color: var(--b-text-4);
+}
+.mcb-tl-name small.note {
+  color: var(--b-text-3);
+}
+
+/* 中轴分钟：等宽、方角、进球用数据绿 */
+.mcb-tl-m {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 20px;
+  padding: 0 4px;
+  background: var(--b-surface-2);
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  color: var(--b-text-3);
+}
+.mcb-tl-row[data-goal="true"] .mcb-tl-m {
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+  font-weight: 900;
+}
+.mcb-tl-row[data-goal="true"] .mcb-tl-name b {
+  color: var(--b-text);
+  font-weight: 800;
+}
+
+/* 半场 / 全场 / 补时信标条 */
+.mcb-tl-sep {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px var(--mcb-gutter, 14px);
+  background: var(--b-surface-2);
+  border-top: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line);
+  font-family: var(--mcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.mcb-tl-sep b.t {
+  min-width: 40px;
+  color: var(--b-text-2);
+  font-variant-numeric: tabular-nums;
+}
+.mcb-tl-sep .txt {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mcb-tl-sep .txt small.note {
+  color: var(--b-text-3);
+}
+
+/* 图标：牌 = 9×12 方块；VAR = 方角描边徽标；文字符号 = 等宽灰色 */
+.mcb-card {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 9px;
+  height: 12px;
+  border-radius: 1px;
+}
+.mcb-varbadge {
+  display: inline-block;
+  flex: 0 0 auto;
+  padding: 0 3px;
+  font-family: var(--mcb-mono);
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 13px;
+  letter-spacing: 0.06em;
+  border-radius: 0;
+}
+.mcb-glyph {
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1;
+}
+.mcb-dotk {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 0;
+}
+
+/* 空态 / 开球提示 */
+.mcb-tl-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 18px var(--mcb-gutter, 14px);
+  font-family: var(--mcb-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--b-text-3);
+}
+
+@media (max-width: 760px) {
+  .mcb-tl-row {
+    grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+    gap: 6px;
+    padding: 2px 12px;
+    min-height: 32px;
   }
-
-  /* 主/客列：min-width:0 是长名字能真正 truncate 的关键（grid item 与内部
-     flex 容器的自动最小尺寸都要归零），否则列宽仍会被内容撑破。 */
-  .et-timeline .et-col-home,
-  .et-timeline .et-col-away {
-    min-width: 0;
+  .mcb-tl-m {
+    min-width: 38px;
+    height: 18px;
+    font-size: 10px;
   }
-
-  /* 名字：占满本列剩余宽度，超长一律省略号，绝不越过中轴。
-     .truncate 已提供 overflow:hidden / nowrap / ellipsis，这里补 min-width。 */
-  .et-timeline .et-name {
-    min-width: 0;
-    max-width: 100%;
+  .mcb-tl-name b {
+    font-size: 12px;
   }
-
-  /* 分钟胶囊：占满中间 36px 列并保持内容居中；36px 内容宽足够放下
-     12px 字号下 "45+1'"（实测文字宽 35px），所以左右不留 padding，
-     避免带补时的分钟数顶出胶囊背景。 */
-  .et-timeline .et-minute {
-    justify-self: center;
-    width: 36px;
-    min-width: 36px;
-    padding-left: 0;
-    padding-right: 0;
+  .mcb-tl-name small {
+    font-size: 9px;
+  }
+  .mcb-tl-hd {
+    padding: 0 12px;
+    font-size: 10px;
+  }
+  .mcb-tl-key {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+  .mcb-tl-sep {
+    padding: 4px 12px;
+    font-size: 9px;
   }
 }

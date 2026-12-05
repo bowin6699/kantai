@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 看台 THE STAND
 
-## Getting Started
+中文足球实时比分与数据站：赛程、比分、比赛详情、球队、球员、联赛、转会、新闻、集锦，一站看完。
 
-First, run the development server:
+> 这是「看台」的公开镜像仓库（用于代码审阅与协作）。线上的本地完整仓库包含部署脚本与设计文档，公开镜像做了路径与凭据脱敏、剔除了日志与截图。
+
+## 功能
+
+- **实时比分**：当日全部赛事按联赛分组，直播场次置顶；30 秒静默轮询，完赛即时落定。
+- **比赛详情**：比分头卡、事件时间轴（进球/红黄牌/VAR/换人）、阵容球场、技术统计、动量图、xG、交锋、积分榜、文字直播、集锦。
+- **球队 / 球员 / 联赛**：球队概览（赛程、阵容、积分、转会、荣誉）、球员数据与生涯、联赛积分榜/赛程/数据/转会。
+- **每日摘要与新闻**：球队每日摘要、新闻聚合、转会动态、FIFA 排名、电视转播表。
+- **集锦站内播放**：HLS 播放（自建边缘代理，零源站视频流量），失败时回退原站。
+- **多语言 / 明暗主题 / 字号档位 / 收藏 / 搜索 / Telegram Mini App 适配**。
+
+## 技术栈
+
+- Next.js 16（App Router / RSC / ISR）+ React 19 + TypeScript
+- Tailwind CSS v4 + shadcn/ui（Radix）
+- Node 内置 `node:sqlite`（本地 SQLite 数据层，可热切换库文件）
+- hls.js（自定义播放器）、lucide 图标
+- 零依赖的 Chrome/CDP 验收脚本（`scripts/`，含 38 项门禁）
+
+## 本地开发
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # 填入所需变量（不提交）
+npm run dev                  # http://localhost:3000
+npm run build && npm start   # 生产构建
+npx tsc --noEmit             # 类型检查
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 目录
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```
+app/            路由（页面 + API 路由 + 全局样式）
+components/     页面组件（home / match / team / player / league / layout / ui …）
+lib/            数据层、上游适配、翻译、缓存、工具
+scripts/        验收门禁、数据脚本、截图与回归工具
+db/             SQLite schema
+docs/           各轮开发记录（公开镜像只保留文字稿）
+public/         静态资源
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 数据与合规
 
-## Learn More
+- 比赛、球队、球员、联赛等数据来自公开数据接口与页面快照，本站仅做聚合展示与降级兜底。
+- 集锦视频版权归原版权方所有；站内播放仅在获得授权的内容范围内启用，失败时回退到原站观看。
+- 公开镜像不包含密钥、账号、服务器地址、部署凭据与内部运营文档。
 
-To learn more about Next.js, take a look at the following resources:
+## 许可
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+仅供学习与个人研究使用；第三方数据与视频版权归各自权利人所有。

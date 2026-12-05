@@ -43,7 +43,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={lang === "zh" ? "主导航" : "Main"}
-      className="fm-glass-bar fixed inset-x-0 bottom-0 z-40 border-t border-line md:hidden"
+      className="fm-glass-bar fixed inset-x-0 bottom-0 z-40 border-t border-line lg:hidden"
       style={{
         paddingBottom: "max(env(safe-area-inset-bottom), var(--tg-safe-bottom, 0px))",
       }}
