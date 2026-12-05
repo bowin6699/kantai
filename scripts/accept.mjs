@@ -621,6 +621,18 @@ function normalizeMarketValues(vals) {
     .filter((v) => Number.isFinite(v.t));
 }
 
+async function fetchLiveKeeperShots(id = 1200984) {
+  try {
+    const r = await fetch(`${BASE}/api/fm/data/playerData?id=${id}`, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    const n = d?.firstSeasonStats?.keeperShotmap?.length;
+    return Number.isInteger(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
+
 async function fetchMarketValues() {
   let apiVals = [];
   try {
@@ -853,7 +865,13 @@ async function main() {
   }
 
   // ── KG1/KG2：门将分支（56 点 + 密集场景不糊团） ───────────────────────
-  eq("KG1", exp.keeperShots, KG.keeperShots, "/players/1200984/stats", "");
+  // 门将赛前/赛中每来一脚射门，上游 keeperShotmap 就会 +1（2026-12-06 实测 60→65）。
+  // 冻结常量必然被比赛进程打穿：优先用接口实时条数作期望，接口不可用才回退 EXPECT。
+  const liveKeeperShots = await fetchLiveKeeperShots();
+  const keeperShotsExpected = liveKeeperShots ?? exp.keeperShots;
+  add("KG1", `= ${keeperShotsExpected}${liveKeeperShots !== null ? "（实时）" : ""}`, KG.keeperShots,
+    KG.keeperShots === keeperShotsExpected, "/players/1200984/stats",
+    liveKeeperShots !== null ? "期望值取自 /api/fm/data/playerData 的 keeperShotmap 长度" : "");
   add("KG2", `minRatio ≥ ${exp.minPairRatio}`,
     `${KG.minPairRatio ?? "?"}（${KG.pairViolations ?? "?"}/${KG.pairs ?? "?"} 对重叠）`,
     (KG.minPairRatio ?? 0) >= exp.minPairRatio - 0.001,

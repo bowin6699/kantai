@@ -25,8 +25,10 @@
 - 截图（真实 Chrome）：`shots/team-1440-{light,dark}.png`、`team-390-light.png`、`player-1440-light.png`、`player-390-light.png`、`league-1440-light.png`。
 - 390 三页 `scrollWidth=390`，零横向溢出。
 
-## 发布（待回填）
+## 发布记录
 
-- commit：
-- 线上门禁：
-- 线上验证：
+- commit：`32314a3`（+ docs 提交）；GitHub 镜像 `27eae06`；服务器裸库检出 `32314a3`。
+- BUILD_ID：`GUxJ1m-Nmdk-qsjVuv6cE`（本地构建，`deploy.sh --local-build` 同步到服务器，远端 BUILD_ID 一致）。
+- 门禁：本地 **38/38 PASS（165.3s）**；线上 **38/38 PASS（178.4s）**。
+- 线上验证：`/teams/8456/overview` 200 含 `tmb-shell`、`/players/1071179/stats` 200 含 `pcb-chan`、`/leagues/47/overview` 200 含 `league-console-shell`；线上截图 `shots/prod-team-1440-{light,dark}.png`、`prod-player-1440-light.png`、`prod-league-1440-light.png`；390 三页零横向溢出。
+- KG1 门禁：门将 `keeperShotmap` 随当晚比赛实时增长（60→65），已改为**动态期望**（读 `/api/fm/data/playerData` 的 `keeperShotmap.length`，失败回退 EXPECT=63），避免比赛进程打穿基线。
