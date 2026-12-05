@@ -76,13 +76,13 @@ export function PitchBase() {
         <path d="M 105 67 A 1 1 0 0 0 104 68" />
 
         {/* 球门：简化画在边线内侧 */}
-        <rect x={0} y={GOAL_Y} width={1.2} height={GOAL_H} fill="rgba(255, 255, 255, 0.16)" />
+        <rect x={0} y={GOAL_Y} width={1.2} height={GOAL_H} fill="var(--lb-goal-fill)" />
         <rect
           x={PITCH_W - 1.2}
           y={GOAL_Y}
           width={1.2}
           height={GOAL_H}
-          fill="rgba(255, 255, 255, 0.16)"
+          fill="var(--lb-goal-fill)"
         />
       </g>
 

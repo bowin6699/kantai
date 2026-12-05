@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { EmptyState } from "@/components/ui/States";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { zhLeague } from "@/lib/zhNames";
 import type { SquadMember, StatBoard, TeamPayloadData } from "./types";
@@ -164,12 +165,7 @@ export function TeamStatsPanel({
   const boards = chosen.length ? fromBoards(chosen) : fromSquad(members);
   const teamStats = stats?.teams ?? [];
 
-  if (!boards.length && !teamStats.length)
-    return (
-      <div className="px-4 py-12 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        暂无统计数据
-      </div>
-    );
+  if (!boards.length && !teamStats.length) return <EmptyState compact title="暂无统计数据" />;
 
   return (
     <div className="px-3 pb-3">
@@ -180,36 +176,22 @@ export function TeamStatsPanel({
           </SectionHead>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {boards.map((b) => (
-              <div
-                key={b.key}
-                className="h-full rounded-[8px] border px-2 py-1.5"
-                style={{ borderColor: "var(--fm-line)" }}
-              >
-                <div
-                  className="mb-1 flex items-baseline justify-between gap-2 border-b pb-1"
-                  style={{ borderColor: "var(--fm-line-soft)" }}
-                >
-                  <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-3)" }}>
-                    {b.title}
-                  </span>
-                  <span className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
-                    队内前 3
-                  </span>
+              <div key={b.key} className="h-full rounded-sm border border-line px-2 py-2">
+                <div className="mb-1 flex items-baseline justify-between gap-2 border-b border-line-soft pb-1">
+                  <span className="fs-14 font-semibold text-ink-3">{b.title}</span>
+                  <span className="fs-14 tabular-nums text-ink-4">队内前 3</span>
                 </div>
                 {b.rows.map((r, i) => (
                   <Link
                     key={r.id}
                     href={`/players/${r.id}`}
-                    className="hv-line flex h-[26px] items-center rounded-[5px] px-1"
+                    className="hv-line fm-focus-inset flex min-h-row-dense items-center rounded-sm px-1"
                   >
-                    <span data-zoom-inner className="flex h-full min-w-0 flex-1 items-center gap-1.5">
-                      <span
-                        className="w-[10px] shrink-0 fs-14 font-semibold tabular-nums"
-                        style={{ color: "var(--fm-ink-4)" }}
-                      >
+                    <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
+                      <span className="w-3 shrink-0 fs-14 font-semibold tabular-nums text-ink-4">
                         {i + 1}
                       </span>
-                      <PlayerAvatar id={r.id} name={zhPlayer(r.name)} size={18} />
+                      <PlayerAvatar id={r.id} name={zhPlayer(r.name)} size={20} />
                       <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                         {zhPlayer(r.name)}
                       </span>
@@ -235,32 +217,22 @@ export function TeamStatsPanel({
               return (
                 <div
                   key={`${t.header}-${i}`}
-                  className="flex items-baseline justify-between gap-2 py-[5px]"
-                  style={{
+                  className={`flex items-baseline justify-between gap-2 py-2 ${
                     // 奇数条时最后一格独占一行，不画半截分隔线
-                    borderBottom:
-                      teamStats.length % 2 === 1 && i === teamStats.length - 1
-                        ? "none"
-                        : "1px solid var(--fm-line-soft)",
-                  }}
+                    teamStats.length % 2 === 1 && i === teamStats.length - 1
+                      ? ""
+                      : "border-b border-line-soft"
+                  }`}
                 >
-                  <span
-                    className="min-w-0 truncate fs-14"
-                    style={{ color: "var(--fm-ink-3)" }}
-                  >
+                  <span className="min-w-0 truncate fs-14 text-ink-3">
                     {TEAM_ZH[t.header] ?? t.header}
                   </span>
-                  <span className="flex shrink-0 items-baseline gap-1.5">
+                  <span className="flex shrink-0 items-baseline gap-2">
                     <span className="fs-14 font-semibold tabular-nums">
                       {num(p.value, p.stat?.format, p.stat?.fractions)}
                     </span>
                     {p.rank ? (
-                      <span
-                        className="fs-14 tabular-nums"
-                        style={{ color: "var(--fm-ink-4)" }}
-                      >
-                        第{p.rank}
-                      </span>
+                      <span className="fs-14 tabular-nums text-ink-4">第{p.rank}</span>
                     ) : null}
                   </span>
                 </div>
@@ -275,10 +247,7 @@ export function TeamStatsPanel({
 
 function SectionHead({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="mb-1 mt-3 border-b pb-1 fs-14 font-semibold"
-      style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-3)" }}
-    >
+    <div className="mb-1 mt-3 border-b border-line pb-1 fs-14 font-semibold text-ink-3">
       {children}
     </div>
   );

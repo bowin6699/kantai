@@ -991,13 +991,16 @@ export function HighlightPlayer({
       data-hl-stage="1"
       data-hl-state={state}
       data-hl-levels={levelCount}
+      aria-busy={state === "loading" || undefined}
       className="w-full"
     >
       {/* 16:9 舞台：封面 / 播放按钮 / 视频 / 降级提示都在这一层里，底部信息行放在舞台外，
-          这样清晰度胶囊不会压缩视频画面，也不会覆盖原生控制条。 */}
+          这样清晰度胶囊不会压缩视频画面，也不会覆盖原生控制条。
+          视觉只走令牌：舞台上的文字 --hero-ink*、玻璃底 --hero-glass、阴影 --sh-3；
+          封面压暗渐变 COVER_SCRIM / 加载遮罩是照片蒙版，保留字面量。 */}
       <div
         ref={stageRef}
-        className="relative aspect-[16/9] w-full overflow-hidden rounded-[10px] border border-[var(--fm-line)] bg-[var(--fm-card)]"
+        className="relative aspect-[16/9] w-full overflow-hidden rounded-md border border-[var(--fm-line)] bg-[var(--fm-card)]"
         style={COVER_FALLBACK}
       >
       {state === "playing" ? null : coverImage}
@@ -1012,8 +1015,8 @@ export function HighlightPlayer({
 
       {state !== "playing" ? (
         <span
-          className="pointer-events-none absolute left-3 top-2.5 z-[2] fs-13 font-semibold"
-          style={{ color: "#fff", textShadow: "0 1px 14px rgba(8, 12, 20, 0.6)" }}
+          className="pointer-events-none absolute left-3 top-3 z-[2] fs-13 font-semibold"
+          style={{ color: "var(--hero-ink)", textShadow: "var(--hero-text-shadow)" }}
         >
           {t.title}
         </span>
@@ -1028,15 +1031,16 @@ export function HighlightPlayer({
           onClick={handlePlay}
           data-hl-play="1"
           aria-label={playLabel}
-          className="absolute inset-0 z-10 grid cursor-pointer place-items-center"
+          // 舞台 overflow-hidden 会裁掉外扩的焦点环 → fm-focus-inset 改为内描边
+          className="fm-focus-inset absolute inset-0 z-10 grid cursor-pointer place-items-center rounded-md"
         >
           <span
             aria-hidden="true"
-            className="grid h-12 w-12 place-items-center rounded-full sm:h-14 sm:w-14"
+            className="grid size-12 place-items-center rounded-full sm:size-14"
             style={{
               background: "var(--blue)",
-              color: "var(--on-blue)",
-              boxShadow: "0 12px 30px rgba(8, 12, 20, 0.35)",
+              color: "var(--fm-on-accent)",
+              boxShadow: "var(--sh-3)",
             }}
           >
             <Play size={22} strokeWidth={0} fill="currentColor" />
@@ -1053,11 +1057,11 @@ export function HighlightPlayer({
         >
           <div className="flex flex-col items-center gap-2">
             <span
-              className="grid h-11 w-11 place-items-center rounded-full"
+              className="grid size-11 place-items-center rounded-full"
               style={{
                 background: "var(--blue)",
-                color: "var(--on-blue)",
-                boxShadow: "0 12px 30px rgba(8, 12, 20, 0.35)",
+                color: "var(--fm-on-accent)",
+                boxShadow: "var(--sh-3)",
               }}
             >
               <Loader2
@@ -1069,8 +1073,8 @@ export function HighlightPlayer({
             <span
               className="fs-12 font-medium"
               style={{
-                color: "#fff",
-                textShadow: "0 1px 12px rgba(8, 12, 20, 0.7)",
+                color: "var(--hero-ink)",
+                textShadow: "var(--hero-text-shadow)",
               }}
             >
               {t.loading}
@@ -1086,30 +1090,30 @@ export function HighlightPlayer({
         >
           <div
             data-hl-fallback="1"
-            className="w-full max-w-[340px] rounded-[10px] border px-4 py-3 text-center"
+            className="w-full max-w-[340px] rounded-md border px-4 py-3 text-center"
             style={{
-              background: "rgba(8, 12, 20, 0.62)",
-              borderColor: "rgba(255, 255, 255, 0.14)",
+              background: "var(--hero-glass)",
+              borderColor: "var(--hero-hairline)",
               backdropFilter: "blur(8px)",
               WebkitBackdropFilter: "blur(8px)",
-              boxShadow: "0 12px 30px rgba(8, 12, 20, 0.32)",
+              boxShadow: "var(--sh-3)",
             }}
           >
             <div
               className="fs-13 font-semibold"
-              style={{ color: "rgba(255, 255, 255, 0.94)" }}
+              style={{ color: "var(--hero-ink)" }}
             >
               {t.unavailable}
             </div>
-            <div style={{ marginTop: 4 }}>
+            <div className="mt-1">
               {externalHref ? (
                 <a
                   href={externalHref}
                   target="_blank"
                   rel="noreferrer"
                   data-no-hover=""
-                  className="underline underline-offset-2"
-                  style={{ color: "rgba(255, 255, 255, 0.7)", fontSize: 11 }}
+                  className="fm-hit fs-12 underline underline-offset-2"
+                  style={{ color: "var(--hero-ink-2)" }}
                 >
                   {t.external}
                 </a>
@@ -1137,15 +1141,16 @@ export function HighlightPlayer({
 
       {/* 底部信息行：左侧清晰度胶囊（仅 hls.js 播放态），右侧来源标注。
           这一行不压在视频里，原生控制条始终完整可见。 */}
-      <div className="mt-1.5 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {/* mt-3：清晰度胶囊的 44px 命中区向上外扩 10px，不能压到舞台底部的原生控制条 */}
+      <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {qualityBarVisible ? (
             <div
               data-hl-quality-bar="1"
               data-hl-levels={levelCount}
               role="group"
               aria-label={t.quality}
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex flex-wrap items-center gap-x-2 gap-y-5"
             >
               {qualityOptions.map((option) => {
                 const active = option.key === selectedQuality;
@@ -1159,15 +1164,14 @@ export function HighlightPlayer({
                     aria-pressed={active}
                     title={option.title || undefined}
                     onClick={() => selectQuality(option)}
-                    className="fs-12 shrink-0 cursor-pointer whitespace-nowrap rounded-full"
+                    className="fm-hit fs-12 inline-flex h-6 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-2 active:bg-[var(--fm-press)]"
                     style={{
-                      padding: "2px 8px",
                       border: active
                         ? "1px solid transparent"
                         : "1px solid var(--fm-line)",
                       background: active ? "var(--blue)" : "var(--fm-card)",
-                      /* --on-blue 在浅色模式即白色，深色模式自动翻成深色保证 --blue 底对比度。 */
-                      color: active ? "var(--on-blue)" : "var(--fm-ink-3)",
+                      /* --fm-on-accent 在浅色模式即白色，深色模式自动翻成深色保证 --blue 底对比度。 */
+                      color: active ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
                     }}
                   >
                     {qualityLabel(option, t.auto)}
@@ -1180,12 +1184,8 @@ export function HighlightPlayer({
         {sourceLabel ? (
           <span
             data-hl-source="1"
-            className="shrink-0 text-right"
-            style={{
-              fontSize: 11,
-              lineHeight: 1.5,
-              color: "var(--fm-ink-3)",
-            }}
+            className="fs-12 shrink-0 text-right"
+            style={{ color: "var(--fm-ink-3)" }}
           >
             {sourceLabel}
           </span>

@@ -12,17 +12,11 @@ import { zhPlayer } from "@/lib/zhPlayers";
 import { zhTeam } from "@/lib/zhNames";
 import { zhInsight } from "@/lib/zhInsights";
 import { useI18n } from "@/lib/i18n";
+import { ratingBg } from "@/components/team/rating";
 
-// 评分徽标：彩色色阶（8+ 绿 / 7+ 浅绿 / 6+ 灰 / <6 红），不要黑块。
-const ratingBg = (r: number) => ({
-  background:
-    r >= 8
-      ? "var(--fm-rate-8)"
-      : r >= 7
-        ? "var(--fm-rate-7)"
-        : r >= 6
-          ? "var(--fm-rate-6)"
-          : "var(--fm-rate-5)",
+// 评分徽标：底色走全站共用的 ratingBg()（8+ / 7+ / 6+ / <6 → --fm-rate-8/7/6/5），字色 --fm-rate-ink。
+const ratingStyle = (r: number) => ({
+  background: ratingBg(r),
   color: "var(--fm-rate-ink)",
 });
 
@@ -57,7 +51,7 @@ export function PlayerOfTheMatch({ player }: { player: MatchBestPlayer }) {
       </div>
       <Link
         href={id ? `/players/${id}` : "#"}
-        className="hv-card flex items-center gap-3 rounded-[10px] px-3 py-2.5"
+        className="hv-card flex items-center gap-3 rounded-md px-3 py-2"
         style={{ background: "var(--fm-hover)" }}
       >
         <div data-zoom-inner className="flex min-w-0 flex-1 items-center gap-3">
@@ -85,7 +79,7 @@ export function PlayerOfTheMatch({ player }: { player: MatchBestPlayer }) {
                     .slice(0, 2) || "?").toUpperCase();
                   box.style.display = "grid";
                   box.style.placeItems = "center";
-                  box.style.fontWeight = "800";
+                  box.style.fontWeight = "700";
                   box.style.fontSize = "var(--fs-14)";
                   box.style.color = "var(--fm-ink-3)";
                 }
@@ -95,9 +89,9 @@ export function PlayerOfTheMatch({ player }: { player: MatchBestPlayer }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="truncate fs-14 font-semibold">{playerName(player, lang)}</div>
-          <div className="mt-0.5 flex items-center gap-1.5 fs-14" style={{ color: "var(--fm-ink-3)" }}>
+          <div className="mt-1 flex items-center gap-1 fs-14" style={{ color: "var(--fm-ink-3)" }}>
             {player.teamId && (
-              <img src={teamLogo(Number(player.teamId))} alt="" width={13} height={13} className="h-[13px] w-[13px] object-contain" />
+              <img src={teamLogo(Number(player.teamId))} alt="" width={13} height={13} className="size-[13px] object-contain" />
             )}
             <span className="truncate">{player.teamName ? zhTeam(player.teamName) : null}</span>
             {player.minutesPlayed ? <span>· {player.minutesPlayed}&apos;</span> : null}
@@ -105,8 +99,8 @@ export function PlayerOfTheMatch({ player }: { player: MatchBestPlayer }) {
         </div>
         {r !== null && (
           <span
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-[8px] fs-14 font-semibold text-[var(--fm-on-ink)]"
-            style={ratingBg(r)}
+            className="grid size-9 shrink-0 place-items-center rounded-sm fs-14 font-semibold"
+            style={ratingStyle(r)}
           >
             {r.toFixed(1)}
           </span>
@@ -154,17 +148,17 @@ export function TopPlayers({
                 <Link
                   key={`${id}-${playerName(p, lang)}`}
                   href={id ? `/players/${id}` : "#"}
-                  className="hv-card mb-1 flex items-center gap-1.5 rounded-[7px] px-1.5 py-1"
+                  className="hv-card mb-1 flex min-h-row items-center gap-2 rounded-sm px-2 py-2"
                   style={{ background: "var(--fm-hover)" }}
                 >
-                  <div data-zoom-inner className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <div data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                     {playerName(p, lang)}
                   </span>
                   {r !== null && (
                     <span
-                      className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold text-[var(--fm-on-ink)]"
-                      style={ratingBg(r)}
+                      className="shrink-0 rounded-sm px-1 fs-14 font-semibold tabular-nums"
+                      style={ratingStyle(r)}
                     >
                       {r.toFixed(1)}
                     </span>
@@ -246,14 +240,14 @@ export function Insights({
 
   return (
     <div className="border-t px-3 py-3" style={{ borderColor: "var(--fm-line)" }}>
-      <div className="mb-1.5 px-1 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
+      <div className="mb-2 px-1 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
         数据洞察
       </div>
-      <ul className="space-y-1.5">
+      <ul className="space-y-1">
         {shown.map((s, i) => (
-          <li key={i} className="hv-line relative rounded-[6px] fs-14 leading-relaxed" style={{ color: "var(--fm-ink-3)" }}>
-            <div data-zoom-inner className="flex gap-1.5 px-1.5 py-0.5">
-              <span style={{ color: "var(--color-brand)" }}>•</span>
+          <li key={i} className="hv-line relative rounded-sm fs-14" style={{ color: "var(--fm-ink-3)" }}>
+            <div data-zoom-inner className="flex gap-2 px-2 py-1">
+              <span aria-hidden style={{ color: "var(--fm-accent-text)" }}>•</span>
               <span>{s}</span>
             </div>
           </li>
@@ -291,8 +285,8 @@ export function TeamFormStrip({
           { list: home, name: homeName },
           { list: away, name: awayName },
         ].map((side) => (
-          <div key={side.name} className="hv-line relative rounded-[6px]">
-            <div data-zoom-inner className="flex items-center gap-2 px-1 py-0.5">
+          <div key={side.name} className="hv-line relative rounded-sm">
+            <div data-zoom-inner className="flex items-center gap-2 px-1 py-1">
             <span className="w-24 shrink-0 truncate fs-14 font-semibold" style={{ color: "var(--fm-ink-3)" }}>
               {side.name}
             </span>
@@ -301,8 +295,8 @@ export function TeamFormStrip({
                 <span
                   key={i}
                   title={`${m.resultString ?? ""} · ${m.teamName ?? ""}`}
-                  className="grid h-[19px] w-[19px] place-items-center rounded-[4px] fs-14 font-semibold text-[var(--fm-on-ink)]"
-                  style={{ background: color(m.resultString) }}
+                  className="grid size-5 place-items-center rounded-sm fs-14 font-semibold"
+                  style={{ background: color(m.resultString), color: "var(--fm-on-solid)" }}
                 >
                   {m.resultString === "W" ? "胜" : m.resultString === "D" ? "平" : "负"}
                 </span>
@@ -316,7 +310,7 @@ export function TeamFormStrip({
                     width={13}
                     height={13}
                     loading="lazy"
-                    className="h-[13px] w-[13px] object-contain opacity-70"
+                    className="size-[13px] object-contain opacity-70"
                   />
                 ) : null,
               )}
@@ -343,9 +337,9 @@ function PenaltyDots({ list }: { list: MatchEvent[] }) {
         <span
           key={i}
           title={`${k.nameStr ?? k.player?.name ?? ""}`}
-          className="h-[9px] w-[9px] rounded-full"
+          className="size-2.5 rounded-full"
           style={{
-            background: isScoredKick(k) ? "var(--color-brand)" : "transparent",
+            background: isScoredKick(k) ? "var(--blue)" : "transparent",
             border: isScoredKick(k) ? "none" : "1.5px solid var(--fm-ink-4)",
           }}
         />
@@ -353,7 +347,7 @@ function PenaltyDots({ list }: { list: MatchEvent[] }) {
       {Array.from({ length: Math.max(0, 5 - list.length) }).map((_, i) => (
         <span
           key={`e-${i}`}
-          className="h-[9px] w-[9px] rounded-full"
+          className="size-2.5 rounded-full"
           style={{ border: "1.5px dashed var(--fm-line)" }}
         />
       ))}
@@ -372,7 +366,7 @@ export function PenaltyShootout({ events }: { events: MatchEvent[] }) {
 
   return (
     <div className="border-t px-4 py-3" style={{ borderColor: "var(--fm-line)" }}>
-      <div className="mb-1.5 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
+      <div className="mb-2 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
         点球大战
       </div>
       <div className="flex items-center justify-between py-1">

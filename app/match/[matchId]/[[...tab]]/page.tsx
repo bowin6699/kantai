@@ -322,10 +322,8 @@ export default async function MatchPage({
   });
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass overflow-clip md:rounded-[10px]"
-      >
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass overflow-clip">
         <MatchHeaderCard general={general} header={header} pendingVAR={data.hasPendingVAR} />
         {/* Round 37 / 37.5：开球窗口内静默补刷 + 指纹变化才刷新；已完赛（FT）内部直接 no-op */}
         <MatchLiveSync

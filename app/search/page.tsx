@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { teamLogo, leagueLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
-import { EmptyState } from "@/components/ui/States";
+import { EmptyState, SkeletonRows } from "@/components/ui/States";
 import { SearchInput } from "@/components/ui/SearchInput";
 import { zhTeam } from "@/lib/zhNames";
 import { searchLeagueZh } from "@/lib/searchLeagueZh";
@@ -260,11 +260,9 @@ function SearchInner() {
   const showEmpty = !loading && isCurrent && trimmed.length >= 2 && items.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass md:rounded-[10px]"
-      >
-        <form onSubmit={submit} className="px-4 pb-2 pt-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass">
+        <form onSubmit={submit} className="px-4 pb-2 pt-3">
           <h1 className="mb-2 fs-16 font-semibold">{t("search")}</h1>
           <SearchInput
             autoFocus
@@ -279,7 +277,11 @@ function SearchInner() {
           />
         </form>
 
-        <div className="flex flex-wrap gap-1.5 px-4 pb-3">
+        <div
+          role="group"
+          aria-label={lang === "en" ? "Result type" : "结果类型"}
+          className="flex flex-wrap gap-2 px-4 pb-3"
+        >
           {TYPES.map((t) => {
             const on = type === t;
             const label =
@@ -291,11 +293,12 @@ function SearchInner() {
                 key={t}
                 type="button"
                 onClick={() => pickType(t)}
-                className="fm-press rounded-full border px-3 py-1 fs-14 font-semibold transition-colors"
+                aria-pressed={on}
+                className="fm-press fm-hit inline-flex h-8 items-center rounded-full border px-3 fs-14 font-semibold transition-colors"
                 style={{
                   borderColor: on ? "transparent" : "var(--fm-line)",
                   background: on ? "var(--color-brand)" : "transparent",
-                  color: on ? "var(--fm-on-ink)" : "var(--fm-ink-3)",
+                  color: on ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
                 }}
               >
                 {label}
@@ -304,7 +307,7 @@ function SearchInner() {
           })}
         </div>
 
-        {loading && <p className="px-4 py-3 fs-14" style={{ color: "var(--fm-ink-4)" }}>{t("loading")}…</p>}
+        {loading && <SkeletonRows rows={5} height={16} label={t("loading")} />}
 
         <div className="fm-fade pb-2">
           {items.map((s, i) => {
@@ -313,12 +316,12 @@ function SearchInner() {
                 <Link
                   key={`t-${s.id}-${i}`}
                   href={`/teams/${s.id}/overview`}
-                  className="flex items-center gap-2.5 border-b px-4 py-2.5 transition-colors last:border-0 hover:bg-[var(--fm-hover)] hv"
+                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
                   style={{ borderColor: "var(--fm-line-soft)" }}
                 >
-                  <img src={teamLogo(s.id)} alt="" width={22} height={22} className="h-[22px] w-[22px] object-contain" />
+                  <img src={teamLogo(s.id)} alt="" width={24} height={24} className="h-6 w-6 object-contain" />
                   <span className="min-w-0 flex-1 truncate fs-16 font-semibold">{teamLabel(s.name, lang)}</span>
-                  <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>{searchLeagueZh(s.leagueName, lang)}</span>
+                  <span className="fs-14" style={{ color: "var(--fm-ink-3)" }}>{searchLeagueZh(s.leagueName, lang)}</span>
                 </Link>
               );
             }
@@ -327,19 +330,19 @@ function SearchInner() {
                 <Link
                   key={`p-${s.id}-${i}`}
                   href={`/players/${s.id}`}
-                  className="flex items-center gap-2.5 border-b px-4 py-2.5 transition-colors last:border-0 hover:bg-[var(--fm-hover)] hv"
+                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
                   style={{ borderColor: "var(--fm-line-soft)" }}
                 >
                   <img
                     src={`/api/img?u=${encodeURIComponent(`https://images.fotmob.com/image_resources/playerimages/${s.id}.png`)}`}
                     alt=""
-                    width={22}
-                    height={22}
-                    className="h-[22px] w-[22px] rounded-full object-cover"
+                    width={24}
+                    height={24}
+                    className="h-6 w-6 rounded-full object-cover"
                     style={{ background: "var(--fm-hover)" }}
                   />
                   <span className="min-w-0 flex-1 truncate fs-16 font-semibold">{zhSearchPlayer(s.name, lang)}</span>
-                  <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>{teamLabel(s.teamName, lang)}</span>
+                  <span className="fs-14" style={{ color: "var(--fm-ink-3)" }}>{teamLabel(s.teamName, lang)}</span>
                 </Link>
               );
             }
@@ -348,10 +351,10 @@ function SearchInner() {
                 <Link
                   key={`l-${s.id}-${i}`}
                   href={`/leagues/${s.id}/overview`}
-                  className="flex items-center gap-2.5 border-b px-4 py-2.5 transition-colors last:border-0 hover:bg-[var(--fm-hover)] hv"
+                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
                   style={{ borderColor: "var(--fm-line-soft)" }}
                 >
-                  <img src={leagueLogo(s.id)} alt="" width={22} height={22} data-league-logo="" className="h-[22px] w-[22px] object-contain" />
+                  <img src={leagueLogo(s.id)} alt="" width={24} height={24} data-league-logo="" className="h-6 w-6 object-contain" />
                   <span className="min-w-0 flex-1 truncate fs-16 font-semibold">{leagueLabel(s, lang)}</span>
                 </Link>
               );
@@ -360,20 +363,20 @@ function SearchInner() {
               <Link
                 key={`m-${s.id}-${i}`}
                 href={`/match/${s.id}`}
-                className="flex items-center gap-2 border-b px-4 py-2.5 transition-colors last:border-0 hover:bg-[var(--fm-hover)] hv"
+                className="hv fm-focus-inset flex min-h-row items-center gap-2 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
                 style={{ borderColor: "var(--fm-line-soft)" }}
               >
                 <img src={teamLogo(s.homeTeamId ?? 0)} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
                 <span className="fs-16 font-semibold">{teamLabel(s.homeTeamName, lang)}</span>
                 <span
-                  className="rounded-[4px] px-1 py-0.5 fs-14 font-semibold tabular-nums"
+                  className="inline-flex h-6 items-center rounded-sm px-1 fs-14 font-semibold tabular-nums"
                   style={{ background: "var(--fm-hover)" }}
                 >
                   {s.status?.scoreStr || "vs"}
                 </span>
                 <span className="fs-16 font-semibold">{teamLabel(s.awayTeamName, lang)}</span>
                 <img src={teamLogo(s.awayTeamId ?? 0)} alt="" width={16} height={16} className="h-4 w-4 object-contain" />
-                <span className="ml-auto fs-14" style={{ color: "var(--fm-ink-4)" }}>
+                <span className="ml-auto fs-14" style={{ color: "var(--fm-ink-3)" }}>
                   {searchLeagueZh(s.leagueName, lang)}
                 </span>
               </Link>

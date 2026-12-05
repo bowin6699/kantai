@@ -13,8 +13,7 @@ import { zhTeamShort } from "@/lib/zhTeamShort";
 import { formatStatCompact } from "@/lib/statFormat";
 import { TeamCrest } from "@/components/ui/TeamCrest";
 import { liveClockLabel } from "@/lib/matchState";
-
-const WEAK = "var(--fm-ink-4, var(--fm-ink-3))";
+import { EmptyState } from "@/components/ui/States";
 
 /* ------------------------------ fixtures ------------------------------- */
 
@@ -64,13 +63,7 @@ function formatBoardValue(raw: string | number, format?: string, key?: string): 
 
 export function FixturesList({ matches }: { matches: LeagueFixture[] }) {
   const { lang } = useI18n();
-  if (!matches?.length) {
-    return (
-      <div className="px-4 py-12 text-center fs-14" style={{ color: WEAK }}>
-        暂无赛程
-      </div>
-    );
-  }
+  if (!matches?.length) return <EmptyState compact title="暂无赛程" />;
 
   // 联赛 / 小组赛都有轮次；杯赛淘汰赛轮次可能是 final、1/4 这类文本，
   // 完全没有 round 的赛事（部分杯赛）退化成按月分组。
@@ -125,14 +118,16 @@ export function FixturesList({ matches }: { matches: LeagueFixture[] }) {
     <div>
       {earlier.length > 0 && (
         <div className="px-4 pt-3">
+          {/* 文案较长，窄屏会折行：用最小高度而不是定高；fm-hit-y 保证命中区 ≥44 */}
           <button
             type="button"
             onClick={() => setShowAll(true)}
-            className="w-full rounded-[8px] border px-3 py-2 fs-14 font-medium"
-            style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-3)" }}
+            className="fm-hit-y min-h-control w-full rounded-md border border-line px-3 py-2 fs-14 font-medium text-ink-3 hover:bg-hover active:bg-[var(--fm-press)]"
             data-show-all-rounds=""
           >
-            查看前面的赛程（第 1 轮到 {earlier.length} 轮 · 共 {earlierMatches} 场）
+            {/* 只有 1 轮时不写「第 1 轮到 1 轮」（HIG L2） */}
+            查看前面的赛程（{earlier.length > 1 ? `第 1 轮到 ${earlier.length} 轮` : "第 1 轮"} · 共{" "}
+            {earlierMatches} 场）
           </button>
         </div>
       )}
@@ -141,8 +136,7 @@ export function FixturesList({ matches }: { matches: LeagueFixture[] }) {
           <button
             type="button"
             onClick={() => setShowAll(false)}
-            className="w-full rounded-[8px] px-3 py-2 fs-14 font-medium"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
+            className="fm-hit-y min-h-control w-full rounded-md bg-hover px-3 py-2 fs-14 font-medium text-ink-3 active:bg-[var(--fm-press)]"
             data-back-to-current=""
           >
             回到当前轮次（{groups[currentIdx]?.label ?? `第 ${currentIdx + 1} 轮`}）
@@ -153,12 +147,8 @@ export function FixturesList({ matches }: { matches: LeagueFixture[] }) {
         <div key={key} data-round-key={key}>
           {label && (
             <div className="flex items-center justify-between px-4 pb-1 pt-3">
-              <span className="fs-14 font-semibold uppercase" style={{ color: WEAK }}>
-                {label}
-              </span>
-              <span className="fs-14 tabular-nums" style={{ color: WEAK }}>
-                {list.length} 场
-              </span>
+              <span className="fs-14 font-semibold uppercase text-ink-4">{label}</span>
+              <span className="fs-14 tabular-nums text-ink-4">{list.length} 场</span>
             </div>
           )}
           {list.map((m) => {
@@ -168,19 +158,20 @@ export function FixturesList({ matches }: { matches: LeagueFixture[] }) {
                 <Link
                   key={m.id}
                   href={`/match/${m.id}`}
-                  className="hv-row block px-4 py-2"
+                  className="hv-row fm-focus-inset flex min-h-row items-center px-4 py-1"
                 >
                   <span className="flex w-full items-center gap-2" data-zoom-inner="">
                   <span
-                    className="w-11 shrink-0 fs-14 font-semibold tabular-nums"
-                    style={{ color: live ? "var(--color-live)" : WEAK }}
+                    className={`w-11 shrink-0 fs-14 font-semibold tabular-nums ${
+                      live ? "text-live" : "text-ink-4"
+                    }`}
                   >
                     {live
                       ? liveClockLabel(m.status)
                       : shortDate(m.status?.utcTime)}
                   </span>
 
-                  <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5">
+                  <span className="flex min-w-0 flex-1 items-center justify-end gap-2">
                     <span className="truncate fs-16 font-semibold">{zhTeamShort(m.home.name, lang)}</span>
                     <TeamCrest teamId={m.home.id} name={m.home.name} size={16} />
                   </span>
@@ -191,7 +182,7 @@ export function FixturesList({ matches }: { matches: LeagueFixture[] }) {
                     live={Boolean(live)}
                   />
 
-                  <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                  <span className="flex min-w-0 flex-1 items-center gap-2">
                     <TeamCrest teamId={m.away.id} name={m.away.name} size={16} />
                     <span className="truncate fs-16 font-semibold">{zhTeamShort(m.away.name, lang)}</span>
                   </span>
@@ -298,33 +289,24 @@ export function LeaderBoards({
 }) {
   const { lang } = useI18n();
   const list = boards.filter((b) => (b.topThree?.length ?? 0) > 0);
-  if (!list.length) {
-    return (
-      <div className="px-4 py-12 text-center fs-14" style={{ color: WEAK }}>
-        暂无数据
-      </div>
-    );
-  }
+  if (!list.length) return <EmptyState compact title="暂无数据" />;
 
   return (
-    <div className="grid gap-2.5 px-3 py-3 sm:grid-cols-2 xl:grid-cols-3">
+    <div className="grid gap-3 px-3 py-3 sm:grid-cols-2 xl:grid-cols-3">
       {list.map((b, i) => (
         <div
           key={`${b.header}-${i}`}
-          className="fm-rise overflow-hidden rounded-[10px] border"
-          style={{
-            borderColor: "var(--fm-line)",
-            animationDelay: `${Math.min(i * 30, 300)}ms`,
-          }}
+          className="fm-rise overflow-hidden rounded-md border border-line"
+          style={{ animationDelay: `${Math.min(i * 30, 300)}ms` }}
         >
+          {/* 卡片头整条可点：最小高度 44；「›」压在 hover 底上，用 ink-3 */}
           <Link
             href={href}
-            className="t-h3 flex items-center justify-between gap-2 px-3 py-2 transition-colors"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-2)" }}
+            className="t-h3 fm-focus-inset flex min-h-card-head items-center justify-between gap-2 bg-hover px-3 text-ink-2 transition-colors active:bg-[var(--fm-press)]"
             aria-label={`${boardTitle(b)} 完整榜单`}
           >
             <span className="truncate">{boardTitle(b)}</span>
-            <span className="shrink-0 fs-14 leading-none" style={{ color: WEAK }}>
+            <span aria-hidden className="shrink-0 fs-14 text-ink-3">
               ›
             </span>
           </Link>
@@ -332,39 +314,34 @@ export function LeaderBoards({
             <Link
               key={`${p.id}-${k}`}
               href={`/players/${p.id}`}
-              className="flex items-center gap-2 border-b px-3 py-2 transition-colors last:border-0 hover:bg-[var(--fm-hover)] hv"
-              style={{ borderColor: "var(--fm-line-soft)" }}
+              className="group hv fm-focus-inset flex min-h-row-dense items-center gap-2 border-b border-line-soft px-3 py-2 transition-colors last:border-0 hover:bg-hover"
             >
               <span
-                className="w-3 fs-14 font-semibold tabular-nums"
-                style={{ color: k === 0 ? "var(--gold)" : WEAK }}
+                className={`w-3 fs-14 font-semibold tabular-nums ${
+                  k === 0 ? "text-gold-ink" : "text-ink-4 group-hover:text-ink-3"
+                }`}
               >
                 {p.rank}
               </span>
-              <span
-                className="grid h-[22px] w-[22px] shrink-0 place-items-center overflow-hidden rounded-full"
-                style={{ background: "var(--fm-hover)" }}
-              >
+              <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-hover">
                 <img
                   src={playerImage(p.id)}
                   alt=""
-                  width={22}
-                  height={22}
+                  width={24}
+                  height={24}
                   loading="lazy"
-                  className="h-[22px] w-[22px] rounded-full object-cover"
+                  className="size-6 rounded-full object-cover"
                   onError={(e) => {
                     (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
                   }}
                 />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate fs-14 font-semibold leading-tight">
+                <span className="block truncate fs-14 font-semibold">
                   {zhPlayer(p.name, lang)}
                 </span>
-                <span
-                  className="block truncate fs-14 leading-tight"
-                  style={{ color: WEAK }}
-                >
+                {/* 次级文字在悬停底上换 ink-3，保持 4.5:1 */}
+                <span className="block truncate fs-14 text-ink-4 group-hover:text-ink-3">
                   {zhTeamShort(p.teamName ?? "", lang)}
                 </span>
               </span>

@@ -51,17 +51,16 @@ export function HomeNews({ lang }: { lang: string }) {
 
   return (
     <section data-p8="home-news">
-      <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-        <h2
-          className="fs-14 font-semibold uppercase"
-          style={{ color: "var(--fm-ink-4)" }}
-        >
+      {/* 标题行 44px（min-h-row）：「查看全部 →」的 fm-hit 44×44 命中区正好落在这一行里，
+          不会盖到上方赛程卡片的最后一行或下方第一条新闻 */}
+      <div className="flex min-h-row items-center justify-between gap-2 px-4">
+        <h2 className="fs-14 font-semibold uppercase text-ink-4">
           {t("news")}
         </h2>
         <Link
           href="/news"
           data-p8="home-news-all"
-          className="link-more shrink-0"
+          className="link-more fm-hit shrink-0"
         >
           {t("viewAll")} →
         </Link>

@@ -81,8 +81,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Sear
           aside={
             <Link
               href={`/compare?p1=${left.id}`}
-              className="rounded-full border px-2.5 py-1 fs-14 font-semibold transition-opacity hover:opacity-75"
-              style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-2)" }}
+              className="fm-hit inline-flex h-chip shrink-0 items-center rounded-full border border-line px-3 fs-14 font-semibold text-ink-2 transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
             >
               重新选择
             </Link>

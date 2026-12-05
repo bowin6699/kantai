@@ -10,13 +10,13 @@ export async function BackupMatch({ espnEventId }: { espnEventId: string }) {
   const s = await espnMatchSummary(espnEventId);
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 py-6">
+    <div className="mx-auto w-full max-w-[760px] px-gutter py-6">
       <div
-        className="rounded-[12px] border p-5"
+        className="rounded-lg border p-5"
         style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
       >
         <div
-          className="mb-4 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 fs-14"
+          className="mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 fs-14"
           style={{ background: "var(--fm-surface-2)", color: "var(--fm-ink-3)" }}
         >
           备用数据源 · ESPN
@@ -49,7 +49,7 @@ export async function BackupMatch({ espnEventId }: { espnEventId: string }) {
         )}
 
         <p
-          className="mt-5 text-center fs-14 leading-relaxed"
+          className="mt-5 text-center fs-14"
           style={{ color: "var(--fm-ink-4)" }}
         >
           主数据源暂时不可用，本页只显示比分与场地。阵容、数据、事件请在数据源恢复后查看。
@@ -58,7 +58,7 @@ export async function BackupMatch({ espnEventId }: { espnEventId: string }) {
         <div className="mt-4 text-center">
           <Link
             href="/"
-            className="fs-14 underline underline-offset-2"
+            className="inline-flex min-h-hit items-center rounded-sm px-2 fs-14 underline underline-offset-2"
             style={{ color: "var(--link)" }}
           >
             返回赛程

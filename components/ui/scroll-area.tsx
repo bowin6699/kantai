@@ -17,7 +17,8 @@ function ScrollArea({
     >
       <ScrollAreaPrimitive.Viewport
         data-slot="scroll-area-viewport"
-        className="size-full rounded-[inherit] transition-[color,box-shadow] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1"
+        /* 可滚动视口可被 Tab 聚焦：焦点框画在内侧（容器外沿常被 overflow 裁掉） */
+        className="fm-focus-inset size-full rounded-[inherit]"
       >
         {children}
       </ScrollAreaPrimitive.Viewport>

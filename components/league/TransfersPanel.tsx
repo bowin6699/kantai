@@ -4,6 +4,7 @@ import Link from "next/link";
 import { playerImage, teamLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
 import { zhPlayer } from "@/lib/zhPlayers";
+import { EmptyState } from "@/components/ui/States";
 import {
   clubName,
   feeLabel,
@@ -47,20 +48,11 @@ export function TransfersPanel({
 
   if (!list.length) {
     return (
-      <div className="px-4 py-14 text-center">
-        <div
-          className="mx-auto mb-3 grid h-10 w-10 place-items-center rounded-full fs-16 font-semibold"
-          style={{ background: "var(--fm-hover)", color: "var(--fm-ink-4, var(--fm-ink-3))" }}
-        >
-          ⇄
-        </div>
-        <p className="fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-          本赛季暂无转会记录
-        </p>
-        <p className="mx-auto mt-1 max-w-[300px] fs-14 leading-relaxed" style={{ color: "var(--fm-ink-4, var(--fm-ink-3))" }}>
-          转会窗开启后，这里会显示该联赛的转入与转出，包含球员、双方俱乐部、费用与日期。
-        </p>
-      </div>
+      <EmptyState
+        icon="⇄"
+        title="本赛季暂无转会记录"
+        hint="转会窗开启后，这里会显示该联赛的转入与转出，包含球员、双方俱乐部、费用与日期。"
+      />
     );
   }
 
@@ -73,10 +65,7 @@ export function TransfersPanel({
 
   return (
     <div>
-      <div
-        className="flex items-center justify-between border-b px-4 py-2 fs-14"
-        style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-4, var(--fm-ink-3))" }}
-      >
+      <div className="flex items-center justify-between border-b border-line px-4 py-2 fs-14 text-ink-4">
         <span>本联赛转会动态</span>
         <span className="tabular-nums">共 {list.length} 笔</span>
       </div>
@@ -84,12 +73,8 @@ export function TransfersPanel({
       {[...groups.entries()].map(([key, rows]) => (
         <div key={key || "unknown"}>
           <div className="flex items-center justify-between px-4 pb-1 pt-3">
-            <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-              {monthLabel(key)}
-            </span>
-            <span className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4, var(--fm-ink-3))" }}>
-              {rows.length} 笔
-            </span>
+            <span className="fs-14 font-semibold text-ink-2">{monthLabel(key)}</span>
+            <span className="fs-14 tabular-nums text-ink-4">{rows.length} 笔</span>
           </div>
 
           {rows.map((t, i) => {
@@ -98,16 +83,20 @@ export function TransfersPanel({
             const pos = positionLabel(t.position);
             const fee = feeLabel(t, lang);
             const amount = fee.startsWith("€");
+            const linked = Boolean(t.playerId);
             return (
+              /*
+                有球员页时整行可点（伸展链接：链接本身只包球员名，::after 铺满整行），
+                读屏仍只读球员名；data-row 让行内链接不参与全局 hover 缩放。
+              */
               <div
                 key={`${t.playerId ?? t.name ?? "t"}-${i}`}
-                className="flex items-center gap-2.5 border-t px-4 py-2"
-                style={{ borderColor: "var(--fm-line-soft, var(--fm-line))" }}
+                data-row=""
+                className={`group relative flex min-h-row items-center gap-3 border-t border-line-soft px-4 py-2 ${
+                  linked ? "transition-colors hover:bg-hover active:bg-[var(--fm-press)]" : ""
+                }`}
               >
-                <span
-                  className="grid h-7 w-7 shrink-0 place-items-center overflow-hidden rounded-full"
-                  style={{ background: "var(--fm-hover)" }}
-                >
+                <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-full bg-hover">
                   {t.playerId ? (
                     <img
                       src={playerImage(t.playerId)}
@@ -115,7 +104,7 @@ export function TransfersPanel({
                       width={28}
                       height={28}
                       loading="lazy"
-                      className="h-7 w-7 object-cover"
+                      className="size-7 object-cover"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
                       }}
@@ -124,12 +113,11 @@ export function TransfersPanel({
                 </span>
 
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-2">
                     {t.playerId ? (
                       <Link
                         href={`/players/${t.playerId}`}
-                        className="truncate fs-14 font-semibold hover:underline"
-                        style={{ color: "var(--fm-ink)" }}
+                        className="fm-focus-inset truncate fs-14 font-semibold text-ink after:absolute after:inset-0 after:content-[''] group-hover:underline"
                       >
                         {zhPlayer(t.name ?? "", lang) || "未知球员"}
                       </Link>
@@ -139,55 +127,50 @@ export function TransfersPanel({
                       </span>
                     )}
                     {pos ? (
-                      <span
-                        className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold"
-                        style={{ background: "var(--fm-hover)", color: "var(--fm-ink-4, var(--fm-ink-3))" }}
-                      >
+                      /* 位置签压在 hover 底上：文字用 ink-3（ink-4 只有 4.39:1） */
+                      <span className="shrink-0 rounded-sm bg-hover px-1 fs-14 font-semibold text-ink-3">
                         {pos}
                       </span>
                     ) : null}
                   </div>
 
-                  <div
-                    className="mt-0.5 flex items-center gap-1 fs-14"
-                    style={{ color: "var(--fm-ink-3)" }}
-                  >
+                  <div className="mt-1 flex items-center gap-1 fs-14 text-ink-3">
                     {t.fromClubId ? (
                       <img
                         src={teamLogo(t.fromClubId)}
                         alt=""
-                        width={13}
-                        height={13}
+                        width={16}
+                        height={16}
                         loading="lazy"
-                        className="h-[13px] w-[13px] shrink-0 object-contain"
+                        className="size-4 shrink-0 object-contain"
                       />
                     ) : null}
                     <span className="max-w-[38%] truncate">{from}</span>
-                    <span style={{ color: "var(--fm-ink-4, var(--fm-ink-3))" }}>→</span>
+                    <span aria-hidden className="text-ink-4 group-hover:text-ink-3">→</span>
+                    <span className="sr-only">转至</span>
                     {t.toClubId ? (
                       <img
                         src={teamLogo(t.toClubId)}
                         alt=""
-                        width={13}
-                        height={13}
+                        width={16}
+                        height={16}
                         loading="lazy"
-                        className="h-[13px] w-[13px] shrink-0 object-contain"
+                        className="size-4 shrink-0 object-contain"
                       />
                     ) : null}
-                    <span className="max-w-[38%] truncate font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-                      {to}
-                    </span>
+                    <span className="max-w-[38%] truncate font-semibold text-ink-2">{to}</span>
                   </div>
                 </div>
 
                 <div className="shrink-0 text-right">
                   <div
-                    className="fs-14 font-semibold tabular-nums"
-                    style={{ color: amount ? "var(--fm-ink)" : "var(--fm-ink-4, var(--fm-ink-3))" }}
+                    className={`fs-14 font-semibold tabular-nums ${
+                      amount ? "text-ink" : "text-ink-4 group-hover:text-ink-3"
+                    }`}
                   >
                     {fee}
                   </div>
-                  <div className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4, var(--fm-ink-3))" }}>
+                  <div className="fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
                     {shortDate(t.transferDate)}
                   </div>
                 </div>

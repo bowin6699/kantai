@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { articleHref } from "@/components/extra/NewsFeed";
 import type { SinaNewsItem } from "@/lib/sources/sina";
 import { remoteImg } from "@/lib/imgSrc";
 import { NewsThumb } from "@/components/news/NewsThumb";
+import { EmptyState, ErrorState } from "@/components/ui/States";
 
 interface NewsItem {
   id: string;
@@ -73,8 +74,37 @@ function sinaHref(item: SinaNewsItem): string {
   return `/article?${query}`;
 }
 
+/** 卡片网格骨架：版式与真实卡片一致（可选 16:9 图位 + 两行标题 + 来源行），加载完成时不跳动 */
+function CardGridSkeleton({ image, label }: { image: boolean; label: string }) {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3"
+    >
+      <span className="sr-only">{label}</span>
+      {[0, 1, 2, 3].map((i) => (
+        <div
+          key={i}
+          aria-hidden="true"
+          className="flex flex-col overflow-hidden rounded-lg border"
+          style={{ borderColor: "var(--fm-line)", background: "var(--fm-card)" }}
+        >
+          {image ? <div className="fm-skeleton aspect-video w-full" style={{ borderRadius: 0 }} /> : null}
+          <div className="flex flex-col gap-2 p-3">
+            <div className="fm-skeleton h-4 w-full" />
+            <div className="fm-skeleton h-4 w-4/5" />
+            <div className="fm-skeleton h-3 w-24" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** 中文足球资讯（新浪体育）：独立抓取，失败只影响本区块。 */
 function SinaNewsSection({ lang }: { lang: string }) {
+  const headingId = useId();
   const [items, setItems] = useState<SinaNewsItem[] | null>(null);
 
   useEffect(() => {
@@ -98,9 +128,9 @@ function SinaNewsSection({ lang }: { lang: string }) {
   const loading = items === null;
 
   return (
-    <div className="fm-glass mt-3 md:mt-4 md:rounded-[10px]">
-      <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
-        <h2 className="fs-16 font-semibold">
+    <section className="fm-glass mt-3 md:mt-4" aria-labelledby={headingId}>
+      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+        <h2 id={headingId} className="fs-16 font-semibold">
           {lang === "zh" ? "中文足球资讯 · 新浪体育" : "Chinese football news · Sina Sports"}
         </h2>
         <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
@@ -109,26 +139,9 @@ function SinaNewsSection({ lang }: { lang: string }) {
       </div>
 
       {loading ? (
-        <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="flex flex-col gap-2 rounded-[12px] border p-3"
-              style={{ borderColor: "var(--fm-line)", background: "var(--fm-card)" }}
-            >
-              <div className="fm-skeleton h-4 w-full" />
-              <div className="fm-skeleton h-4 w-4/5" />
-              <div className="fm-skeleton h-3 w-24" />
-            </div>
-          ))}
-        </div>
+        <CardGridSkeleton image={false} label={lang === "zh" ? "加载中" : "Loading"} />
       ) : list.length === 0 ? (
-        <p
-          className="px-4 py-12 text-center fs-14"
-          style={{ color: "var(--fm-ink-4)" }}
-        >
-          暂时没有中文资讯
-        </p>
+        <EmptyState compact className="py-12" title="暂时没有中文资讯" />
       ) : (
         <div className="fm-fade grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
           {list.map((item, i) => (
@@ -136,7 +149,7 @@ function SinaNewsSection({ lang }: { lang: string }) {
               key={item.id}
               data-reveal
               href={sinaHref(item)}
-              className="hv group flex flex-col overflow-hidden rounded-[12px] border transition-shadow hover:shadow-[var(--fm-shadow-lg)]"
+              className="hv group flex flex-col overflow-hidden rounded-lg border transition-shadow hover:shadow-elev-3"
               style={{
                 borderColor: "var(--fm-line)",
                 background: "var(--fm-card)",
@@ -145,26 +158,26 @@ function SinaNewsSection({ lang }: { lang: string }) {
             >
               {remoteImg(item.image) && (
                 <div
-                  className="relative aspect-[16/9] w-full overflow-hidden"
+                  className="relative aspect-video w-full overflow-hidden"
                   style={{ background: "var(--fm-hover)" }}
                 >
                   <NewsThumb src={remoteImg(item.image)} eager={i < 6} />
                 </div>
               )}
               <div className="flex flex-1 flex-col gap-2 p-3">
-                <p className="line-clamp-3 fs-16 font-semibold leading-[1.4]">
+                <p className="line-clamp-3 fs-16 font-semibold">
                   {item.title}
                 </p>
                 <p
-                  className="mt-auto flex items-center gap-1.5 fs-14"
+                  className="mt-auto flex items-center gap-1 fs-14"
                   style={{ color: "var(--fm-ink-4)" }}
                 >
                   <span className="font-semibold">{item.source}</span>
-                  <span>·</span>
+                  <span aria-hidden="true">·</span>
                   <span>{item.channel}</span>
                   {item.publishedAt && (
                     <>
-                      <span>·</span>
+                      <span aria-hidden="true">·</span>
                       <span>{sinaDate(item.publishedAt, lang)}</span>
                     </>
                   )}
@@ -174,7 +187,7 @@ function SinaNewsSection({ lang }: { lang: string }) {
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -184,6 +197,8 @@ export default function NewsPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [done, setDone] = useState(false);
+  /** 首屏请求失败：显示错误态 + 重试（只影响展示，请求逻辑不变） */
+  const [failed, setFailed] = useState(false);
 
   /**
    * 列表标题里的 “A vs B” 偶尔被逐条机翻吞掉（「布鲁日利物浦」）。
@@ -221,6 +236,7 @@ export default function NewsPage() {
 
   const load = useCallback(async (p: number) => {
     setLoading(true);
+    setFailed(false);
     try {
       const res = await fetch(`/api/fm/worldnews?lang=${lang}&page=${p}`);
       const json = (await res.json()) as NewsItem[];
@@ -241,6 +257,7 @@ export default function NewsPage() {
       }
     } catch {
       setDone(true);
+      if (p === 1) setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -263,11 +280,9 @@ export default function NewsPage() {
   }, [lang, load]);
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass md:rounded-[10px]"
-      >
-        <div className="flex items-center justify-between px-4 pb-2 pt-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass">
+        <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
           <h1 className="fs-16 font-semibold">{t("newsFeed")}</h1>
           <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
             {lang === "zh" ? "中文意译 · 点开看原文" : "English sources"}
@@ -275,22 +290,20 @@ export default function NewsPage() {
         </div>
 
         {loading && items.length === 0 ? (
-          <div className="px-3 pb-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="flex gap-3 py-3">
-                <div className="fm-skeleton h-16 w-24 shrink-0 rounded-lg" />
-                <div className="flex flex-1 flex-col gap-2 py-1">
-                  <div className="fm-skeleton h-3.5 w-full" />
-                  <div className="fm-skeleton h-3.5 w-2/3" />
-                  <div className="fm-skeleton h-2.5 w-20" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <CardGridSkeleton image label={t("loading")} />
+        ) : items.length === 0 && failed ? (
+          <ErrorState
+            compact
+            className="py-16"
+            onRetry={() => {
+              setPage(1);
+              setDone(false);
+              // 返回 Promise：ErrorState 在重试期间自动 disabled + aria-busy +「正在重试…」
+              return load(1);
+            }}
+          />
         ) : items.length === 0 ? (
-          <p className="px-4 py-16 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            {t("noData")}
-          </p>
+          <EmptyState compact className="py-16" title={t("noData")} />
         ) : (
           <div className="fm-fade">
             <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -298,14 +311,14 @@ export default function NewsPage() {
                 <a
                   key={n.id}
                   href={articleHref(n)}
-                  className="group flex flex-col overflow-hidden rounded-[12px] border transition-shadow hover:shadow-[var(--fm-shadow-lg)]"
+                  className="group flex flex-col overflow-hidden rounded-lg border transition-shadow hover:shadow-elev-3"
                   style={{
                     borderColor: "var(--fm-line)",
                     background: "var(--fm-card)",
                   }}
                 >
                   <div
-                    className="relative aspect-[16/9] w-full overflow-hidden"
+                    className="relative aspect-video w-full overflow-hidden"
                     style={{ background: "var(--fm-hover)" }}
                   >
                     {remoteImg(n.imageUrl) ? (
@@ -315,11 +328,11 @@ export default function NewsPage() {
                     )}
                   </div>
                   <div className="flex flex-1 flex-col gap-2 p-3">
-                    <p className="line-clamp-3 fs-16 font-semibold leading-[1.4]">
+                    <p className="line-clamp-3 fs-16 font-semibold">
                       {n.title}
                     </p>
                     <p
-                      className="mt-auto flex items-center gap-1.5 fs-14"
+                      className="mt-auto flex items-center gap-1 fs-14"
                       style={{ color: "var(--fm-ink-4)" }}
                     >
                       {n.sourceIconUrl && (
@@ -333,7 +346,7 @@ export default function NewsPage() {
                         />
                       )}
                       <span className="font-semibold">{n.sourceStr}</span>
-                      <span>·</span>
+                      <span aria-hidden="true">·</span>
                       <span>{ago(n.gmtTime, lang)}</span>
                     </p>
                   </div>
@@ -342,18 +355,22 @@ export default function NewsPage() {
             </div>
 
             {!done && (
-              <button
-                onClick={() => {
-                  const next = page + 1;
-                  setPage(next);
-                  load(next);
-                }}
-                disabled={loading}
-                className="mx-3 mb-3 w-[calc(100%-1.5rem)] rounded-[10px] border py-2.5 fs-14 font-semibold transition-colors hover:bg-[var(--fm-hover)] disabled:opacity-50"
-                style={{ borderColor: "var(--fm-line)", color: "var(--color-brand)" }}
-              >
-                {loading ? t("loading") : t("showMore")}
-              </button>
+              <div className="px-3 pb-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = page + 1;
+                    setPage(next);
+                    load(next);
+                  }}
+                  disabled={loading}
+                  aria-busy={loading}
+                  className="h-hit w-full rounded-md border fs-14 font-semibold transition-colors hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  style={{ borderColor: "var(--fm-line)", color: "var(--fm-accent-text)" }}
+                >
+                  {loading ? t("loading") : t("showMore")}
+                </button>
+              </div>
             )}
           </div>
         )}

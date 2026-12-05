@@ -56,8 +56,8 @@ export function AccountSection() {
 
   if (!ready) {
     return (
-      <div className="flex items-center gap-2 px-5 py-3 fs-14" style={{ color: "var(--fm-ink-3)" }}>
-        <Loader2 size={14} className="animate-spin" />
+      <div role="status" aria-busy="true" className="flex items-center gap-2 px-5 py-3 fs-14 text-ink-3">
+        <Loader2 size={14} aria-hidden className="motion-safe:animate-spin" />
         读取账号状态…
       </div>
     );
@@ -65,9 +65,9 @@ export function AccountSection() {
 
   if (!user) {
     return (
-      <div className="space-y-1.5 px-5 py-3 fs-14 leading-relaxed" style={{ color: "var(--fm-ink-3)" }}>
+      <div className="space-y-2 px-5 py-3 fs-14 text-ink-3">
         <p>当前未登录。点右上角「登录」，用邮箱验证码登录后即可把关注的球队/联赛同步到云端。</p>
-        <p className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
+        <p className="fs-14 text-ink-4">
           不需要密码：验证码 6 位、10 分钟有效、一次性。
         </p>
       </div>
@@ -77,15 +77,27 @@ export function AccountSection() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
       <div className="min-w-0 fs-14">
-        <p className="truncate font-semibold" style={{ color: "var(--fm-ink)" }}>
-          {user.nickname ?? user.email}
-        </p>
-        <p className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
+        <p className="truncate font-semibold text-ink">{user.nickname ?? user.email}</p>
+        <p className="fs-14 text-ink-4">
           {user.nickname ? user.email : "已登录"} · 关注已同步到云端
         </p>
       </div>
-      <Button variant="outline" size="sm" className="h-8" disabled={busy} onClick={() => void logout()}>
-        {busy ? <Loader2 size={14} className="animate-spin" /> : "退出登录"}
+      {/* size="sm" 视觉 32px，按钮基础件已用 fm-hit-y 把纵向命中区扩到 44 */}
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy}
+        aria-busy={busy || undefined}
+        onClick={() => void logout()}
+      >
+        {busy ? (
+          <>
+            <Loader2 size={14} aria-hidden className="motion-safe:animate-spin" />
+            <span className="sr-only">正在退出</span>
+          </>
+        ) : (
+          "退出登录"
+        )}
       </Button>
     </div>
   );

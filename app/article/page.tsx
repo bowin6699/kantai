@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fragment } from "react";
 
 import { ArticleImage } from "@/components/article/ArticleImage";
+import { EmptyState } from "@/components/ui/States";
 import {
   fetchArticle,
   fetchSinaArticle,
@@ -142,19 +143,30 @@ function ArticleBody({
     });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/news" className="fs-14 font-semibold" style={{ color: "var(--link)" }}>
+    <div className="mx-auto w-full max-w-3xl px-gutter py-8">
+      <Link
+        href="/news"
+        className="fm-hit inline-flex items-center fs-14 font-semibold"
+        style={{ color: "var(--link)" }}
+      >
         ← 返回新闻
       </Link>
       <p className="mt-4 fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
         来源：{source}
       </p>
-      <h1 className="mt-2 fs-20 font-semibold leading-tight">{heading}</h1>
+      <h1 className="mt-2 fs-20 font-semibold" style={{ lineHeight: "var(--lh-h3)" }}>
+        {heading}
+      </h1>
       {image ? <ArticleImage src={image} alt={heading} variant="cover" /> : null}
 
+      {/* fs-* 自带行高且压过 leading-*，长文行高用 --lh-body 写在 style 上 */}
       <div
-        className="mt-6 border-t pt-6 fs-16 leading-[1.9]"
-        style={{ borderColor: "var(--fm-line-soft)", color: "var(--fm-ink-2)" }}
+        className="mt-6 border-t pt-6 fs-16"
+        style={{
+          borderColor: "var(--fm-line-soft)",
+          color: "var(--fm-ink-2)",
+          lineHeight: "var(--lh-body)",
+        }}
       >
         {body.map((text, i) => (
           <Fragment key={i}>
@@ -193,7 +205,7 @@ function ArticleBody({
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="font-semibold"
+            className="fm-hit inline-flex items-center font-semibold"
             style={{ color: "var(--link)" }}
           >
             阅读原文 ↗
@@ -219,34 +231,45 @@ function ArticleFallback({
   const heading = normalizeQuotes(title);
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <Link href="/news" className="fs-14 font-semibold" style={{ color: "var(--link)" }}>
+    <div className="mx-auto w-full max-w-3xl px-gutter py-8">
+      <Link
+        href="/news"
+        className="fm-hit inline-flex items-center fs-14 font-semibold"
+        style={{ color: "var(--link)" }}
+      >
         ← 返回新闻
       </Link>
       <p className="mt-4 fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
         来源：{source}
       </p>
-      <h1 className="mt-2 fs-20 font-semibold leading-tight">{heading}</h1>
+      <h1 className="mt-2 fs-20 font-semibold" style={{ lineHeight: "var(--lh-h3)" }}>
+        {heading}
+      </h1>
 
       <div
-        className="mt-6 rounded-[12px] border px-5 py-6"
+        className="mt-6 rounded-lg border"
         style={{ borderColor: "var(--fm-line)", background: "var(--fm-card)" }}
       >
-        <p className="fs-16 font-semibold">{message}</p>
-        <p className="mt-2 fs-14 leading-relaxed" style={{ color: "var(--fm-ink-4)" }}>
-          该新闻源可能限制自动抓取，或在当前网络下无法直连（例如 BBC 在国内不可达）。可点下方「阅读原文」在可访问的网络中查看。
-        </p>
-        {href ? (
-          <a
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 inline-flex rounded-full px-4 py-1.5 fs-14 font-semibold text-[var(--fm-on-ink)]"
-            style={{ background: "var(--color-brand)" }}
-          >
-            阅读原文 ↗
-          </a>
-        ) : null}
+        <EmptyState
+          icon="!"
+          className="py-10"
+          title={message}
+          hint="该新闻源可能限制自动抓取，或在当前网络下无法直连（例如 BBC 在国内不可达）。可点下方「阅读原文」在可访问的网络中查看。"
+          action={
+            href ? (
+              /* 层外的 a { color: inherit } 会盖过 text-* 工具类，所以颜色写在 style 上 */
+              <a
+                href={href}
+                target="_blank"
+                rel="noreferrer"
+                className="fm-press fm-hit-y inline-flex rounded-md px-4 py-2 fs-14 font-semibold"
+                style={{ background: "var(--fm-ink)", color: "var(--fm-on-ink)" }}
+              >
+                阅读原文 ↗
+              </a>
+            ) : null
+          }
+        />
       </div>
     </div>
   );

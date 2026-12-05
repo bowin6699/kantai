@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { FOCUS } from "./ui";
 import { money, yearMonth, yearOf } from "./labels";
 import type { MarketValue } from "./types";
 
@@ -61,7 +60,7 @@ export function MvChart({ values }: { values: MarketValue[] }) {
 
   return (
     <div data-p8="mv-chart" className="px-4 pb-3">
-      <p className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-2)" }}>
+      <p className="fs-14 tabular-nums text-ink-2">
         当前 {money(pts[pts.length - 1].value)} · 峰值 {money(maxV)}（{yearMonth(pts[peakIdx].date)}）·{" "}
         {pts.length} 次记录
       </p>
@@ -73,10 +72,10 @@ export function MvChart({ values }: { values: MarketValue[] }) {
         聚焦后可用左右方向键逐条查看。
       </p>
 
-      <div className="relative mt-1.5">
+      <div className="relative mt-2">
         <svg
           viewBox={`0 0 ${W} ${H}`}
-          className={`${FOCUS} block h-auto w-full`}
+          className="block h-auto w-full"
           preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label={`身价变化曲线，${pts.length} 次记录，当前 ${money(pts[pts.length - 1].value)}`}
@@ -104,7 +103,7 @@ export function MvChart({ values }: { values: MarketValue[] }) {
               y1={y}
               x2={W - PAD.r}
               y2={y}
-              stroke="var(--fm-line-soft)"
+              stroke="var(--fm-grid)"
               strokeWidth={0.7}
             />
           ))}
@@ -126,7 +125,7 @@ export function MvChart({ values }: { values: MarketValue[] }) {
               y1={PAD.t}
               x2={xs(idx)}
               y2={base}
-              stroke="var(--fm-line)"
+              stroke="var(--fm-grid)"
               strokeWidth={0.8}
             />
           ) : null}
@@ -139,20 +138,20 @@ export function MvChart({ values }: { values: MarketValue[] }) {
             fill="var(--color-brand)"
           />
 
-          <text x={2} y={PAD.t + 3} fontSize={10} fill="var(--fm-ink-4)">
+          <text x={2} y={PAD.t + 3} fontSize={10} fill="var(--fm-axis)">
             {money(maxV)}
           </text>
-          <text x={2} y={base + 3} fontSize={10} fill="var(--fm-ink-4)">
+          <text x={2} y={base + 3} fontSize={10} fill="var(--fm-axis)">
             €0
           </text>
-          <text x={PAD.l} y={H - 4} fontSize={10} fill="var(--fm-ink-4)">
+          <text x={PAD.l} y={H - 4} fontSize={10} fill="var(--fm-axis)">
             {yearOf(pts[0].date)}
           </text>
           <text
             x={W - PAD.r}
             y={H - 4}
             fontSize={10}
-            fill="var(--fm-ink-4)"
+            fill="var(--fm-axis)"
             textAnchor="end"
           >
             {yearOf(pts[pts.length - 1].date)}
@@ -187,13 +186,10 @@ export function MvChart({ values }: { values: MarketValue[] }) {
 
         {hover ? (
           <div
-            className="pointer-events-none absolute -translate-x-1/2 rounded-[5px] border px-1.5 py-0.5 fs-14 tabular-nums"
+            className="pointer-events-none absolute -translate-x-1/2 rounded-sm border border-line bg-card px-2 py-1 fs-14 tabular-nums text-ink shadow-elev-1"
             style={{
               left: `${Math.min(86, Math.max(14, (xs(idx) / W) * 100))}%`,
               top: 0,
-              background: "var(--fm-card)",
-              borderColor: "var(--fm-line)",
-              color: "var(--fm-ink)",
             }}
           >
             {yearMonth(cur.date)} · {money(cur.value)}

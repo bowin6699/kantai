@@ -13,6 +13,15 @@ function initialsOf(name: string, max = 2): string {
     .toUpperCase();
 }
 
+/** 首字母字号：边长的约 36%，吸附到最近的字号档位（10/12/13/14/16/20/24）。 */
+const INITIAL_SIZES = [10, 12, 13, 14, 16, 20, 24] as const;
+function initialFontSize(size: number): number {
+  const ideal = size * 0.36;
+  return INITIAL_SIZES.reduce((best, s) =>
+    Math.abs(s - ideal) < Math.abs(best - ideal) ? s : best,
+  );
+}
+
 /**
  * 带降级的头像/队徽。
  * images.fotmob.com 现在会对部分环境返回 403，所以加载失败时退化成首字母圆块，
@@ -49,8 +58,8 @@ export function Avatar({
           ...box,
           background: "var(--fm-hover)",
           color: "var(--fm-ink-2)",
-          fontSize: Math.max(10, Math.round(size * 0.36)),
-          fontWeight: 800,
+          fontSize: initialFontSize(size),
+          fontWeight: "var(--fw-bold)",
           letterSpacing: "0.02em",
           lineHeight: 1,
         }}

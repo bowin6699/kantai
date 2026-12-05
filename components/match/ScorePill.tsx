@@ -35,14 +35,20 @@ export function ScorePill({
   // 全站统一用带空格的中划线：首页曾出现「2 - 0」、联赛页「1-4」，用户 m14779 要求一致。
   const raw = text ?? `${home ?? 0}-${away ?? 0}`;
   const label = show ? raw.replace(/\s*[-–—]\s*/g, " - ") : "vs";
+  // 读屏文案跟随可见比分（含上游给的 text）：「2 - 1」读成「2 比 1」。
+  // 普通 span 上的 aria-label 读屏软件多半不读，所以改成「可见文字 aria-hidden + sr-only 文案」。
+  const spoken = show ? label.replace(/ - /g, " 比 ") : "尚未开赛";
   return (
     <span
       className={`score-pill ${wide ? "score-pill--wide" : ""} ${flash ? "fm-flash" : ""} ${className}`}
       data-live={live ? "true" : "false"}
       data-dim={dim && show ? "true" : "false"}
-      aria-label={show ? `${home ?? 0} 比 ${away ?? 0}` : "尚未开赛"}
+      // 进行中的比分是会变的节点：只在这里挂 polite 播报，不挂整张列表
+      aria-live={live ? "polite" : undefined}
+      aria-atomic={live ? "true" : undefined}
     >
-      {label}
+      <span aria-hidden="true">{label}</span>
+      <span className="sr-only">{spoken}</span>
     </span>
   );
 }

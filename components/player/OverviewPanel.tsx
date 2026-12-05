@@ -2,6 +2,7 @@ import { zhExpectedReturn } from "@/lib/zhReturn";
 import Link from "next/link";
 import { RecentRow } from "./RecentRow";
 import { SectionTitle, Stack } from "./ui";
+import { EmptyState } from "@/components/ui/States";
 import {
   KEY_STAT_ALIAS,
   KEY_STAT_ORDER,
@@ -85,13 +86,11 @@ function KeyStats({ p }: { p: PlayerDataExt }) {
   return (
     <section data-p8="key-stats">
       <SectionTitle>{title || "关键数据"}</SectionTitle>
-      <div className="grid grid-cols-4 gap-y-2.5 px-4 pb-3 pt-0.5">
+      <div className="grid grid-cols-4 gap-y-3 px-4 pb-3 pt-1">
         {cells.map((c) => (
           <div key={c.id} data-p8-item>
-            <p className="fs-14 leading-tight" style={{ color: "var(--fm-ink-4)" }}>
-              {KEY_STAT_ZH[c.id] ?? c.id}
-            </p>
-            <p className="mt-0.5 fs-16 font-semibold leading-tight tabular-nums">
+            <p className="fs-14 text-ink-4">{KEY_STAT_ZH[c.id] ?? c.id}</p>
+            <p className="mt-1 fs-16 font-semibold tabular-nums">
               {keyStatValue(c.id, c.stat)}
             </p>
           </div>
@@ -134,33 +133,26 @@ function Positions({ p }: { p: PlayerDataExt }) {
   return (
     <section data-p8="positions">
       <SectionTitle>位置分布</SectionTitle>
-      <div className="space-y-1.5 px-4 pb-3 pt-0.5">
+      <div className="space-y-2 px-4 pb-3 pt-1">
         {rows.map((r) => (
           <div key={r.label} data-p8-item className="flex items-center gap-2">
-            <span
-              className="w-[64px] shrink-0 whitespace-nowrap fs-14"
-              style={{ color: "var(--fm-ink-2)" }}
-              title={posZh(r.label)}
-            >
+            <span className="w-16 shrink-0 whitespace-nowrap fs-14 text-ink-2" title={posZh(r.label)}>
               {posZh(r.label)}
             </span>
             <span
-              className="relative h-[4px] min-w-0 flex-1 overflow-hidden rounded-full"
-              style={{ background: "var(--fm-line-soft)" }}
+              aria-hidden
+              className="relative h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-line-soft"
             >
               <span
                 className="absolute inset-y-0 left-0 rounded-full"
                 style={{
                   width: `${Math.round((r.count / total) * 100)}%`,
-                  background: "var(--color-brand)",
+                  background: "var(--fm-accent)",
                   opacity: r.main ? 1 : 0.45,
                 }}
               />
             </span>
-            <span
-              className="w-[18px] shrink-0 text-right fs-14 font-semibold tabular-nums"
-              style={{ color: "var(--fm-ink-3)" }}
-            >
+            <span className="w-5 shrink-0 text-right fs-14 font-semibold tabular-nums text-ink-3">
               {r.count}
             </span>
           </div>
@@ -179,25 +171,19 @@ function InjuryBar({ p }: { p: PlayerDataExt }) {
   const updated = monthDay(inj.lastUpdated?.utcTime);
 
   return (
-    <div data-p8="injury" className="px-4 py-2.5">
-      <div
-        className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[7px] px-2.5 py-2"
-        style={{ background: "var(--fm-hover)" }}
-      >
-        <span
-          className="h-[6px] w-[6px] shrink-0 rounded-full"
-          style={{ background: "var(--color-live)" }}
-        />
+    <div data-p8="injury" className="px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-md bg-hover px-3 py-2">
+        <span aria-hidden className="size-2 shrink-0 rounded-full bg-[var(--fm-live)]" />
         <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
           {injuryZh(inj.name)}
         </span>
         {back ? (
-          <span className="shrink-0 fs-14" style={{ color: "var(--fm-ink-2)" }}>
+          <span className="shrink-0 fs-14 text-ink-2">
             预计 {zhExpectedReturn(back)}
           </span>
         ) : null}
         {updated ? (
-          <span className="shrink-0 fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
+          <span className="shrink-0 fs-14 tabular-nums text-ink-3">
             更新于 {updated}
           </span>
         ) : null}
@@ -233,11 +219,9 @@ function MvSpark({ p, playerId }: { p: PlayerDataExt; playerId: string | number 
     <Link
       data-p8="mv-spark"
       href={`/players/${playerId}/career`}
-      className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--fm-hover)] hv"
+      className="group fm-focus-inset flex items-center gap-3 px-4 py-3 transition-colors hover:bg-hover hv"
     >
-      <span className="w-[52px] shrink-0 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        身价
-      </span>
+      <span className="w-13 shrink-0 fs-14 text-ink-4 group-hover:text-ink-3">身价</span>
       <svg
         className="h-10 min-w-0 flex-1"
         viewBox="0 0 100 40"
@@ -247,7 +231,7 @@ function MvSpark({ p, playerId }: { p: PlayerDataExt; playerId: string | number 
         <polyline
           points={points}
           fill="none"
-          stroke="var(--color-brand)"
+          stroke="var(--fm-accent)"
           strokeWidth={1.6}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -255,13 +239,10 @@ function MvSpark({ p, playerId }: { p: PlayerDataExt; playerId: string | number 
         />
       </svg>
       <span className="shrink-0 text-right">
-        <span className="block fs-14 font-semibold leading-tight tabular-nums">
+        <span className="block fs-14 font-semibold tabular-nums">
           {money(current)}
         </span>
-        <span
-          className="block fs-14 leading-tight tabular-nums"
-          style={{ color: "var(--fm-ink-4)" }}
-        >
+        <span className="block fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
           峰值 {money(peak)}
         </span>
       </span>
@@ -282,21 +263,20 @@ function Traits({ p }: { p: PlayerDataExt }) {
     <section>
       <SectionTitle>
         技术特点
-        <span className="ml-1.5 font-normal" style={{ color: "var(--fm-ink-4)" }}>
+        <span className="ml-2 font-normal text-ink-4">
           与同位置球员对比
         </span>
       </SectionTitle>
-      <div className="flex flex-wrap gap-1.5 px-4 pb-2.5">
+      <div className="flex flex-wrap gap-2 px-4 pb-3">
         {traits.map((t, i) => (
           <span
             key={t.key ?? i}
-            className="flex items-center gap-1.5 rounded-full px-2 py-[3px] fs-14"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-2)" }}
+            className="flex items-center gap-1 rounded-full bg-hover px-2 py-1 fs-14 text-ink-2"
           >
             <span className="font-semibold">
               {TRAIT_ZH[t.key ?? ""] ?? TRAIT_ZH[t.title ?? ""] ?? STAT_ZH[t.key ?? ""] ?? t.title}
             </span>
-            <span className="font-semibold tabular-nums" style={{ color: "var(--color-brand)" }}>
+            <span className="font-semibold tabular-nums text-brand-text">
               {Math.round(t.value * 100)}
             </span>
           </span>
@@ -322,9 +302,7 @@ export function OverviewPanel({ p, playerId }: { p: PlayerDataExt; playerId: str
         <section>
           <SectionTitle>近期比赛</SectionTitle>
           {recent.length === 0 ? (
-            <p className="px-4 py-8 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-              暂无比赛记录
-            </p>
+            <EmptyState compact title="暂无比赛记录" />
           ) : (
             <div className="pb-1">
               {recent.map((m, i) => (
@@ -333,11 +311,11 @@ export function OverviewPanel({ p, playerId }: { p: PlayerDataExt; playerId: str
             </div>
           )}
           {all.length > 0 ? (
-            <div className="px-4 pb-3 pt-1.5">
+            <div className="px-4 pb-3 pt-3">
+              {/* 独立文字链接：视觉不变，fm-hit 把命中区扩到 44（上下各留 12px 不压住相邻行） */}
               <Link
                 href={`/players/${playerId}/matches`}
-                className="fs-14 font-semibold transition-opacity hover:opacity-70"
-                style={{ color: "var(--color-brand)" }}
+                className="fm-hit inline-flex items-center fs-14 font-semibold text-brand-text"
               >
                 全部 {all.length} 场比赛 →
               </Link>

@@ -4,10 +4,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ------------------------------------------------------------------
-   FotMob design tokens — extracted from fotmob.com
-   /_next/static/css/f9589bd053ad6509.css (Tailwind v4, oklch palette)
-   brand greens #00985f / #33c771 / #61df6e, live red #dd3636,
-   orange #f08022, navy #0f356e
+   看台 THE STAND 设计令牌
+   2026-12 UI 重构：颜色 / 间距 / 圆角 / 阴影 / 焦点环全部收敛为变量。
+   组件里不再写十六进制、rgba、[Npx] 圆角与阴影散值；新增改动只引用下面的变量。
+   对比度以 WCAG 2.x 计算，复核表见交付包「验收数据表」。
 ------------------------------------------------------------------- */
 @theme {
   /* 字体族（2026-11-23 用户要求显式定义，全站只用这两个，不再局部覆盖）
@@ -16,39 +16,54 @@
   --font-sans: Inter, "PingFang SC", "HarmonyOS Sans SC", "Noto Sans SC",
     "Source Han Sans SC", "Microsoft YaHei", "Hiragino Sans GB", system-ui,
     -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  --font-num: Inter, "SF Pro Text", "PingFang SC", "Noto Sans SC",
+  --font-num: Inter, "PingFang SC", "Noto Sans SC",
     "Microsoft YaHei", system-ui, sans-serif;
 
-  /* 2026-11 视觉重构：墨黑品牌 + 暖纸底 + 单一信号红。
-     参考 FieldRank（暖纸 #FAF9F6 / 墨 #161513 / Geist Mono 数字 / 近乎零阴影）。 */
-  --color-navy: #1d2a44;
-
-  --color-ink: #1a1f2c;
-  --color-ink-2: #2f3644;
-  --color-ink-3: #647084;
-  --color-ink-4: #8b96a8;
-
-  --color-page: #f5f7fa;
-  --color-card: #ffffff;
-  --color-line: #e4e9f0;
-  --color-line-soft: #eef1f6;
-
-  --color-win: #12855a;
-  --color-draw: #9e998e;
-  --color-loss: var(--fm-red, #c8365f);
-
-  --radius-card: 8px;
+  /* 圆角 4 档 + 胶囊（Tailwind 的 rounded-sm / md / lg / xl 直接跟随）
+     sm 8  = 徽标、评分块、比分块、小控件、缩略图
+     md 10 = 按钮、输入框、日期格、分段控件
+     lg 12 = 卡片、面板、菜单与弹层
+     xl 16 = 头图、抽屉、对话框、媒体
+     胶囊（chip、头像、状态点）用 rounded-full。
+     注意：裸 `rounded` 是 Tailwind 写死的 4px，不在档位内，改到哪里就换成 rounded-sm。 */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
 }
 
 /* ------------------------------------------------------------------
-   shadcn/ui token bridge
-   shadcn 组件用 --color-background / --color-card / --color-border 这类
-   语义 token；这里把它们映射到项目自己的 --fm-* 变量，深浅色自动跟随。
+   Tailwind 颜色 ↔ 项目变量（深浅色自动跟随）
+   语义色可直接写 text-ink-3 / bg-win-soft / border-line 等类；
+   shadcn 组件用 --color-background / --color-card / --color-border 这类语义 token。
 ------------------------------------------------------------------- */
 @theme inline {
-  /* 品牌强调色 = 深靛蓝（选中态、链接、激活态）；语义色另有 win/loss/draw。
+  --color-navy: #1d2a44;
+  --color-ink: var(--fm-ink);
+  --color-ink-2: var(--fm-ink-2);
+  --color-ink-3: var(--fm-ink-3);
+  --color-ink-4: var(--fm-ink-4);
+  --color-page: var(--fm-page);
+  --color-surface-2: var(--fm-surface-2);
+  --color-line: var(--fm-line);
+  --color-line-soft: var(--fm-line-soft);
+  --color-hover: var(--fm-hover);
+  --color-win: var(--fm-win);
+  --color-win-soft: var(--fm-win-soft);
+  --color-draw: var(--fm-draw);
+  --color-draw-soft: var(--fm-draw-soft);
+  --color-loss: var(--fm-loss);
+  --color-loss-soft: var(--fm-loss-soft);
+  --color-loss-text: var(--fm-loss-text);
+  --color-signal: var(--fm-signal);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-link: var(--link);
+
+  /* 品牌强调色 = 主蓝（选中态、激活态）；作文字时用 brand-text（对比更稳）。
      压在强调色块上的文字用 --fm-on-accent，压在墨色块上用 --fm-on-ink。 */
   --color-brand: var(--fm-accent);
+  --color-brand-text: var(--fm-accent-text);
   --color-brand-mid: var(--fm-accent-2);
   --color-brand-light: var(--fm-accent-soft);
   --color-live: var(--garnet);
@@ -68,65 +83,105 @@
   --color-muted-foreground: var(--fm-ink-3);
   --color-accent: var(--fm-hover);
   --color-accent-foreground: var(--fm-ink);
-  --color-destructive: #dd3636;
-  --color-destructive-foreground: #ffffff;
+  /* 红色体系只有一个色相：破坏性操作也用品牌酒红 */
+  --color-destructive: var(--fm-red);
+  --color-destructive-foreground: var(--fm-on-solid);
   --color-border: var(--fm-line);
   --color-input: var(--fm-line);
-  --color-ring: var(--fm-ink);
+  --color-ring: var(--fm-focus);
+
+  /* 版式与阴影令牌 → Tailwind 类（随断点与主题自动变化）：
+     px-gutter（页面留白）· px-card-x / py-card-y（卡片内边距）· gap-section / space-y-section（分区间距）
+     min-h-row（可点列表行 44）· min-h-row-dense（数据表行：触屏 44 / 桌面 36）
+     h-chip（chip 32）· h-control（按钮/输入 36）· size-hit / min-w-hit（44 命中区）· h-card-head（卡头 44）
+     shadow-elev-1 / -2 / -3（卡片 / 悬停抬起 / 弹层） */
+  --spacing-gutter: var(--page-gutter);
+  --spacing-card-x: var(--card-pad-x);
+  --spacing-card-y: var(--card-pad-y);
+  --spacing-section: var(--section-gap);
+  --spacing-row: var(--row-h);
+  --spacing-row-dense: var(--row-h-dense);
+  --spacing-chip: var(--chip-h);
+  --spacing-control: var(--control-h);
+  --spacing-hit: var(--hit);
+  --spacing-card-head: var(--card-head-h);
+  --shadow-elev-1: var(--sh-1);
+  --shadow-elev-2: var(--sh-2);
+  --shadow-elev-3: var(--sh-3);
 }
 
+/* ==================================================================
+   颜色（浅色）
+   括号内为对比度：对白卡 #fff / 对页底 #f5f7fa
+   ================================================================== */
 :root {
+  /* 中性冷灰：页底 / 卡片 / 次级面 / 发丝线 */
   --fm-page: #f5f7fa;
   --fm-card: #ffffff;
   --fm-surface-2: #f3f5f9;
   --fm-line: #e4e9f0;
-  --fm-ink: #1a1f2c;
-  --fm-ink-2: #2f3644;
-  --fm-ink-3: #647084;
-  --fm-ink-4: #8b96a8;
   --fm-line-soft: #eef1f6;
   --fm-nav: #f5f7fa;
   --fm-hover: #eef2f7;
+  --fm-press: #e7ecf3;
   --fm-skeleton: #e9edf3;
   --fm-skeleton-shine: #f3f6fa;
-  --fm-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
-  --fm-shadow-lg: 0 18px 40px -28px rgba(15, 23, 42, 0.25);
-  --fm-radius: 8px;
-  --fm-signal: #e2402b;
+
+  /* 文字 4 级：ink 16.45/15.33 · ink-2 12.12/11.30 · ink-3 6.42/5.98 · ink-4 4.94/4.60
+     ink-4 只放在白卡、页底、surface-2 上；hover 底、浅色 tint、chip 底上的次级文字用 ink-3。 */
+  --fm-ink: #1a1f2c;
+  --fm-ink-2: #2f3644;
+  --fm-ink-3: #565f71;
+  --fm-ink-4: #667183;
   --fm-on-ink: #ffffff;
-  --fm-warn: #b8791a;
+
+  --fm-shadow: var(--sh-1);
+  --fm-shadow-lg: var(--sh-3);
+  --fm-radius: var(--radius-lg);
+  --fm-radius-chip: var(--radius-sm);
+
+  /* 信号红（事件图标、动量图等图形；5.23/4.88）。压在它的浅底上的文字用 signal-text（5.39） */
+  --fm-signal: #c9351f;
+  --fm-signal-text: #b02e1b;
+  /* 警示（5.51/5.13，浅底 4.68） */
+  --fm-warn: #8f5f12;
+  /* VAR 介入（事件图标/标签）：白卡 5.87、悬停底 5.22 */
+  --fm-var: #8e44ad;
+
   /* 冷雾钛白：毛玻璃层与头图遮罩 */
   --fm-glass: rgba(245, 247, 250, 0.8);
   --fm-glass-strong: rgba(245, 247, 250, 0.88);
   --fm-hero-scrim: 245, 247, 250;
-  --fm-radius-chip: 4px;
+
   /* 巴萨系配色（2026-11-23 用户指定，比官方色更亮更清爽）：
      蓝为主（约 70%）、酒红点缀（约 25%）、金极少（约 5%）。 */
-  --blue: #3470d0; /* 白字对比 4.80:1（用户要求 ≥4.5） */
-  --blue-light: #5b9bd5; /* 欧联资格等次级赛事：用户 m14779 要求「浅蓝/天蓝」，不再与墨色混 */
+  --blue: #3470d0; /* 填充、指示条、焦点环；白字 4.80 */
+  --blue-light: #4a90cf; /* 欧联等次级赛事资格色条（图形 3.40/3.17）：用户 m14779 要求「浅蓝/天蓝」 */
   --blue-hover: #2f66c8;
-  --link: #2f6bd0;
+  --link: #2f66c8; /* 5.45/5.08，蓝浅底 4.79 */
+  --fm-accent-text: #2f66c8; /* 品牌蓝作文字时用它；--blue 只作填充与图形 */
   --blue-tint: #eaf1fb;
   --blue-tint-border: #cfe0f7;
-  --garnet: #c8365f;
+  --garnet: #c8365f; /* 直播 / 品牌酒红：5.06/4.72 */
   --garnet-hover: #b3294f;
   --garnet-tint: #fbeaef;
   --garnet-tint-border: #f2cad6;
   /* Round 44：garnet 强调色的亮色派生（仅首屏焦点区/直播语义用，不作为新主色） */
   --garnet-bright: #ff6f8f;
   --garnet-bright-dark: #ff9db3;
-  /* Round 44：比赛状态 chip */
+  /* Round 44：比赛状态 chip（直播字 5.27） */
   --chip-live-bg: rgba(200, 54, 95, 0.12);
   --chip-live-ink: #b3294f;
   --chip-ft-bg: #eef1f6;
-  --gold: #f2c230;
+  --gold: #f2c230; /* 只作填充（星标、冠军点），不作文字 */
+  --gold-ink: #866500; /* 金色文字与描边：白卡 5.42 / 页底 5.05 / 悬停 4.82 / 按下 4.57 */
   --on-blue: #ffffff;
   /* 红色体系统一（2026-11-23）：酒红 = 品牌红 = 负/低评分红，只保留一个色相 */
   --fm-red: #c8365f;
   --fm-red-text: #b3294f;
-  /* 实色底上的文字（胜/平/负小球、按钮）：两种主题都是白色 */
-  --fm-on-solid: #ffffff; /* 纸底上 ≥4.5:1 */
   --fm-red-soft: rgba(200, 54, 95, 0.12);
+  /* 实色语义底（胜/平/负小球、评分块）上的文字 */
+  --fm-on-solid: #ffffff;
   /* 蓝→红渐变：标志、导航指示线、顶部装饰线 */
   --of-grad: linear-gradient(90deg, var(--blue), var(--garnet));
   /* 硬分割版本：给文字用（渐变中间会发紫，文字上不好看）。
@@ -143,89 +198,146 @@
   --fm-accent-2: var(--blue-hover);
   --fm-accent-soft: var(--blue-tint);
   --fm-on-accent: var(--on-blue);
-  /* 赛果语义色：绿=胜、灰=平、红=负 */
-  --fm-win: #12855a;
-  --fm-win-soft: rgba(18, 133, 90, 0.12);
-  --fm-draw: #9e998e;
-  --fm-draw-soft: rgba(158, 153, 142, 0.16);
-  --fm-loss: var(--fm-red);
-  --fm-loss-soft: var(--fm-red-soft);
-  /* 评分徽标色阶：8+ 绿 / 7+ 浅绿 / 6+ 灰 / <6 红（用户要求彩色，不要黑块） */
-  --fm-rate-8: #12855a;
-  --fm-rate-7: #46a07c;
-  --fm-rate-6: #9e998e;
+
+  /* 赛果语义：绿=胜、灰=平、红=负（负是独立变量，取值与品牌酒红同色相） */
+  --fm-win: #0f7a52; /* 5.35/4.98，浅底 4.66 */
+  --fm-win-soft: rgba(15, 122, 82, 0.1);
+  --fm-draw: #6f6a5f; /* 5.38/5.01，浅底 4.60 */
+  --fm-draw-soft: rgba(111, 106, 95, 0.12);
+  --fm-loss: #c8365f; /* 5.06/4.72 */
+  --fm-loss-soft: rgba(200, 54, 95, 0.12);
+  --fm-loss-text: #b3294f; /* 负浅底上的文字：5.27（--fm-loss 在负浅底上只有 4.25） */
+  /* 评分徽标色阶（白字）：8+ 6.64 / 7+ 4.64 / 6+ 4.51 / <6 5.06（用户要求彩色，不要黑块） */
+  --fm-rate-8: #0b6a46;
+  --fm-rate-7: #12855a;
+  --fm-rate-6: #7c766a;
   --fm-rate-5: var(--fm-red);
   --fm-rate-ink: #ffffff;
+  --fm-rate-none: var(--fm-ink-4); /* 无评分（白字 4.94） */
+
+  /* 直播状态点 */
+  --fm-live: var(--garnet);
+  /* 焦点环：主蓝（4.80/4.47，≥3:1）；内圈用卡片色隔开，压在色块上也看得清 */
+  --fm-focus: var(--blue);
+  --fm-focus-ring: 0 0 0 2px var(--fm-card), 0 0 0 4px var(--fm-focus);
+  /* 图表：网格线跟发丝线，坐标轴文字跟 ink-4 */
+  --fm-grid: var(--fm-line);
+  --fm-axis: var(--fm-ink-4);
+
+  /* 首页头图：亮/暗主题都压在深色球场图 + 深蓝遮罩上，文字固定白色体系（遮罩上 ≥7:1） */
+  --hero-ink: #ffffff;
+  --hero-ink-2: rgba(255, 255, 255, 0.86);
+  --hero-ink-3: rgba(255, 255, 255, 0.72);
+  --hero-accent: #93c5fd;
+  --hero-scrim-1: #15213a;
+  --hero-scrim-2: #1d2a44;
+  --hero-glass: rgba(9, 19, 44, 0.68);
+  --hero-hairline: rgba(255, 255, 255, 0.16);
+  --hero-text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
 
   color-scheme: light;
 }
 
+/* ==================================================================
+   颜色（深色）— 不做反色：直播 / 胜负 / 平局 / 警示 / 强调各自调亮度与饱和度
+   括号内为对比度：对卡片 #171d26 / 对页底 #0f131a
+   ================================================================== */
 .dark {
   --fm-page: #0f131a;
   --fm-card: #171d26;
   --fm-surface-2: #1b222d;
   --fm-line: #263040;
-  --fm-ink: #f0f4f8;
-  --fm-ink-2: #d3dae5;
-  --fm-ink-3: #8e9bae;
-  --fm-ink-4: #64718a;
   --fm-line-soft: #202836;
   --fm-nav: #0f131a;
   --fm-hover: #1e2633;
+  --fm-press: #242d3b;
   --fm-skeleton: #1b222d;
   --fm-skeleton-shine: #232c3a;
-  --fm-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-  --fm-shadow-lg: 0 18px 40px -28px rgba(0, 0, 0, 0.8);
-  --fm-radius: 8px;
-  --fm-signal: #ff5a45;
+
+  /* ink 15.32 · ink-2 12.04 · ink-3 8.16 · ink-4 6.46（hover 底上 5.80） */
+  --fm-ink: #f0f4f8;
+  --fm-ink-2: #d3dae5;
+  --fm-ink-3: #aab5c5;
+  --fm-ink-4: #93a1b5;
   --fm-on-ink: #0f131a;
-  --fm-warn: #e0a63a;
+
+  --fm-signal: #ff5a45; /* 5.48/6.03，浅底 4.62 */
+  --fm-signal-text: #ff5a45;
+  --fm-warn: #e0a63a; /* 7.81/8.58 */
+  --fm-var: #c39bd3; /* 卡片 7.22、悬停底 6.48（浅色值 #8e44ad 在深卡上只有 2.89） */
   --fm-glass: rgba(15, 19, 26, 0.8);
   --fm-glass-strong: rgba(15, 19, 26, 0.9);
   --fm-hero-scrim: 15, 19, 26;
-  --fm-radius-chip: 4px;
-  --blue: #5f92e8;
+  --blue: #5f92e8; /* 5.45/5.99 */
   --blue-light: #6ea8fe; /* 深色主题下的天蓝，与 --blue 同色相更亮一档 */
   --blue-hover: #8fb3f2;
-  --link: #93b7f5; /* 深色底 ≥9:1（要求 ≥4.5） */
+  --link: #93b7f5; /* 8.33/9.16 */
+  --fm-accent-text: #8fb3f2; /* 7.98/8.77 */
   --blue-tint: rgba(95, 146, 232, 0.16);
   --blue-tint-border: rgba(95, 146, 232, 0.36);
-  --garnet: #e0708f;
+  --garnet: #e0708f; /* 5.55/6.10 */
   --garnet-hover: #f0a0b6;
   --fm-red: #e0708f;
   --fm-red-text: #ec8ba6;
   --fm-red-soft: rgba(224, 112, 143, 0.18);
   --garnet-tint: rgba(224, 112, 143, 0.16);
   --garnet-tint-border: rgba(224, 112, 143, 0.36);
-  /* Round 44：暗色下直播 chip 需要更亮的文字（#b3294f 在深底发灰） */
+  /* Round 44：暗色下直播 chip 需要更亮的文字（#b3294f 在深底发灰；6.55） */
   --chip-live-bg: rgba(255, 111, 143, 0.18);
   --chip-live-ink: var(--garnet-bright-dark);
   --chip-ft-bg: #1b222d;
   --gold: #f2c230;
-  --on-blue: #0f1526;
+  --gold-ink: #f2c230; /* 10.11 */
+  --on-blue: #0f1526; /* 主蓝块上 5.85 */
+  --fm-on-solid: #0e1512; /* 深色下语义色更亮，块上改用深字（胜 7.90 / 平 6.85 / 负 6.07） */
   --of-grad: linear-gradient(90deg, var(--blue), var(--garnet));
   --fm-accent: var(--blue);
   --fm-accent-2: var(--blue-hover);
   --fm-accent-soft: var(--blue-tint);
   --fm-on-accent: var(--on-blue);
-  --fm-win: #3fbe8d;
+  --fm-win: #3fbe8d; /* 7.23/7.94，浅底 5.43 */
   --fm-win-soft: rgba(63, 190, 141, 0.16);
-  --fm-draw: #8f8a80;
-  --fm-draw-soft: rgba(143, 138, 128, 0.2);
-  --fm-loss: var(--fm-red);
-  --fm-loss-soft: var(--fm-red-soft);
+  --fm-draw: #a29d92; /* 6.27/6.89，浅底 4.63 */
+  --fm-draw-soft: rgba(162, 157, 146, 0.18);
+  --fm-loss: #e0708f; /* 5.55/6.10 */
+  --fm-loss-soft: rgba(224, 112, 143, 0.18);
+  --fm-loss-text: #ec8ba6; /* 负浅底上 5.49 */
+  /* 评分徽标（深字 #0e1512）：8+ 7.90 / 7+ 10.64 / 6+ 5.39 / <6 6.07 */
   --fm-rate-8: #3fbe8d;
   --fm-rate-7: #8fd2b7;
   --fm-rate-6: #8f8a80;
   --fm-rate-5: var(--fm-red);
   --fm-rate-ink: #0e1512;
+  --fm-rate-none: var(--fm-ink-4); /* 深字 7.06 */
+  --fm-live: var(--garnet);
+  --fm-focus: var(--blue);
+  --fm-grid: var(--fm-line);
+  --fm-axis: var(--fm-ink-4);
+  /* 深色线条队徽/联赛标志的浅色圆底衬 */
+  --fm-logo-plate: #f4f3ef;
 
   color-scheme: dark;
 }
 
+/* 系统「增强对比度」（prefers-contrast: more）：次级文字与发丝线再加深一档，品牌色与语义色不变 */
+@media (prefers-contrast: more) {
+  :root {
+    --fm-ink-3: #2f3644;
+    --fm-ink-4: #4f5a6d;
+    --fm-line: #c5cdd9;
+    --fm-line-soft: #d5dce6;
+  }
+  .dark {
+    --fm-ink-3: #d3dae5;
+    --fm-ink-4: #a3afc0;
+    --fm-line: #3a475c;
+    --fm-line-soft: #2f3a4c;
+  }
+}
+
 /* ==================================================================
-   设计令牌（Design Tokens）— Round 15 视觉/交互重构
-   规则：字号只允许下面 10 档，所有文字必须引用 --fs-* 变量或 .fs-* 类，
+   设计令牌（Design Tokens）
+   规则：字号只允许下面 8 档，所有文字必须引用 --fs-* 变量或 .fs-* 类，
         不允许在组件里写 text-[13px] / text-[0.8125rem] 这类散值。
    ================================================================== */
 :root {
@@ -271,7 +383,8 @@
   --fw-semibold: 560;
   --fw-bold: 650;
 
-  /* 间距（4px 基准） */
+  /* 间距（4px 基准）：常用 4/8/12/16/20/24/32，40/48/64 只给大留白。
+     Tailwind 的整数间距类（p-1 = 4px … p-8 = 32px）同属这套网格；x.5 类与 [Npx] 不再新增。 */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -283,18 +396,32 @@
   --sp-12: 48px;
   --sp-16: 64px;
 
-  /* 圆角 */
-  --r-1: 4px;
-  --r-2: 6px;
-  --r-3: 8px;
-  --r-4: 12px;
-  --r-5: 16px;
+  /* 版式：页面左右留白 / 卡片内边距 / 分区间距 / 行高 / 触控命中区
+     gutter 16 → 20（≥768）→ 24（≥1024）；卡片横向内边距 12 → 16（≥768） */
+  --page-gutter: 16px;
+  --card-pad-x: 12px;
+  --card-pad-y: 12px;
+  --card-head-h: 44px;
+  --section-gap: 12px;
+  --row-h: 44px; /* 可点列表行 */
+  --row-h-dense: 44px; /* 数据表行：触屏 44，精确指针的桌面 36 */
+  --chip-h: 32px; /* chip 视觉高度；命中区靠 .fm-hit 扩到 44 */
+  --control-h: 36px; /* 按钮、输入框视觉高度 */
+  --hit: 44px; /* 最小触控命中区（HIG / WCAG 2.5.5） */
+
+  /* 圆角（旧名保留为别名，新代码直接用 rounded-sm/md/lg/xl 或 --radius-*） */
+  --r-1: var(--radius-sm);
+  --r-2: var(--radius-sm);
+  --r-3: var(--radius-sm);
+  --r-4: var(--radius-lg);
+  --r-5: var(--radius-xl);
   --r-full: 999px;
 
-  /* 阴影（极轻，靠发丝线与留白分层） */
-  --sh-1: 0 1px 2px rgba(15, 23, 42, 0.05);
-  --sh-2: 0 6px 16px -12px rgba(15, 23, 42, 0.16);
-  --sh-3: 0 18px 40px -28px rgba(15, 23, 42, 0.3);
+  /* 阴影 3 级（极轻，靠发丝线与留白分层）
+     1 = 卡片静止 · 2 = 悬停抬起 / 吸顶栏 · 3 = 菜单、弹层、抽屉 */
+  --sh-1: 0 1px 3px rgba(15, 23, 42, 0.05);
+  --sh-2: 0 6px 16px -8px rgba(15, 23, 42, 0.18);
+  --sh-3: 0 12px 32px -12px rgba(15, 23, 42, 0.24);
 
   /* 动效：时长 5 档 + 3 条缓动（含轻弹簧） */
   --dur-1: 120ms;
@@ -306,10 +433,10 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* 评分色阶（低 → 高）：<6 红 / 6 琥珀 / 7 中性 / 8 冷绿 / 9+ 墨绿 */
+  /* 旧评分色阶（已无组件引用，保留兼容；新代码用 --fm-rate-*） */
   --rate-1: #b4453a;
-  --rate-2: #b07a25;
-  --rate-3: #7a7568;
+  --rate-2: #8f5f12;
+  --rate-3: #6f6a5f;
   --rate-4: #4c6b57;
   --rate-5: #1e3a2e;
   --rate-6: #101c17;
@@ -320,7 +447,29 @@
   --pitch-line-strong: rgba(255, 255, 255, 0.6);
 }
 
+@media (min-width: 768px) {
+  :root {
+    --page-gutter: 20px;
+    --card-pad-x: 16px;
+    --section-gap: 16px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --page-gutter: 24px;
+  }
+}
+@media (min-width: 1024px) and (pointer: fine) {
+  :root {
+    --row-h-dense: 36px;
+  }
+}
+
 .dark {
+  --sh-1: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --sh-2: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+  --sh-3: 0 12px 32px -12px rgba(0, 0, 0, 0.7);
+
   --pitch-grass: #0a5535;
   --pitch-line: rgba(255, 255, 255, 0.52);
   --pitch-line-strong: rgba(255, 255, 255, 0.6);
@@ -391,14 +540,14 @@ body {
 
 .fm-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #cfcfcf transparent;
+  scrollbar-color: color-mix(in srgb, var(--fm-ink-4) 40%, transparent) transparent;
 }
 .fm-scroll::-webkit-scrollbar {
   height: 4px;
   width: 4px;
 }
 .fm-scroll::-webkit-scrollbar-thumb {
-  background: #cfcfcf;
+  background: color-mix(in srgb, var(--fm-ink-4) 40%, transparent);
   border-radius: 999px;
 }
 .fm-no-scrollbar::-webkit-scrollbar {
@@ -502,16 +651,19 @@ body {
     background-position: 420px 0;
   }
 }
-.fm-skeleton {
-  background: linear-gradient(
-    90deg,
-    var(--fm-skeleton) 0%,
-    var(--fm-skeleton-shine) 50%,
-    var(--fm-skeleton) 100%
-  );
-  background-size: 840px 100%;
-  animation: fm-shimmer 1.4s linear infinite;
-  border-radius: 4px;
+/* 放进 components 层：rounded-full / rounded-lg 等工具类才能覆盖默认圆角（层外规则会压过所有 @layer） */
+@layer components {
+  .fm-skeleton {
+    background: linear-gradient(
+      90deg,
+      var(--fm-skeleton) 0%,
+      var(--fm-skeleton-shine) 50%,
+      var(--fm-skeleton) 100%
+    );
+    background-size: 840px 100%;
+    animation: fm-shimmer 1.4s linear infinite;
+    border-radius: var(--radius-sm);
+  }
 }
 
 @keyframes fm-rise {
@@ -567,7 +719,9 @@ body {
   .fm-skeleton,
   .fm-rise,
   .fm-sheet,
-  .fm-fade {
+  .fm-fade,
+  .fm-row-in,
+  .fm-score-flip {
     animation: none !important;
   }
   .fm-pulse::after {
@@ -601,12 +755,12 @@ body {
 .fm-card-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 14px;
+  gap: var(--sp-2);
+  min-height: var(--card-head-h);
+  padding: 0 var(--card-pad-x);
   border-bottom: 1px solid var(--fm-line-soft);
   font-size: var(--fs-14);
-  font-weight: 800;
+  font-weight: var(--fw-bold);
   letter-spacing: 0.01em;
 }
 
@@ -620,13 +774,13 @@ body {
   background: var(--fm-card);
   border: 1px solid var(--fm-line);
   border-radius: var(--fm-radius);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-shadow: var(--sh-1);
 }
 
 .fm-glass-soft {
   background: var(--fm-surface-2);
   border: 1px solid var(--fm-line);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
 }
 
 /* 吸顶条：滚动时行从下面“滑进去”，必须不透明 + 底部细线 + 一点投影，
@@ -644,11 +798,7 @@ body {
 }
 .fm-sticky-bar[data-stuck="true"] {
   border-bottom-color: var(--fm-line);
-  box-shadow: 0 6px 18px -12px rgba(15, 23, 42, 0.28);
-}
-.dark .fm-sticky-bar[data-stuck="true"] {
-  border-bottom-color: var(--fm-line);
-  box-shadow: 0 6px 18px -10px rgba(0, 0, 0, 0.55);
+  box-shadow: var(--sh-2);
 }
 .fm-glass-nav,
 .fm-glass-bar {
@@ -663,6 +813,16 @@ body {
     background: var(--fm-card);
   }
 }
+/* 系统「降低透明度」：毛玻璃改实色，去掉模糊（头图统计胶囊见 .fm-hero-stats 段） */
+@media (prefers-reduced-transparency: reduce) {
+  .fm-glass-nav,
+  .fm-glass-bar,
+  .fm-sticky-bar {
+    background: var(--fm-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
 /* 顶部主导航底缘 1px 蓝红渐变装饰线（比顶部 2px 更淡，只在边缘提亮） */
 .fm-glass-nav::after {
   content: "";
@@ -673,8 +833,8 @@ body {
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    rgba(58, 118, 216, 0.28),
-    rgba(200, 54, 95, 0.28),
+    color-mix(in srgb, var(--blue) 28%, transparent),
+    color-mix(in srgb, var(--garnet) 28%, transparent),
     transparent
   );
 }
@@ -694,7 +854,7 @@ body {
 }
 
 .fm-focus:focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--fm-focus);
   outline-offset: 2px;
 }
 
@@ -872,6 +1032,28 @@ body {
   .fs-20 { font-size: var(--fs-20); line-height: var(--lh-20); }
   .fs-24 { font-size: var(--fs-24); line-height: var(--lh-h1); }
 
+  /* 响应式字号档：上面是普通类，Tailwind 不会给它们生成 md:/lg: 变体，这里显式补上（断点同 Tailwind md 48rem / lg 64rem）。
+     不改成 @utility：那样 fs-* 会排到 leading-* 前面，全站约 86 处 fs-* + leading-* 组合的行高都会变。
+     注意：fs-* 自带行高，并且压过同元素上的 leading-*。 */
+  @media (width >= 48rem) {
+    .md\:fs-12 { font-size: var(--fs-12); line-height: var(--lh-12); }
+    .md\:fs-13 { font-size: var(--fs-13); line-height: 1.45; }
+    .md\:fs-14 { font-size: var(--fs-14); line-height: var(--lh-14); }
+    .md\:fs-15 { font-size: var(--fs-15); line-height: 1.4; }
+    .md\:fs-16 { font-size: var(--fs-16); line-height: var(--lh-16); }
+    .md\:fs-20 { font-size: var(--fs-20); line-height: var(--lh-20); }
+    .md\:fs-24 { font-size: var(--fs-24); line-height: var(--lh-h1); }
+  }
+  @media (width >= 64rem) {
+    .lg\:fs-12 { font-size: var(--fs-12); line-height: var(--lh-12); }
+    .lg\:fs-13 { font-size: var(--fs-13); line-height: 1.45; }
+    .lg\:fs-14 { font-size: var(--fs-14); line-height: var(--lh-14); }
+    .lg\:fs-15 { font-size: var(--fs-15); line-height: 1.4; }
+    .lg\:fs-16 { font-size: var(--fs-16); line-height: var(--lh-16); }
+    .lg\:fs-20 { font-size: var(--fs-20); line-height: var(--lh-20); }
+    .lg\:fs-24 { font-size: var(--fs-24); line-height: var(--lh-h1); }
+  }
+
   /* 数字必须等宽，避免比分/评分跳动 */
   .num {
     font-family: var(--font-num);
@@ -904,21 +1086,30 @@ body {
   @media (hover: hover) {
     .fm-lift:hover {
       /* 只用 scale 与阴影反馈：位移会让「悬停前后中心点不变」的约束失效 */
-      scale: 1.012;
       box-shadow: var(--sh-2);
     }
   }
-  .fm-lift:active {
-    scale: 0.985;
-    transition-duration: var(--dur-1);
+  /* 缩放类反馈只在用户没有开启「减少动画」时出现（阴影/底色反馈保留） */
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    .fm-lift:hover {
+      scale: 1.012;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .fm-lift:active {
+      scale: 0.985;
+      transition-duration: var(--dur-1);
+    }
   }
 
   /* 按钮按下：只做压感，不位移父级 */
   .fm-press {
     transition: transform var(--dur-1) var(--ease-out), opacity var(--dur-1) linear;
   }
-  .fm-press:active {
-    transform: scale(0.96);
+  @media (prefers-reduced-motion: no-preference) {
+    .fm-press:active {
+      transform: scale(0.96);
+    }
   }
 }
 
@@ -930,8 +1121,6 @@ body {
   [data-reveal] {
     transition: none;
   }
-  .fm-lift,
-  .fm-press,
   .fm-row-in,
   .fm-flash,
   .fm-score-flip {
@@ -942,13 +1131,33 @@ body {
 }
 
 /* ============================ 可访问性与细节 ============================
-   焦点环用墨色 2px，键盘操作可见；`:focus-visible` 不会在鼠标点击时出现。
-   链接/按钮统一 4px 圆角偏移，和卡片圆角体系一致。
+   焦点环：主蓝 2px + 2px 外偏移（对白卡 4.80、页底 4.47，深色 5.45/5.99，均 ≥3:1）。
+   `:focus-visible` 不会在鼠标点击时出现。outline 自动跟随元素圆角，
+   这里不再改 border-radius（旧规则会把胶囊 chip 聚焦时变成 4px 方角）。
+   列表行等贴边元素在 overflow 容器里会被裁切，用 .fm-focus-inset 把环收进内侧。
 ------------------------------------------------------------------- */
-:where(a, button, [role="button"], input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--fm-ink);
+:where(
+    a,
+    button,
+    [role="button"],
+    [role="tab"],
+    [role="link"],
+    [role="switch"],
+    [role="checkbox"],
+    [role="radio"],
+    [role="option"],
+    [role="menuitem"],
+    input,
+    select,
+    textarea,
+    summary,
+    [tabindex]:not([tabindex="-1"])
+  ):focus-visible {
+  outline: 2px solid var(--fm-focus);
   outline-offset: 2px;
-  border-radius: var(--r-1);
+}
+.fm-focus-inset:focus-visible {
+  outline-offset: -2px;
 }
 
 /* 搜索框：外层容器用 :focus-within 画圆角蓝色聚焦环，内层 input 不允许再出现
@@ -957,8 +1166,10 @@ body {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 [data-search-shell]:focus-within {
-  border-color: var(--blue) !important;
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--blue) 18%, transparent) !important;
+  border-color: var(--fm-focus) !important;
+  box-shadow:
+    0 0 0 1px var(--fm-focus),
+    0 0 0 4px color-mix(in srgb, var(--fm-focus) 18%, transparent) !important;
 }
 
 [data-search-shell] input,
@@ -972,13 +1183,6 @@ body {
   background: transparent;
 }
 
-/* 滚动条跟随主题，浅色下不再出现刺眼灰条 */
-.fm-scroll {
-  scrollbar-color: var(--fm-ink-4) transparent;
-}
-.fm-scroll::-webkit-scrollbar-thumb {
-  background: var(--fm-ink-4);
-}
 
 /* 队徽底座：第三方队徽 PNG 常自带白边，深色主题下垫一层极浅中性底，
  * 光照感更统一；浅色主题不加（白底上反而会显脏）。 */
@@ -990,7 +1194,7 @@ body {
 /* 深色主题下，欧冠这类「深色线条」队徽/联赛标志糊进背景。
    给一层浅色圆底衬（不是反相：反相会把巴萨队徽之类的彩色 logo 弄坏）。 */
 .dark img[data-league-logo] {
-  background: #f4f3ef;
+  background: var(--fm-logo-plate);
   border-radius: 999px;
   padding: 1.5px;
   box-sizing: border-box;
@@ -1040,8 +1244,22 @@ body {
    - 行内文字链接不缩放（只加下划线），避免段落抖动
    - 表格行、整行列表项不缩放（父级 overflow-clip 会裁切，改用底色高亮）
    - 只动 transform / box-shadow，不改盒模型；触屏与「减少动画」全部关闭
+   - 「减少动画」：放大规则整块不生效（媒体查询带 prefers-reduced-motion: no-preference），
+     由下方 reduce 段补回不涉及运动的反馈（行底色、行内链接下划线）。
+     以前用 reduce 段事后覆盖，特异度（0,1,0）压不过 a[href]:not(...):hover（0,3,1），放大照样发生。
 ------------------------------------------------------------------- */
+/* 静态定位：与是否「减少动画」无关，单独放，避免 reduce 下层叠关系变化 */
 @media (hover: hover) and (pointer: fine) {
+  a.hv,
+  .hv-sm {
+    position: relative;
+    z-index: 0;
+  }
+  .hv-row {
+    position: relative;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* 全站悬停规范（v4，2026-11-23）：
      · 只用独立的 scale 属性（不是 transform: scale），这样不会覆盖元素自身的
        transform / translate（球员头像的 translate(-50%,-50%) 居中、箭头的 -translate-y-1/2、
@@ -1069,7 +1287,7 @@ body {
   button:not(:disabled):hover,
   [role="button"]:not([aria-disabled="true"]):hover {
     scale: 1.03;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    box-shadow: var(--sh-2);
     z-index: 5;
   }
   /* 小元素放大 5%：按钮、chip、头像、队徽、星标、标签页 */
@@ -1111,7 +1329,7 @@ body {
   [data-srow]:hover {
     scale: 1.02;
     background-color: var(--fm-hover);
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    box-shadow: var(--sh-2);
     /* 表格行本身在文档流里，relative 只为让阴影压在相邻行之上；
        不会改变盒子尺寸或位置（几何审计里行中心点位移 = 0）。 */
     position: relative;
@@ -1124,7 +1342,7 @@ body {
   a.hv:hover,
   .hv:hover {
     scale: 1.03;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    box-shadow: var(--sh-2);
     z-index: 5;
   }
   .hv-sm {
@@ -1132,18 +1350,22 @@ body {
     z-index: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  :where(a[href], button, [role="button"], summary),
-  .hv,
-  .hv-sm,
-  [data-srow],
-  .hv:hover,
-  .hv-sm:hover,
-  [data-srow]:hover {
-    transition: none;
-    scale: none;
-    transform: none;
-    box-shadow: none;
+/* 「减少动画」下保留的非运动悬停反馈：行底色、行内链接下划线（不缩放、不位移、不浮起） */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: reduce) {
+  :where(p, li, .t-body, .t-title, .t-meta, .t-label) a[href]:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  tr[data-srow]:hover,
+  [data-srow]:hover,
+  .hv-row:hover,
+  .hv-card:hover,
+  .hv-line:hover,
+  .hv-srow:hover {
+    background-color: var(--fm-hover);
+  }
+  a[href].hv-srow[data-me]:hover {
+    box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--blue) 9%, transparent);
   }
 }
 
@@ -1154,8 +1376,9 @@ body {
      这是「阵容头像悬停偏移 / 日期条箭头抖动」两个 bug 的根因）
    · 全宽整行在卡片里会被 overflow-clip 裁掉横向放大，视觉上看不出来，
      所以这类行改为「外层高亮 + 内层内容缩放」（data-zoom-inner）
+   · 「减少动画」时整块不生效，非运动反馈由上一段 reduce 规则补回
    ================================================================== */
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   /* 二级标签页 / 筛选胶囊 / 顶部导航：5%
      基础规则是 a[href]:not([data-no-hover]):hover（特异度 0,3,1），
      所以这里必须写成 a[href][data-tab]:hover 才能打平并靠文件顺序覆盖（1.05），
@@ -1176,8 +1399,8 @@ body {
      只写在二级标签上，导航项/胶囊保持原样。 */
   a[href][data-tab]:hover {
     translate: 0 -1px;
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    border-radius: var(--radius-sm);
+    box-shadow: var(--sh-2);
   }
 
   /* 全宽列表行：行本身不缩放（会被卡片 overflow-clip 裁掉横向部分，看不出效果），
@@ -1190,7 +1413,7 @@ body {
   a[href].hv-row:hover,
   .hv-row:hover {
     scale: none;
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.1);
+    box-shadow: var(--sh-2);
     background-color: var(--fm-hover);
     position: relative;
     z-index: 5;
@@ -1226,7 +1449,7 @@ body {
     background-color: var(--fm-hover);
     /* 带链接的卡片：基础规则 a[href]:hover（0,3,1）比 .hv-card（0,1,0）更具体，
        不写成 a[href].hv-card:hover 的话阴影会被基础规则的黑 10% 盖掉 */
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--sh-2);
     position: relative;
     z-index: 4;
   }
@@ -1248,7 +1471,7 @@ body {
     scale: none;
     background-color: var(--fm-hover);
     /* 同上：链接行/摘要行带 a[href]/summary 时基础 hover 更具体 */
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    box-shadow: var(--sh-2);
     position: relative;
     z-index: 3;
   }
@@ -1271,14 +1494,14 @@ body {
   .hv-srow:hover {
     scale: none;
     background-color: var(--fm-hover);
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    box-shadow: var(--sh-2);
     position: relative;
     z-index: 5;
   }
   /* 当前球队行有 inline 底色，hover 的 background-color 会被 inline 压掉，
      改用 inset 阴影叠一层淡蓝，保证「悬停一定看得出加深」。 */
   a[href].hv-srow[data-me]:hover {
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08),
+    box-shadow: var(--sh-2),
       inset 0 0 0 999px color-mix(in srgb, var(--blue) 9%, transparent);
   }
   .hv-srow [data-zoom-inner] {
@@ -1302,20 +1525,6 @@ body {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .hv-row:hover [data-zoom-inner],
-  .hv-card:hover [data-zoom-inner],
-  .hv-line:hover [data-zoom-inner],
-  .hv-srow:hover [data-zoom-inner] {
-    scale: none;
-  }
-  [data-tab]:hover,
-  [data-chip]:hover,
-  [data-nav]:hover {
-    scale: none;
-  }
-}
-
 /* 射门图圆点 / 攻势图节点：悬停放大高亮（数据层有点位明细，见 <title> 提示） */
 .shot-dot {
   transform-box: fill-box;
@@ -1332,15 +1541,15 @@ body {
   cursor: default;
 }
 .mom-dot:hover {
-  fill: rgba(52, 112, 208, 0.12);
+  fill: color-mix(in srgb, var(--blue) 12%, transparent);
 }
 .mom-dot[data-side="away"]:hover {
-  fill: rgba(200, 54, 95, 0.12);
+  fill: color-mix(in srgb, var(--garnet) 12%, transparent);
 }
 
 /* ==================================================================
    比分组件（全站统一）：首页赛程行与联赛页「赛程与赛果」共用
-   · 白底/浅底 + 1px 边框 + 4px 圆角 + 等宽数字，16 / 600
+   · 浅底 + 1px 边框 + radius-sm 圆角 + 等宽数字，16 / 600
    ================================================================== */
 .score-pill {
   display: inline-flex;
@@ -1348,8 +1557,8 @@ body {
   justify-content: center;
   min-width: 54px;
   height: 24px;
-  padding: 0 6px;
-  border-radius: var(--r-1);
+  padding: 0 var(--sp-2);
+  border-radius: var(--radius-sm);
   border: 1px solid var(--fm-line-soft);
   background: var(--fm-surface-2);
   color: var(--fm-ink);
@@ -1374,17 +1583,17 @@ body {
 .score-pill--compact {
   min-width: 46px;
   height: 22px;
-  padding: 0 4px;
+  padding: 0 var(--sp-1);
   font-size: var(--fs-14);
 }
-/* Round 44：桌面比赛列表的比分强调（19px/800，保持 --fm-ink 与等宽数字） */
+/* Round 44：桌面比赛列表的比分强调（20 档 / bold，保持 --fm-ink 与等宽数字） */
 @media (min-width: 1024px) {
   .score-pill--list {
     min-width: 58px;
-    height: 26px;
-    padding: 0 7px;
-    font-size: calc(19px * var(--fm-fs, 1));
-    font-weight: 800;
+    height: 28px;
+    padding: 0 var(--sp-2);
+    font-size: var(--fs-20);
+    font-weight: var(--fw-bold);
   }
 }
 
@@ -1396,7 +1605,7 @@ body {
 .status-chip {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--sp-1);
   font-size: var(--fs-14);
   font-weight: 600;
   line-height: 1.1;
@@ -1412,8 +1621,8 @@ body {
 }
 @media (min-width: 1024px) {
   .status-chip {
-    border-radius: var(--fm-radius-chip);
-    padding: 2px 7px;
+    border-radius: var(--r-full);
+    padding: 2px var(--sp-2);
   }
   .status-chip--live {
     background: var(--chip-live-bg);
@@ -1477,8 +1686,8 @@ body {
 .of-brand-name {
   display: block;
   width: 100%;
-  font-size: 16px;
-  font-weight: 800;
+  font-size: var(--fs-16);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.16em;
   line-height: 1.15;
   color: var(--fm-ink);
@@ -1487,23 +1696,20 @@ body {
 .of-brand-sub {
   display: block;
   width: 100%;
-  font-size: 9px;
-  font-weight: 700;
+  font-size: var(--fs-10);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.1em;
   line-height: 1;
   color: var(--fm-ink-3);
   white-space: nowrap;
 }
-.dark .of-brand-sub {
-  color: #9fb0c7;
-}
 @media (max-width: 639px) {
   .of-brand-name {
-    font-size: 15px;
+    font-size: var(--fs-15);
     letter-spacing: 0.14em;
   }
   .of-brand-sub {
-    font-size: 9px;
+    font-size: var(--fs-10);
     letter-spacing: 0.1em;
   }
 }
@@ -1513,13 +1719,13 @@ body {
 .brand-lockup-icon {
   width: 36px;
   height: 36px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
 }
 @media (max-width: 767px) {
   .brand-lockup-icon {
     width: 32px;
     height: 32px;
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
   }
 }
 
@@ -1565,24 +1771,24 @@ body {
    ============================================================ */
 .fm-hero-wrap {
   width: 100%;
-  margin-top: 16px;
+  margin-top: var(--sp-4);
 }
 .fm-hero-card {
   position: relative;
   isolation: isolate;
   width: 100%;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
 }
 @media (min-width: 768px) {
   .fm-hero-card {
     height: 120px;
     min-height: 116px;
-    box-shadow: 0 8px 24px rgba(15, 36, 84, 0.14);
+    box-shadow: var(--sh-3);
   }
 }
 .dark .fm-hero-card {
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hero-hairline);
 }
 .fm-hero-img {
   position: absolute;
@@ -1603,10 +1809,10 @@ body {
   /* Round 44：左深右透，让右侧露出球场图层次 */
   background: linear-gradient(
     90deg,
-    #15213a 0%,
-    #1d2a44 42%,
-    rgba(29, 42, 68, 0.55) 70%,
-    rgba(29, 42, 68, 0.15) 100%
+    var(--hero-scrim-1) 0%,
+    var(--hero-scrim-2) 42%,
+    color-mix(in srgb, var(--hero-scrim-2) 55%, transparent) 70%,
+    color-mix(in srgb, var(--hero-scrim-2) 15%, transparent) 100%
   );
 }
 .fm-hero-inner {
@@ -1615,8 +1821,8 @@ body {
   display: flex;
   height: 100%;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  gap: var(--sp-3);
+  padding: var(--sp-4);
 }
 /* Round 44 Review P1-1：row 断点从 1024 下放到 768。
    768–1023 的「今日焦点」卡高只有 120px，column 布局会把统计胶囊顶出卡外被裁；
@@ -1626,47 +1832,47 @@ body {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    padding: 18px 28px;
+    gap: var(--sp-5);
+    padding: var(--sp-4) var(--sp-6);
   }
 }
 /* 左侧文案（强制白字体系，亮/暗一致） */
 .of-hero-eyebrow {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 11px;
-  font-weight: 700;
+  gap: var(--sp-2);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #93c5fd;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  color: var(--hero-accent);
+  text-shadow: var(--hero-text-shadow);
 }
 .of-hero-title {
   margin: 0;
-  font-size: calc(20px * var(--fm-fs, 1));
-  font-weight: 800;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-bold);
   letter-spacing: 0.04em;
   line-height: 1.15;
-  color: #ffffff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  color: var(--hero-ink);
+  text-shadow: var(--hero-text-shadow);
 }
 @media (min-width: 1024px) {
   .of-hero-title {
-    font-size: calc(25px * var(--fm-fs, 1));
+    font-size: var(--fs-24);
   }
 }
 .of-hero-sub {
-  margin-top: 8px;
-  font-size: calc(12px * var(--fm-fs, 1));
+  margin-top: var(--sp-2);
+  font-size: var(--fs-12);
   font-weight: 500;
   line-height: 1.4;
-  color: rgba(255, 255, 255, 0.86);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  color: var(--hero-ink-2);
+  text-shadow: var(--hero-text-shadow);
 }
 @media (min-width: 1024px) {
   .of-hero-sub {
-    font-size: calc(13px * var(--fm-fs, 1));
+    font-size: var(--fs-13);
   }
 }
 /* 右侧统计：深蓝半透明毛玻璃胶囊 */
@@ -1675,58 +1881,65 @@ body {
   width: fit-content;
   flex-shrink: 0;
   align-items: center;
-  gap: 12px;
-  padding: 9px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 14px;
-  background: rgba(9, 19, 44, 0.68);
+  gap: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--hero-hairline);
+  border-radius: var(--radius-lg);
+  background: var(--hero-glass);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
-  color: #ffffff;
+  color: var(--hero-ink);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .fm-hero-stats {
+    background: var(--hero-scrim-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 .fm-hero-stats-divider {
   width: 1px;
   height: 28px;
-  background: rgba(255, 255, 255, 0.16);
+  background: var(--hero-hairline);
 }
 .fm-hero-stat-label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: calc(11px * var(--fm-fs, 1));
+  gap: var(--sp-1);
+  font-size: var(--fs-12);
   font-weight: 500;
   letter-spacing: 0.04em;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--hero-ink-3);
 }
 .fm-hero-stat-num {
   margin-top: 2px;
-  font-size: calc(20px * var(--fm-fs, 1));
-  font-weight: 800;
+  font-size: var(--fs-20);
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 .fm-hero-stat-unit {
   margin-left: 2px;
-  font-size: calc(11px * var(--fm-fs, 1));
+  font-size: var(--fs-12);
   font-weight: 500;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--hero-ink-3);
 }
 /* Round 44：首屏焦点数字（精确规格） */
 .fm-hero-stat-line {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--sp-2);
 }
 .fm-hero-stat-num--live {
   color: var(--garnet-bright);
-  font-size: calc(30px * var(--fm-fs, 1));
+  font-size: var(--fs-24);
 }
 .fm-hero-stat-num--idle {
-  color: rgba(255, 255, 255, 0.62);
+  color: var(--hero-ink-3);
 }
 .fm-hero-stat-num--comps {
-  font-size: calc(17px * var(--fm-fs, 1));
-  color: rgba(255, 255, 255, 0.75);
+  font-size: var(--fs-16);
+  color: var(--hero-ink-2);
 }
 /* 8px 呼吸脉冲圆点：2s 循环，box-shadow 扩散 */
 .fm-hero-pulse-dot {
@@ -1740,13 +1953,13 @@ body {
 }
 @keyframes fm-hero-breath {
   0% {
-    box-shadow: 0 0 0 0 rgba(255, 111, 143, 0.55);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--garnet-bright) 55%, transparent);
   }
   70% {
-    box-shadow: 0 0 0 8px rgba(255, 111, 143, 0);
+    box-shadow: 0 0 0 8px transparent;
   }
   100% {
-    box-shadow: 0 0 0 8px rgba(255, 111, 143, 0);
+    box-shadow: 0 0 0 8px transparent;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1755,21 +1968,94 @@ body {
   }
 }
 .of-hero-date {
-  font-size: 11px;
+  font-size: var(--fs-12);
   font-weight: 500;
   letter-spacing: 0.06em;
   text-transform: none;
-  color: rgba(255, 255, 255, 0.66);
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  color: var(--hero-ink-3);
+  text-shadow: var(--hero-text-shadow);
 }
 @media (min-width: 1024px) {
   .fm-hero-stats {
-    gap: 16px;
-    padding: 12px 20px;
+    gap: var(--sp-4);
+    padding: var(--sp-3) var(--sp-5);
   }
 }
 
 
+
+
+/* ==================================================================
+   2026-12 UI 重构：命中区、页面容器、状态与反馈
+   ================================================================== */
+@layer components {
+  /* 页面容器：统一左右留白（16 / 20 / 24），最大宽与旧版一致 */
+  .fm-page {
+    margin-inline: auto;
+    width: 100%;
+    max-width: 1760px;
+    padding-inline: var(--page-gutter);
+  }
+
+  /* 触控命中区：视觉尺寸不变，用透明伪元素把可点区域扩到 ≥44×44（HIG 44pt / WCAG 2.5.5）。
+     · 元素自身已占用 ::before 时改用 .fm-hit-after
+     · .fm-hit-y 只扩纵向（横向本来够宽、或左右紧挨着别的可点元素时用）
+     · 父级 overflow 会裁掉扩展区：横向滚动条里的 chip 要给滚动容器留上下 padding
+     · 相邻小目标之间至少留 8px，扩展区不能盖住邻居 */
+  .fm-hit,
+  .fm-hit-after,
+  .fm-hit-y {
+    position: relative;
+  }
+  .fm-hit::before,
+  .fm-hit-after::after,
+  .fm-hit-y::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--hit));
+    height: max(100%, var(--hit));
+    transform: translate(-50%, -50%);
+    border-radius: inherit;
+  }
+  .fm-hit-y::before {
+    width: 100%;
+  }
+}
+
+/* 禁用：不可点光标（shadcn 组件自带 disabled:opacity-50，其余组件自己声明视觉） */
+:where(button, [role="button"], input, select, textarea):disabled,
+:where([aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+/* 加载中区域 */
+[aria-busy="true"] {
+  cursor: progress;
+}
+/* 按下态：所有指针按下时轻微变淡（不位移、不缩放），实色按钮和图片上的按钮也适用。
+   不用全局底色：会盖掉主蓝/酒红实色按钮的底。浅底列表行、菜单项另在组件里写 active:bg-[var(--fm-press)]。 */
+:where(
+    a[href],
+    button:not(:disabled),
+    [role="button"]:not([aria-disabled="true"]),
+    [role="tab"],
+    [data-chip],
+    summary
+  ):active {
+  opacity: 0.72;
+}
+/* 全局「减少动画」兜底：动画与过渡瞬时完成（各模块已有的专项规则继续生效） */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 /* full-bleed 头图可能在有传统滚动条的平台上多出 1 个滚动条宽度，裁掉横向溢出 */
 html {

@@ -111,7 +111,7 @@ export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | nul
     <div data-p8="fixture-difficulty">
       <SectionTitle
         right={
-          <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
+          <span className="fs-14 text-ink-4">
             {subheaderZh(fixtures.length, data?.subheaderKey, data?.subheader)}
           </span>
         }
@@ -120,14 +120,12 @@ export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | nul
       </SectionTitle>
 
       <div className="px-3 pb-2">
-        <div className="mb-1.5 flex items-baseline gap-2">
-          <span className="fs-16 font-semibold" style={{ color: "var(--fm-ink)" }}>
+        <div className="mb-1 flex items-baseline gap-2">
+          <span className="fs-16 font-semibold text-ink">
             {difficultyZh(data?.difficulty)}
           </span>
           {typeof data?.matchesLeft === "number" ? (
-            <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-              剩余 {data.matchesLeft} 场
-            </span>
+            <span className="fs-14 text-ink-4">剩余 {data.matchesLeft} 场</span>
           ) : null}
         </div>
 
@@ -136,26 +134,22 @@ export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | nul
             const d = diffDot(f.difficulty);
             const body = (
               <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
+                {/* 色点只是装饰，难度档位用读屏文字给出 */}
                 <span
-                  className="h-[7px] w-[7px] shrink-0 rounded-full"
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
                   style={{ background: d.bg }}
                   title={d.label}
-                  aria-label={d.label}
                 />
-                <span
-                  className="shrink-0 fs-14 font-semibold"
-                  style={{ color: "var(--fm-ink-4)" }}
-                >
+                <span className="sr-only">{d.label}</span>
+                <span className="shrink-0 fs-14 font-semibold text-ink-4">
                   {f.isHome ? "主" : "客"}
                 </span>
                 <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                   {zhTeam(f.opponentName)}
                 </span>
                 {f.matchDateUtc ? (
-                  <span
-                    className="shrink-0 fs-14 tabular-nums"
-                    style={{ color: "var(--fm-ink-4)" }}
-                  >
+                  <span className="shrink-0 fs-14 tabular-nums text-ink-4">
                     {/* 与「接下来的比赛」共用本地时区格式化，避免同一场出现 11/28 与 11月29日 两种日期 */}
                     {matchDateTime(f.matchDateUtc)}
                   </span>
@@ -163,7 +157,7 @@ export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | nul
               </span>
             );
             const cls =
-              "hv-line flex items-center rounded-[6px] px-1.5 py-[5px]";
+              "hv-line fm-focus-inset flex min-h-row-dense items-center rounded-sm px-2";
             // 有 matchId 的行直接可点进比赛页（用户要求「若对应比赛有 matchId 可顺便支持点击跳转」）
             return typeof f.matchId === "number" ? (
               <li key={f.matchId} data-p8="fixture-diff-item">
@@ -251,7 +245,7 @@ export function CoachHistory({
     <div data-p8="coach-history">
       <SectionTitle
         right={
-          <span className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
+          <span className="fs-14 tabular-nums text-ink-4">
             {new Set(sorted.map((c) => c.season ?? "")).size} 季
           </span>
         }
@@ -260,19 +254,13 @@ export function CoachHistory({
       </SectionTitle>
 
       {/* 与右栏「队内射手 / 评分最高」统一成同一种圆角细边框卡片 */}
-      <div className="px-3 pb-1 pt-0.5">
-        <div
-          className="overflow-hidden rounded-[8px] border"
-          style={{ borderColor: "var(--fm-line)" }}
-        >
-          <div
-            className="flex items-center gap-1.5 border-b px-2 py-1.5 fs-14 uppercase"
-            style={{ borderColor: "var(--fm-line-soft)", color: "var(--fm-ink-4)" }}
-          >
-            <span className="w-[80px] shrink-0">赛季</span>
+      <div className="px-3 pb-1 pt-1">
+        <div className="overflow-hidden rounded-sm border border-line">
+          <div className="flex items-center gap-2 border-b border-line-soft px-2 py-2 fs-14 uppercase text-ink-4">
+            <span className="w-20 shrink-0">赛季</span>
             <span className="min-w-0 flex-1">教练</span>
-            <span className="w-[34px] shrink-0 text-right">场次</span>
-            <span className="w-[34px] shrink-0 text-right">胜率</span>
+            <span className="w-9 shrink-0 text-right">场次</span>
+            <span className="w-9 shrink-0 text-right">胜率</span>
           </div>
 
           <ul>
@@ -293,44 +281,37 @@ export function CoachHistory({
           return (
             <li
               key={`${c.season ?? "?"}-${c.id ?? c.name}-${i}`}
-              className="hv-line flex items-center border-b px-2 py-[5px] last:border-0"
-              style={{ borderColor: "var(--fm-line-soft)" }}
+              className="hv-line flex min-h-row-dense items-stretch border-b border-line-soft px-2 last:border-0"
             >
-              <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-1.5">
-              <span
-                className="num w-[80px] shrink-0 whitespace-nowrap fs-14"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
+              <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
+              <span className="num w-20 shrink-0 whitespace-nowrap fs-14 text-ink-4">
                 {c.season ?? "—"}
               </span>
               {typeof c.id === "number" ? (
+                /* 链接撑满整行高度（≥44），截断放在内层，避免 overflow 裁掉命中区 */
                 <Link
                   href={`/coach/${c.id}`}
-                  className="min-w-0 flex-1 truncate fs-14 font-semibold transition-colors hover:text-[var(--color-brand)]"
-                  style={{ color: "var(--fm-ink-2)" }}
+                  className="fm-focus-inset flex min-w-0 flex-1 items-center self-stretch fs-14 font-semibold text-ink-2 transition-colors hover:text-brand-text"
                   title={zhPlayer(c.name ?? "")}
                 >
-                  {zhPlayer(c.name ?? "")}
+                  <span className="truncate">{zhPlayer(c.name ?? "")}</span>
                 </Link>
               ) : (
                 <span
-                  className="min-w-0 flex-1 truncate fs-14 font-semibold"
-                  style={{ color: "var(--fm-ink-2)" }}
+                  className="min-w-0 flex-1 truncate fs-14 font-semibold text-ink-2"
                   title={zhPlayer(c.name ?? "")}
                 >
                   {zhPlayer(c.name ?? "")}
                 </span>
               )}
-              <span
-                className="w-[34px] shrink-0 text-right fs-14 tabular-nums"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
-                {/* 表头已写「场次」，格内只放数字：34px 装得下，避免「11 / 场」折行 */}
+              <span className="w-9 shrink-0 text-right fs-14 tabular-nums text-ink-4">
+                {/* 表头已写「场次」，格内只放数字：36px 装得下，避免「11 / 场」折行 */}
                 {games === null ? "—" : games}
               </span>
               <span
-                className="w-[34px] shrink-0 text-right fs-14 font-semibold tabular-nums"
-                style={{ color: i === 0 ? "var(--color-brand)" : "var(--fm-ink-2)" }}
+                className={`w-9 shrink-0 text-right fs-14 font-semibold tabular-nums ${
+                  i === 0 ? "text-brand-text" : "text-ink-2"
+                }`}
               >
                 {pct === null ? "—" : `${pct}%`}
               </span>
@@ -422,7 +403,7 @@ export function TeamAbout({
   return (
     <div data-p8="team-about">
       <SectionTitle>球队信息</SectionTitle>
-      <dl className="px-3 pb-2.5">
+      <dl className="px-3 pb-2">
         {name ? (
           <Row
             label="主场"
@@ -440,13 +421,9 @@ export function TeamAbout({
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-[3px]">
-      <dt className="shrink-0 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {label}
-      </dt>
-      <dd className="min-w-0 truncate text-right fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-        {value}
-      </dd>
+    <div className="flex items-baseline justify-between gap-3 py-1">
+      <dt className="shrink-0 fs-14 text-ink-4">{label}</dt>
+      <dd className="min-w-0 truncate text-right fs-14 font-semibold text-ink-2">{value}</dd>
     </div>
   );
 }
@@ -515,7 +492,7 @@ export function NewsSummary({
     <div data-p8="news-summary">
       <SectionTitle
         right={
-          <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
+          <span className="fs-14 text-ink-4">
             {translated ? "中文意译" : "原文"}
           </span>
         }
@@ -526,16 +503,13 @@ export function NewsSummary({
         {items.map((it, i) => (
           <li
             key={it.source?.articleId ?? i}
-            className="border-b py-1.5 last:border-0"
-            style={{ borderColor: "var(--fm-line-soft)" }}
+            className="border-b border-line-soft py-2 last:border-0"
           >
-            <p className="fs-14 leading-[1.6]" style={{ color: "var(--fm-ink-2)" }}>
+            <p className="fs-14 leading-relaxed text-ink-2">
               {zh.get(ids[i]) ?? it.summary}
             </p>
             {it.source?.sourceName ? (
-              <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-                来源：{it.source.sourceName}
-              </p>
+              <p className="mt-1 fs-14 text-ink-4">来源：{it.source.sourceName}</p>
             ) : null}
           </li>
         ))}

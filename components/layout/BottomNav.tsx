@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeftRight, CircleDot, Newspaper, Search, Trophy } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
+import { isNavActive } from "./navMatch";
 
 /**
  * 移动端底部导航。
@@ -22,27 +23,32 @@ const ITEMS = [
   { href: "/search", key: "search", icon: Search, size: 23 },
 ];
 
-/** 五个标签必须完全同字号、同行高，改一处等于改全部。 */
-const LABEL_CLASS =
-  "block whitespace-nowrap fs-14 font-semibold leading-[1.05] tracking-normal";
+/**
+ * 五个标签必须完全同字号、同行高，改一处等于改全部。
+ * fs-14 自带行高（lead 约定：fs-* 会压过同元素的 leading-*），这里不再叠 leading。
+ */
+const LABEL_CLASS = "block whitespace-nowrap fs-14 font-semibold tracking-normal";
 const ICON_CLASS = "shrink-0";
 
+/**
+ * 栏高 56px（h-14，4px 网格）。app/layout.tsx 的页脚垫高用同一个值 + 安全区，
+ * 改这里时两处一起改。
+ */
 export function BottomNav() {
   const path = usePathname();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
-  const active = (href: string) =>
-    href === "/" ? path === "/" : path.startsWith(href);
+  const active = (href: string) => isNavActive(path, href);
 
   return (
     <nav
-      className="fm-glass-bar fixed inset-x-0 bottom-0 z-40 border-t md:hidden"
+      aria-label={lang === "zh" ? "主导航" : "Main"}
+      className="fm-glass-bar fixed inset-x-0 bottom-0 z-40 border-t border-line md:hidden"
       style={{
-        borderColor: "var(--fm-line)",
         paddingBottom: "max(env(safe-area-inset-bottom), var(--tg-safe-bottom, 0px))",
       }}
     >
-      <div className="flex h-[58px] items-stretch">
+      <div className="flex h-14 items-stretch">
         {ITEMS.map((it) => {
           const on = active(it.href);
           const Icon = it.icon;
@@ -50,20 +56,21 @@ export function BottomNav() {
             <Link
               key={it.href}
               href={it.href}
-              className="relative flex flex-1 flex-col items-center justify-center gap-0.5"
-              style={{ color: on ? "var(--color-brand)" : "var(--fm-ink-4)" }}
+              aria-current={on ? "page" : undefined}
+              /* 毛玻璃底下可能透出任意内容：未选中用 ink-3，选中用强调色文字令牌 */
+              className={`fm-focus-inset relative flex flex-1 flex-col items-center justify-center gap-1 ${
+                on ? "text-brand-text" : "text-ink-3"
+              }`}
             >
               {on && (
-                <span
-                  className="absolute top-0 h-[2.5px] w-7 rounded-full"
-                  style={{ background: "var(--color-brand)" }}
-                />
+                <span aria-hidden className="absolute top-0 h-0.5 w-7 rounded-full bg-brand" />
               )}
+              {/* 选中项描边加粗，和选中色一起变化（不只靠颜色区分） */}
               <Icon
                 className={ICON_CLASS}
                 width={it.size}
                 height={it.size}
-                strokeWidth={1.9}
+                strokeWidth={on ? 2.4 : 1.9}
                 aria-hidden
               />
               <span className={LABEL_CLASS}>{t(it.key)}</span>

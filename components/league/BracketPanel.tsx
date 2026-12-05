@@ -46,18 +46,14 @@ export function BracketPanel({ playoff }: { playoff: BracketPlayoff }) {
       {rounds.length > 0 && (
         <>
           <div className="mb-2 flex items-baseline justify-between px-2">
-            <h2 className="fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
-              对阵图
-            </h2>
-            <span className="fs-14 lg:hidden" style={{ color: WEAK }}>
-              左右滑动查看 →
-            </span>
+            <h2 className="fs-14 font-semibold text-ink">对阵图</h2>
+            <span className="fs-14 text-ink-4 lg:hidden">左右滑动查看 →</span>
           </div>
 
           <div className="relative">
             <div className="fm-no-scrollbar overflow-x-auto">
               {/* 桌面端五列（附加赛→决赛）等分铺满，不用横向滚动；窄屏才横滑 */}
-              <div className="flex min-w-max items-stretch gap-3 pb-1 lg:min-w-0">
+              <div className="flex min-w-max items-stretch gap-3 py-1 lg:min-w-0">
                 {rounds.map((round, i) => (
                   <RoundColumn
                     key={`${round.stage}-${i}`}
@@ -80,29 +76,23 @@ export function BracketPanel({ playoff }: { playoff: BracketPlayoff }) {
 
       {bronze && (
         <div className="mt-5">
-          <div
-            className="mb-2 border-b px-2 pb-1.5 fs-14 font-semibold"
-            style={{ borderColor: LINE, color: "var(--fm-ink-2)" }}
-          >
+          <div className="mb-2 border-b border-line px-2 pb-2 fs-14 font-semibold text-ink-2">
             {stageLabel(bronze.stage ?? "bronze")}
           </div>
-          <div className="w-[220px] px-2">
+          <div className="w-55 px-2">
             <MatchCard matchup={bronze} isLast />
           </div>
         </div>
       )}
 
       {hasTwoLeg && (
-        <p className="mt-3 px-2 fs-14 leading-relaxed" style={{ color: WEAK }}>
+        <p className="mt-3 px-2 fs-14 text-ink-4">
           两回合淘汰赛按总比分展示，卡片底部为各回合比分。
         </p>
       )}
     </div>
   );
 }
-
-const WEAK = "var(--fm-ink-4, var(--fm-ink-3))";
-const LINE = "var(--fm-line)";
 
 /** zhNames 里没有分数轮次（1/8、1/4…）和季军赛，这里补上 */
 const STAGE_LABEL: Record<string, string> = {
@@ -133,17 +123,10 @@ function RoundColumn({ round, isLast }: { round: BracketRound; isLast: boolean }
   const matchups = all.filter(isRenderable);
   const count = matchups.length > 0 ? matchups.length : all.length;
   return (
-    <div className="flex min-w-[220px] shrink-0 flex-col lg:min-w-0 lg:flex-1">
-      <div
-        className="mb-2 flex items-baseline justify-between gap-1 border-b px-2 pb-1.5"
-        style={{ borderColor: LINE }}
-      >
-        <span className="truncate fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-          {stageLabel(round.stage)}
-        </span>
-        <span className="shrink-0 fs-14 tabular-nums" style={{ color: WEAK }}>
-          {count} 场
-        </span>
+    <div className="flex min-w-55 shrink-0 flex-col lg:min-w-0 lg:flex-1">
+      <div className="mb-2 flex items-baseline justify-between gap-1 border-b border-line px-2 pb-2">
+        <span className="truncate fs-14 font-semibold text-ink-2">{stageLabel(round.stage)}</span>
+        <span className="shrink-0 fs-14 tabular-nums text-ink-4">{count} 场</span>
       </div>
       <div className="flex flex-1 flex-col justify-around gap-2">
         {matchups.length > 0 ? (
@@ -173,16 +156,11 @@ function MatchCard({ matchup: m, isLast }: { matchup: BracketMatchup; isLast: bo
   const empty = !m.homeTeam && !m.awayTeam && !m.homeTeamId && !m.awayTeamId;
 
   const body = empty ? (
-    <div className="py-2.5 text-center fs-14" style={{ color: WEAK }}>
-      待定
-    </div>
+    <div className="py-3 text-center fs-14 text-ink-4">待定</div>
   ) : (
     <>
       {twoLeg && (
-        <div
-          className="mb-1 flex items-center justify-between fs-14 leading-none"
-          style={{ color: WEAK }}
-        >
+        <div className="mb-1 flex items-center justify-between fs-14 text-ink-4 group-hover:text-ink-3">
           <span>两回合</span>
           <span>总比分</span>
         </div>
@@ -193,7 +171,7 @@ function MatchCard({ matchup: m, isLast }: { matchup: BracketMatchup; isLast: bo
         score={scores ? scores[0] : null}
         winner={isWinner(m, "home")}
       />
-      <div className="my-1.5 h-px" style={{ background: "var(--fm-line-soft)" }} />
+      <div aria-hidden className="my-2 h-px bg-line-soft" />
       <TeamRow
         name={away.name}
         logoId={away.id}
@@ -201,36 +179,37 @@ function MatchCard({ matchup: m, isLast }: { matchup: BracketMatchup; isLast: bo
         winner={isWinner(m, "away")}
       />
       {legs && (
-        <div
-          className="mt-1.5 border-t pt-1 fs-14 leading-snug tabular-nums"
-          style={{ borderColor: "var(--fm-line-soft)", color: WEAK }}
-        >
+        <div className="mt-2 border-t border-line-soft pt-1 fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
           {legs}
         </div>
       )}
     </>
   );
 
-  const cls =
-    "fm-card block rounded-[10px] border px-2.5 py-2 transition-colors hover:bg-[var(--fm-hover)]";
-  const style = { borderColor: LINE } as const;
+  /*
+    原来挂的 .fm-card 不在 @layer 里，会压掉这里的圆角和悬停底色（悬停底从没生效过）。
+    改成令牌工具类：卡片档圆角 12，悬停换 hover 底，次级文字跟着换 ink-3 保持 4.5:1。
+    横滑容器会裁掉外描边，焦点环改内描。
+  */
+  const cls = "block rounded-lg border border-line bg-card px-3 py-2";
 
   return (
     <div className="relative">
       {href ? (
-        <Link href={href} className={cls} style={style} title={linkTitle(home.name, away.name)}>
+        <Link
+          href={href}
+          className={`group fm-focus-inset ${cls} transition-colors hover:bg-hover active:bg-[var(--fm-press)]`}
+          title={linkTitle(home.name, away.name)}
+        >
           {body}
         </Link>
       ) : (
-        <div className={cls} style={style}>
-          {body}
-        </div>
+        <div className={cls}>{body}</div>
       )}
       {!isLast && (
         <span
           aria-hidden
-          className="pointer-events-none absolute left-full top-1/2 h-px w-3 -translate-y-1/2"
-          style={{ background: LINE }}
+          className="pointer-events-none absolute left-full top-1/2 h-px w-3 -translate-y-1/2 bg-[var(--fm-grid)]"
         />
       )}
     </div>
@@ -249,30 +228,27 @@ function TeamRow({
   winner: boolean;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex items-center gap-2">
       {logoId ? (
-        <img src={teamLogo(logoId)} alt="" width={18} height={18} className="h-[18px] w-[18px] shrink-0 object-contain" />
+        <img src={teamLogo(logoId)} alt="" width={20} height={20} className="size-5 shrink-0 object-contain" />
       ) : (
-        <span aria-hidden className="h-[18px] w-[18px] shrink-0" />
+        <span aria-hidden className="size-5 shrink-0" />
       )}
       <span
-        className="min-w-0 flex-1 truncate fs-14 leading-tight"
-        style={{
-          color: winner ? "var(--fm-ink)" : "var(--fm-ink-2)",
-          fontWeight: winner ? 700 : 600,
-        }}
+        className={`min-w-0 flex-1 truncate fs-14 ${
+          winner ? "font-bold text-ink" : "font-semibold text-ink-2"
+        }`}
         title={name}
       >
         {name}
       </span>
       {score === null ? (
-        <span className="shrink-0 fs-14" style={{ color: WEAK }}>
-          待定
-        </span>
+        <span className="shrink-0 fs-14 text-ink-4 group-hover:text-ink-3">待定</span>
       ) : (
         <span
-          className="shrink-0 fs-14 font-semibold tabular-nums"
-          style={{ color: winner ? "var(--color-brand)" : "var(--fm-ink)" }}
+          className={`shrink-0 fs-14 font-semibold tabular-nums ${
+            winner ? "text-brand-text" : "text-ink"
+          }`}
         >
           {score}
         </span>

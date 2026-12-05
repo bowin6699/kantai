@@ -19,6 +19,7 @@ import {
 import { TopRated, pickTopRated } from "@/components/team/TopRated";
 import { PlayerAvatar } from "@/components/team/PlayerAvatar";
 import { FavStar } from "@/components/ui/FavStar";
+import { EmptyState } from "@/components/ui/States";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
 import { zhCountryOrCode } from "@/lib/zhCountries";
 import { zhPlayer } from "@/lib/zhPlayers";
@@ -209,21 +210,19 @@ export default async function TeamPage({
   }));
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass overflow-clip md:rounded-[10px]"
-      >
-        <div className="flex items-center gap-3 px-4 py-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass overflow-clip">
+        <div className="flex items-center gap-3 px-4 py-3">
           <img
             src={teamLogo(d.id, "big")}
             alt=""
             width={48}
             height={48}
-            className="h-12 w-12 object-contain"
+            className="size-12 object-contain"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-16 font-semibold leading-tight">{zhTeam(d.name)}</h1>
-            <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+            <h1 className="truncate fs-16 font-semibold">{zhTeam(d.name)}</h1>
+            <p className="mt-1 fs-14 text-ink-4">
               {d.country ? zhCountryOrCode(d.country) : ""}
               {leagueName ? ` · ${zhLeague(leagueName)}` : ""}
             </p>
@@ -231,7 +230,7 @@ export default async function TeamPage({
           {data.overview?.teamForm?.length ? (
             <FormPills form={data.overview.teamForm} />
           ) : null}
-          <FavStar kind="team" id={d.id} name={d.name} size={19} />
+          <FavStar kind="team" id={d.id} name={d.name} label={zhTeam(d.name)} size={19} />
         </div>
 
         <TabsBar tabs={tabs} active={active} stickyTop={56} />
@@ -271,44 +270,30 @@ export default async function TeamPage({
                     />
                   </>
                 ) : null}
-                {!upcoming.length && !past.length && (
-                  <p
-                    className="px-4 py-12 text-center fs-14"
-                    style={{ color: "var(--fm-ink-4)" }}
-                  >
-                    暂无赛程
-                  </p>
-                )}
+                {!upcoming.length && !past.length && <EmptyState compact title="暂无赛程" />}
               </div>
 
               <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[110px]">
                 {topScorers.length > 0 && (
                   <>
                     <Head>队内射手</Head>
-                    <div className="pb-1 pt-0.5">
-                      <div
-                        className="overflow-hidden rounded-[8px] border"
-                        style={{ borderColor: "var(--fm-line)" }}
-                      >
+                    <div className="px-3 pb-1 pt-1">
+                      <div className="overflow-hidden rounded-sm border border-line">
                         {topScorers.map((m) => (
                           <Link
                             key={m.id}
                             href={`/players/${m.id}`}
-                            className="hv-line flex h-[32px] items-center border-b px-2.5 last:border-0"
-                            style={{ borderColor: "var(--fm-line-soft)" }}
+                            className="hv-line fm-focus-inset flex min-h-row-dense items-center border-b border-line-soft px-3 last:border-0"
                           >
-                            <span data-zoom-inner className="flex h-full min-w-0 flex-1 items-center gap-2">
+                            <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
                             <PlayerAvatar id={m.id} name={m.name} size={20} />
                             <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                               {zhPlayer(m.name)}
                             </span>
-                            <span
-                              className="w-[46px] shrink-0 text-right fs-14 tabular-nums"
-                              style={{ color: "var(--fm-ink-4)" }}
-                            >
+                            <span className="w-12 shrink-0 text-right fs-14 tabular-nums text-ink-4">
                               {m.assists ?? 0} 助攻
                             </span>
-                            <span className="w-[42px] shrink-0 text-right fs-14 font-semibold tabular-nums">
+                            <span className="w-10 shrink-0 text-right fs-14 font-semibold tabular-nums">
                               {m.goals ?? 0} 球
                             </span>
                             </span>
@@ -353,13 +338,11 @@ export default async function TeamPage({
   );
 }
 
+/** 区块标题：h1 是队名，区块用 h2 便于读屏按标题跳转（Tailwind preflight 已清掉默认字号/字重）。 */
 function Head({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="mt-1 border-b px-4 pb-1.5 pt-3 fs-14 font-semibold uppercase"
-      style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-3)" }}
-    >
+    <h2 className="mt-1 border-b border-line px-4 pb-2 pt-3 fs-14 font-semibold uppercase text-ink-3">
       {children}
-    </div>
+    </h2>
   );
 }

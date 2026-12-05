@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { fm, teamLogo } from "@/lib/fotmob";
 import { zhCountry } from "@/lib/zhCountries";
+import { EmptyState } from "@/components/ui/States";
 
 interface RankRow {
   name: string;
@@ -54,27 +55,22 @@ export default async function FifaRankingPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass md:rounded-[10px]"
-      >
-        <div className="flex items-end justify-between px-4 pb-2 pt-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass">
+        <div className="flex items-end justify-between px-4 pb-2 pt-3">
           <div>
             <h1 className="fs-16 font-semibold">FIFA 世界排名 — {genderZh}</h1>
-            <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+            <p className="mt-1 fs-14 text-ink-4">
               {genderZh} · 更新于 {periodId.slice(0, 4)}-{periodId.slice(4, 6)}-{periodId.slice(6, 8)}
             </p>
           </div>
           {/* 男女切换走真实请求（URL 参数），不是前端过滤 */}
           <div className="flex items-center gap-2">
-            <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-              共 {rows.length} 队
-            </span>
+            <span className="fs-14 text-ink-4">共 {rows.length} 队</span>
             <div
               role="group"
               aria-label="选择性别"
-              className="flex shrink-0 items-center rounded-[7px] p-0.5"
-              style={{ background: "var(--fm-hover)" }}
+              className="flex shrink-0 items-center rounded-md bg-hover p-1"
             >
             {([
               { key: "men", label: "男足" },
@@ -82,17 +78,15 @@ export default async function FifaRankingPage({
             ] as const).map((g) => {
               const on = gender === g.key;
               return (
+                /* 分段按钮视觉 28 高，fm-hit 把命中区补到 44（落在页头留白里） */
                 <Link
                   key={g.key}
                   href={`/fifaranking?gender=${g.key}`}
                   data-p8={g.key === "men" ? "gender-men" : "gender-women"}
                   aria-current={on ? "page" : undefined}
-                  className="rounded-[5px] px-2.5 py-1 fs-14 font-semibold transition-colors"
-                  style={{
-                    background: on ? "var(--fm-card)" : "var(--fm-hover)",
-                    color: on ? "var(--fm-ink)" : "var(--fm-ink-3)",
-                    border: `1px solid ${on ? "var(--fm-line)" : "transparent"}`,
-                  }}
+                  className={`fm-hit rounded-sm border px-3 py-1 fs-14 font-semibold transition-colors ${
+                    on ? "border-line bg-card text-ink" : "border-transparent bg-hover text-ink-3"
+                  }`}
                 >
                   {g.label}
                 </Link>
@@ -102,10 +96,7 @@ export default async function FifaRankingPage({
           </div>
         </div>
 
-        <div
-          className="flex items-center gap-2 border-b px-4 py-1.5 fs-14 font-semibold uppercase"
-          style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-4)" }}
-        >
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2 fs-14 font-semibold uppercase text-ink-4">
           <span className="w-7 text-center">#</span>
           <span className="flex-1">球队</span>
           <span className="w-14 text-center">积分</span>
@@ -113,9 +104,7 @@ export default async function FifaRankingPage({
         </div>
 
         {rows.length === 0 ? (
-          <p className="px-4 py-16 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            暂无排名数据
-          </p>
+          <EmptyState title="暂无排名数据" />
         ) : (
           <div className="fm-fade">
             {rows.map((r) => {
@@ -127,20 +116,18 @@ export default async function FifaRankingPage({
                 <Link
                   key={r.id}
                   href={`/teams/${r.id}/overview`}
-                  className="hv-line flex items-center gap-2 border-b px-4 py-[7px] last:border-0"
-                  style={{ borderColor: "var(--fm-line-soft)" }}
+                  className="group hv-line fm-focus-inset flex min-h-row-dense items-center gap-2 border-b border-line-soft px-4 last:border-0"
                 >
                   <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
+                    {/* 第 1 名金色文字走 gold-ink（--gold 只做填充），2–3 名蓝色文字走 brand-text */}
                     <span
-                      className="w-7 text-center fs-14 font-semibold tabular-nums"
-                      style={{
-                        color:
-                          r.rank === 1
-                            ? "var(--gold)"
-                            : r.rank <= 3
-                              ? "var(--color-brand)"
-                              : "var(--fm-ink-3)",
-                      }}
+                      className={`w-7 text-center fs-14 font-semibold tabular-nums ${
+                        r.rank === 1
+                          ? "text-gold-ink"
+                          : r.rank <= 3
+                            ? "text-brand-text"
+                            : "text-ink-3"
+                      }`}
                     >
                       {r.rank}
                     </span>
@@ -148,10 +135,10 @@ export default async function FifaRankingPage({
                       <img
                         src={teamLogo(r.id)}
                         alt=""
-                        width={18}
-                        height={18}
+                        width={20}
+                        height={20}
                         loading="lazy"
-                        className="h-[18px] w-[18px] object-contain"
+                        className="size-5 object-contain"
                       />
                       <span className="truncate fs-14 font-semibold">{zhCountry(r.name)}</span>
                     </span>
@@ -159,15 +146,13 @@ export default async function FifaRankingPage({
                       {r.totalPoints?.toFixed?.(2).replace(/\.00$/, "") ?? r.totalPoints}
                     </span>
                     <span
-                      className="w-12 text-right fs-14 font-semibold tabular-nums"
-                      style={{
-                        color:
-                          diff > 0
-                            ? "var(--color-brand)"
-                            : diff < 0
-                              ? "var(--color-live)"
-                              : "var(--fm-ink-4)",
-                      }}
+                      className={`w-12 text-right fs-14 font-semibold tabular-nums ${
+                        diff > 0
+                          ? "text-brand-text"
+                          : diff < 0
+                            ? "text-live"
+                            : "text-ink-4 group-hover:text-ink-3"
+                      }`}
                     >
                       {diff > 0 ? `+${diff}` : diff === 0 ? "—" : diff}
                     </span>

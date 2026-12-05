@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { EmptyState } from "@/components/ui/States";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { clubName, euro } from "@/lib/transferZh";
 import { zhTeamRow } from "@/lib/zhTeamShort";
@@ -49,12 +50,7 @@ export function TeamTransfersPanel({
     items: Array.isArray(data?.[g.key]) ? (data![g.key] as TransferItem[]) : [],
   })).filter((g) => g.items.length > 0);
 
-  if (!groups.length)
-    return (
-      <div className="px-4 py-12 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        暂无转会记录
-      </div>
-    );
+  if (!groups.length) return <EmptyState compact title="暂无转会记录" />;
 
   return (
     <div className="px-3 pb-3">
@@ -64,39 +60,30 @@ export function TeamTransfersPanel({
         return (
           <section
             key={g.key}
-            className="mt-2.5 overflow-hidden rounded-[8px] border"
-            style={{ borderColor: "var(--fm-line)" }}
+            className="mt-2 overflow-hidden rounded-sm border border-line"
           >
-            <div
-              className="flex items-baseline justify-between border-b px-2.5 py-[5px]"
-              style={{ borderColor: "var(--fm-line-soft)", background: "var(--fm-hover)" }}
-            >
-              <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-3)" }}>
+            {/* 分组头压在 hover 底上：次级文字用 ink-3（ink-4 在这层底上只有 4.39:1） */}
+            <div className="flex items-baseline justify-between border-b border-line-soft bg-hover px-3 py-1">
+              <span className="fs-14 font-semibold text-ink-3">
                 {g.label}
-                <span className="ml-1 font-normal" style={{ color: "var(--fm-ink-4)" }}>
-                  {g.hint}
-                </span>
+                <span className="ml-1 font-normal">{g.hint}</span>
               </span>
-              <span className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
-                {g.items.length} 笔
-              </span>
+              <span className="fs-14 tabular-nums text-ink-3">{g.items.length} 笔</span>
             </div>
 
             {shown.map((t, i) => (
               <Link
                 key={`${t.playerId ?? t.name}-${i}`}
                 href={(t as { playerId?: number }).playerId ? `/players/${(t as { playerId?: number }).playerId}` : "#"}
-                className="hv-line flex h-[32px] items-center border-b px-2.5 last:border-0"
-                style={{ borderColor: "var(--fm-line-soft)" }}
+                className="hv-line fm-focus-inset flex min-h-row-dense items-center border-b border-line-soft px-3 last:border-0"
               >
-                <span data-zoom-inner className="flex h-full min-w-0 flex-1 items-center gap-2">
+                <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
                 <PlayerAvatar id={t.playerId ?? 0} name={zhPlayer(t.name)} size={20} />
                 <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                   {zhPlayer(t.name)}
                 </span>
                 <span
-                  className="hidden min-w-0 max-w-[210px] shrink truncate fs-14 sm:block"
-                  style={{ color: "var(--fm-ink-4)" }}
+                  className="hidden min-w-0 max-w-52 shrink truncate fs-14 text-ink-4 sm:block"
                   title={
                     g.key === "Contract extension"
                       ? `${clubName(t.toClub)} · 续约`
@@ -107,18 +94,12 @@ export function TeamTransfersPanel({
                     ? `${short(t.toClub)} · 续约`
                     : `${short(t.fromClub)} → ${short(t.toClub)}`}
                 </span>
-                <span
-                  className="w-[58px] shrink-0 text-right fs-14 font-semibold tabular-nums"
-                  style={{ color: "var(--fm-ink-2)" }}
-                >
+                <span className="w-15 shrink-0 text-right fs-14 font-semibold tabular-nums text-ink-2">
                   {g.key === "Contract extension" && t.toDate
                     ? `至 ${t.toDate.slice(0, 4)}`
                     : feeText(t)}
                 </span>
-                <span
-                  className="w-[46px] shrink-0 whitespace-nowrap text-right fs-14 tabular-nums"
-                  style={{ color: "var(--fm-ink-4)" }}
-                >
+                <span className="w-12 shrink-0 whitespace-nowrap text-right fs-14 tabular-nums text-ink-4">
                   {dayOf(t.transferDate ?? t.fromDate)}
                 </span>
                 </span>
@@ -126,10 +107,7 @@ export function TeamTransfersPanel({
             ))}
 
             {rest > 0 && (
-              <div
-                className="px-2.5 py-1.5 text-center fs-14 tabular-nums"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
+              <div className="px-3 py-2 text-center fs-14 tabular-nums text-ink-4">
                 另有 {rest} 笔未展开
               </div>
             )}

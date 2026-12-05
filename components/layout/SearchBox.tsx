@@ -259,7 +259,8 @@ export function SearchBox() {
   const totalCount = items.length;
 
   return (
-    <div ref={boxRef} className="relative hidden sm:block">
+    // 顶栏搜索框只在 ≥1280 展开（768–1279 顶栏用搜索图标进 /search，手机端在底部导航）
+    <div ref={boxRef} className="relative hidden xl:block">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -288,43 +289,43 @@ export function SearchBox() {
           onKeyDown={onKeyDown}
           placeholder={t("search")}
           ariaLabel={t("search")}
-          /* Round 32：放大镜图标与 placeholder 提亮（亮 #647084 / 暗 #94A3B8），
-             聚焦态样式不动。图标颜色走外壳的 currentColor，透明度覆盖掉默认的
-             opacity-60；placeholder 的颜色/不透明度盖掉 SearchInput 自带的
-             placeholder:opacity-55（Tailwind 生成顺序里 opacity-100 在 55 之后）。 */
-          className="w-[208px] text-[#647084] transition-[width] focus-within:w-[286px] dark:text-[#94A3B8] [&>svg]:opacity-100"
-          inputClassName="placeholder:text-[#647084] placeholder:opacity-100 dark:placeholder:text-[#94A3B8]"
+          /* 放大镜与 placeholder 的 ink-4 已是 SearchInput 默认值。
+             聚焦加宽：1280 档余量只够 256，≥1440 才放到 288（导航条不被挤压） */
+          className="w-52 motion-safe:transition-[width] focus-within:w-64 min-[1440px]:focus-within:w-72"
         />
       </form>
 
       {open ? (
         <div
           data-search-dropdown=""
-          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[320px] overflow-hidden rounded-[10px] border shadow-lg"
-          style={{
-            background: "var(--fm-card)",
-            borderColor: "var(--fm-line)",
-            boxShadow: "0 18px 48px rgba(16,24,40,.16)",
-          }}
+          className="absolute right-0 top-[calc(100%+8px)] z-50 w-80 overflow-hidden rounded-lg border border-line bg-card shadow-elev-3"
           onMouseDown={() => {
             skipBlurRef.current = true;
           }}
         >
           {!q.trim() ? (
-            <p className="px-3 py-3 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+            <p className="px-3 py-3 fs-14 text-ink-4">
               {lang === "zh" ? "输入球队、球员或联赛名称" : "Search teams, players or leagues"}
             </p>
           ) : loading && totalCount === 0 ? (
-            <div className="flex items-center gap-2 px-3 py-3 fs-14" style={{ color: "var(--fm-ink-4)" }} aria-live="polite">
-              <span className="fm-spinner inline-block h-3.5 w-3.5 rounded-full border-2 border-current border-t-transparent" />
+            <div
+              className="flex items-center gap-2 px-3 py-3 fs-14 text-ink-4"
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
+            >
+              <span
+                aria-hidden
+                className="fm-spinner inline-block size-4 rounded-full border-2 border-current border-t-transparent"
+              />
               {lang === "zh" ? "搜索中…" : "Searching…"}
             </div>
           ) : totalCount === 0 ? (
-            <div className="px-3 py-4 text-center" aria-live="polite">
-              <p className="fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
+            <div className="px-3 py-4 text-center" role="status" aria-live="polite">
+              <p className="fs-14 font-semibold text-ink-2">
                 {lang === "zh" ? "未找到相关结果" : "No results"}
               </p>
-              <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+              <p className="mt-1 fs-14 text-ink-4">
                 {lang === "zh" ? "换个关键词，或按回车查看完整搜索页" : "Try another keyword or press Enter"}
               </p>
             </div>
@@ -332,7 +333,7 @@ export function SearchBox() {
             <div className="max-h-[420px] overflow-y-auto py-1">
               {grouped.map((group) => (
                 <div key={group.type}>
-                  <p className="px-3 pb-1 pt-2 fs-10 font-semibold uppercase tracking-wide" style={{ color: "var(--fm-ink-4)" }}>
+                  <p className="px-3 pb-1 pt-2 fs-12 font-semibold uppercase tracking-wide text-ink-4">
                     {group.label}
                   </p>
                   {group.list.map((item) => {
@@ -350,32 +351,31 @@ export function SearchBox() {
                           setItems([]);
                         }}
                         onMouseEnter={() => setActive(idx)}
-                        className="flex items-center gap-2.5 px-3 py-[7px] transition-colors"
-                        style={{ background: on ? "var(--fm-hover)" : "transparent" }}
+                        /* 选中行是 hover 底：副文字统一用 ink-3（hover 底上 ink-4 不达标） */
+                        className={`fm-focus-inset flex min-h-row-dense items-center gap-3 px-3 py-2 transition-colors ${
+                          on ? "bg-hover" : ""
+                        }`}
                       >
-                        <span
-                          className="grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-[5px]"
-                          style={{ background: "var(--fm-hover)" }}
-                        >
+                        <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-sm bg-hover">
                           {icon ? (
-                            <img src={icon} alt="" width={20} height={20} className="h-5 w-5 object-contain" />
+                            <img src={icon} alt="" width={20} height={20} className="size-5 object-contain" />
                           ) : (
-                            <span className="fs-10" style={{ color: "var(--fm-ink-4)" }}>
+                            <span aria-hidden className="fs-12 text-ink-3">
                               {item.type === "match" ? "⚽" : "?"}
                             </span>
                           )}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
+                          <span className="block truncate fs-14 font-semibold text-ink">
                             {item.name}
                           </span>
                           {item.sub && item.sub !== item.name ? (
-                            <span className="block truncate fs-14" style={{ color: "var(--fm-ink-4)" }}>
+                            <span className="block truncate fs-14 text-ink-3">
                               {item.sub}
                             </span>
                           ) : null}
                         </span>
-                        <span className="shrink-0 fs-10" style={{ color: "var(--fm-ink-4)" }}>
+                        <span className="shrink-0 fs-12 text-ink-3">
                           {TYPE_ZH[item.type]}
                         </span>
                       </Link>
@@ -387,8 +387,7 @@ export function SearchBox() {
                 type="button"
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => go(q)}
-                className="mt-1 flex w-full items-center justify-between border-t px-3 py-2 fs-14 font-semibold"
-                style={{ borderColor: "var(--fm-line)", color: "var(--link)" }}
+                className="fm-focus-inset mt-1 flex min-h-row-dense w-full items-center justify-between border-t border-line px-3 py-2 fs-14 font-semibold text-link"
               >
                 <span>{lang === "zh" ? `在搜索页查看「${q.trim()}」` : `See all results for “${q.trim()}”`}</span>
                 <span aria-hidden>↵</span>

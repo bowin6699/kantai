@@ -86,10 +86,11 @@ export function OddsPanel({ matchId }: { matchId: string }) {
   // 两边都没有内容时不渲染空壳。
   if (!hasResult && !hasTotals) return null;
 
+  // 概率条配色与统计条 / 势头图一致：主队 --blue、平局中性灰、客队 --garnet
   const results = [
-    { key: "home", label: t.home, decimal: odds.home, color: "var(--color-brand)" },
-    { key: "draw", label: t.draw, decimal: odds.draw, color: "var(--fm-ink-3)" },
-    { key: "away", label: t.away, decimal: odds.away, color: "var(--fm-ink)" },
+    { key: "home", label: t.home, decimal: odds.home, color: "var(--blue)" },
+    { key: "draw", label: t.draw, decimal: odds.draw, color: "var(--fm-ink-4)" },
+    { key: "away", label: t.away, decimal: odds.away, color: "var(--garnet)" },
   ] as const;
   const bars = results
     .map((item) => ({ ...item, percent: odds.implied?.[item.key] ?? null }))
@@ -106,7 +107,7 @@ export function OddsPanel({ matchId }: { matchId: string }) {
           {t.title}
         </h3>
         <span
-          className="rounded-full px-1.5 py-0.5 fs-14 font-semibold"
+          className="inline-flex h-6 shrink-0 items-center rounded-full px-2 fs-14 font-semibold"
           style={{ background: "var(--fm-surface-2)", color: "var(--fm-ink-3)" }}
         >
           {t.source} · {odds.provider}
@@ -119,14 +120,14 @@ export function OddsPanel({ matchId }: { matchId: string }) {
             {results.map((item) => (
               <div
                 key={item.key}
-                className="rounded-[10px] px-2 py-2.5 text-center"
+                className="rounded-md px-2 py-2 text-center"
                 style={{ background: "var(--fm-surface-2)" }}
               >
                 <div className="fs-14 font-medium" style={{ color: "var(--fm-ink-3)" }}>
                   {item.label}
                 </div>
                 <div
-                  className="mt-1 fs-20 font-semibold leading-none tabular-nums"
+                  className="mt-1 fs-20 font-semibold tabular-nums"
                   style={{ color: "var(--fm-ink)" }}
                 >
                   {fmtDecimal(item.decimal)}
@@ -136,9 +137,9 @@ export function OddsPanel({ matchId }: { matchId: string }) {
           </div>
 
           {bars.length > 0 && (
-            <div className="mt-2.5">
+            <div className="mt-3">
               <div
-                className="flex h-[6px] w-full overflow-hidden rounded-full"
+                className="flex h-1.5 w-full overflow-hidden rounded-full"
                 style={{ background: "var(--fm-surface-2)" }}
                 role="img"
                 aria-label={bars
@@ -155,7 +156,7 @@ export function OddsPanel({ matchId }: { matchId: string }) {
                   />
                 ))}
               </div>
-              <div className="mt-1.5 flex items-center justify-between gap-2">
+              <div className="mt-2 flex items-center justify-between gap-2">
                 {results.map((item) => (
                   <span
                     key={item.key}
@@ -173,7 +174,7 @@ export function OddsPanel({ matchId }: { matchId: string }) {
 
       {hasTotals && (
         <div
-          className="mt-2.5 flex items-center gap-2 rounded-[10px] px-2.5 py-2"
+          className="mt-3 flex items-center gap-2 rounded-md px-3 py-2"
           style={{ background: "var(--fm-card)", border: "1px solid var(--fm-line)" }}
         >
           <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-3)" }}>
@@ -202,7 +203,7 @@ export function OddsPanel({ matchId }: { matchId: string }) {
         </div>
       )}
 
-      <p className="mt-2 px-1 fs-14 leading-relaxed" style={{ color: "var(--fm-ink-3)" }}>
+      <p className="mt-2 px-1 fs-14" style={{ color: "var(--fm-ink-3)" }}>
         {t.note}
       </p>
     </section>

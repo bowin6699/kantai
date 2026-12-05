@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import "./pitch.css";
-import { FOCUS, SectionTitle, segStyle } from "./ui";
+import { CHIP, CHIP_OFF, CHIP_ON, SEG, SEG_GROUP, SectionTitle, segStyle } from "./ui";
+import { EmptyState } from "@/components/ui/States";
 import { SHOT_FILTERS, SHOT_TYPE_ZH } from "./labels";
 import type { HeatPoint, Shot } from "./types";
 
@@ -354,15 +355,14 @@ export function PitchPanel({
           <div
             role="group"
             aria-label="球场视图"
-            className="flex shrink-0 items-center rounded-[7px] p-0.5"
-            style={{ background: "var(--fm-hover)" }}
+            className={SEG_GROUP}
           >
             <button
               type="button"
               data-p8="view-shots"
               aria-pressed={view === "shots"}
               onClick={() => setView("shots")}
-              className={`${FOCUS} rounded-[5px] px-2.5 py-1 fs-14 font-semibold transition-colors`}
+              className={SEG}
               style={segStyle(view === "shots")}
             >
               射门
@@ -374,7 +374,7 @@ export function PitchPanel({
                 data-p8="view-heat"
                 aria-pressed={view === "heat"}
                 onClick={() => setView("heat")}
-                className={`${FOCUS} rounded-[5px] px-2.5 py-1 fs-14 font-semibold transition-colors`}
+                className={SEG}
                 style={segStyle(view === "heat")}
               >
                 热区
@@ -389,12 +389,11 @@ export function PitchPanel({
       {view === "shots" && hasShots ? (
         isKeeper ? (
           /* 门将：面对射门不按部位筛选，但仍保留一个「全部」chip（spec S4-3 括注） */
-          <div className="fm-no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2">
+          <div className="fm-no-scrollbar flex gap-2 overflow-x-auto px-4 py-2">
             <span
               data-p8-item
               aria-current="true"
-              className="shrink-0 rounded-full px-2.5 py-[3px] fs-14 font-semibold"
-              style={{ background: "var(--fm-ink)", color: "var(--fm-card)" }}
+              className="inline-flex h-chip shrink-0 items-center rounded-full px-3 fs-14 font-semibold bg-ink text-[var(--fm-on-ink)]"
             >
               全部
             </span>
@@ -403,7 +402,7 @@ export function PitchPanel({
           <div
             role="group"
             aria-label="射门类型筛选"
-            className="fm-no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2"
+            className="fm-no-scrollbar flex gap-2 overflow-x-auto px-4 py-2"
           >
             {SHOT_FILTERS.map((f) => {
               const on = type === f.key;
@@ -414,11 +413,7 @@ export function PitchPanel({
                   data-p8-item
                   aria-pressed={on}
                   onClick={() => setType(f.key)}
-                  className={`${FOCUS} shrink-0 rounded-full px-2.5 py-[3px] fs-14 font-semibold transition-colors`}
-                  style={{
-                    background: on ? "var(--fm-ink)" : "var(--fm-hover)",
-                    color: on ? "var(--fm-card)" : "var(--fm-ink-2)",
-                  }}
+                  className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
                 >
                   {f.label}
                 </button>
@@ -470,12 +465,7 @@ export function PitchPanel({
               })}
             </svg>
           ) : (
-            <p
-              className="py-10 text-center fs-14"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
-              暂无射门数据
-            </p>
+            <EmptyState compact title="暂无射门数据" />
           )
         ) : hasHeat ? (
           <svg
@@ -500,16 +490,11 @@ export function PitchPanel({
             ))}
           </svg>
         ) : (
-          <p className="py-10 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            暂无热区数据
-          </p>
+          <EmptyState compact title="暂无热区数据" />
         )}
       </div>
 
-      <p
-        className="px-4 pb-3 fs-14 tabular-nums"
-        style={{ color: "var(--fm-ink-4)" }}
-      >
+      <p className="px-4 pb-3 fs-14 tabular-nums text-ink-4">
         {view === "heat"
           ? `触球热区 · 共 ${heat.length} 个采样点`
           : `${goalLabel} ${goals} / ${shotLabel} ${visible.length} / xG ${xg.toFixed(2)}`}

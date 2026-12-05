@@ -8,6 +8,7 @@ import { zhLeagueById } from "@/lib/leagueNameById";
 import { flagEmoji } from "@/lib/countryFlagEmoji";
 import { useI18n } from "@/lib/i18n";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { EmptyState, SkeletonRows } from "@/components/ui/States";
 
 interface LeagueRef {
   id: number;
@@ -78,33 +79,28 @@ export default function AllLeaguesPage() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass md:rounded-[10px]"
-      >
-        <div className="px-4 pb-2 pt-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass">
+        <div className="px-4 pb-2 pt-3">
           <h1 className="fs-16 font-semibold">{t("allLeagues")}</h1>
-          <p className="mt-0.5 fs-14 text-[var(--fm-ink-4)] dark:text-[#9FB0C7]">
+          <p className="mt-1 fs-14 text-ink-4">
             {data ? `${data.countries.length} 个国家/地区 · ${data.countries.reduce((n, c) => n + c.leagues.length, 0)} 项赛事` : t("loading")}
           </p>
         </div>
 
         <div className="px-4 pb-2">
+          {/* 占位字颜色交给 SearchInput 自己的令牌；fs-16 沿用改版前（输入字号 ≥16 时 iOS 聚焦不放大） */}
           <SearchInput
             value={q}
             onChange={setQ}
             placeholder="搜索联赛或国家"
             ariaLabel="搜索联赛或国家"
-            inputClassName="fs-16 dark:placeholder:text-[#9FB0C7] dark:placeholder:opacity-100"
+            inputClassName="fs-16"
           />
         </div>
 
         {!data ? (
-          <div className="px-4 pb-4">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="fm-skeleton my-2 h-4 w-1/2" />
-            ))}
-          </div>
+          <SkeletonRows rows={6} avatar={false} height={16} className="pb-4" />
         ) : (
           <div className="fm-fade pb-2">
             {popular.length > 0 && !k && (
@@ -115,11 +111,10 @@ export default function AllLeaguesPage() {
                     <Link
                       key={l.id}
                       href={`/leagues/${l.id}/overview`}
-                      className="hv-card flex items-center gap-2 rounded-[9px] border px-2.5 py-2"
-                      style={{ borderColor: "var(--fm-line)" }}
+                      className="hv-card flex min-h-row items-center gap-2 rounded-sm border border-line px-3"
                     >
                       <span data-zoom-inner className="flex min-w-0 items-center gap-2">
-                        <img src={leagueLogo(l.id)} alt="" width={20} height={20} data-league-logo="" className="h-5 w-5 shrink-0 rounded-[4px] object-contain" />
+                        <img src={leagueLogo(l.id)} alt="" width={20} height={20} data-league-logo="" className="size-5 shrink-0 object-contain" />
                         <span className="truncate fs-16 font-semibold">{zhLeagueById(l.name, lang, l.ccode, l.id)}</span>
                       </span>
                     </Link>
@@ -129,14 +124,19 @@ export default function AllLeaguesPage() {
             )}
 
             <Head>全部国家 / 地区</Head>
+            {k && countries.length === 0 ? (
+              <EmptyState compact title="没有匹配的联赛或国家" />
+            ) : null}
             <div className="lg:columns-2 lg:gap-x-4 lg:px-3">
             {countries.map((c) => {
               const isOpen = k ? true : open === c.ccode;
               return (
-                <div key={c.ccode} className="break-inside-avoid border-b" style={{ borderColor: "var(--fm-line-soft)" }}>
+                <div key={c.ccode} className="break-inside-avoid border-b border-line-soft">
                   <button
+                    type="button"
+                    aria-expanded={isOpen}
                     onClick={() => setOpen(isOpen && !k ? null : c.ccode)}
-                    className="flex w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-[var(--fm-hover)]"
+                    className="group fm-focus-inset flex min-h-row w-full items-center gap-2 px-4 py-3 text-left transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
                   >
                     {flagEmoji(c.ccode) ? (
                       <span aria-hidden className="shrink-0 fs-16">
@@ -146,31 +146,29 @@ export default function AllLeaguesPage() {
                     <span className="min-w-0 flex-1 truncate fs-16 font-semibold">
                       {zhCountry(c.name, lang)}
                     </span>
-                    <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
+                    {/* 悬停底上 ink-4 只有 4.39:1，换 ink-3 */}
+                    <span className="fs-14 text-ink-4 group-hover:text-ink-3">
                       {c.leagues.length}
                     </span>
                     <span
-                      className="transition-transform"
-                      style={{
-                        color: "var(--fm-ink-4)",
-                        transform: isOpen ? "rotate(180deg)" : "none",
-                      }}
+                      aria-hidden
+                      className={`text-ink-4 transition-transform group-hover:text-ink-3 ${isOpen ? "rotate-180" : ""}`}
                     >
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
                         <path d="M6 9l6 6 6-6" />
                       </svg>
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="fm-fade pb-1.5">
+                    <div className="fm-fade pb-2">
                       {c.leagues.map((l) => (
                         <Link
                           key={l.id}
                           href={`/leagues/${l.id}/overview`}
-                          className="hv-line flex items-center rounded-[5px] py-[7px] pl-5 pr-3"
+                          className="hv-line fm-focus-inset flex min-h-row items-center rounded-sm pl-5 pr-3"
                         >
                           <span data-zoom-inner className="flex min-w-0 items-center gap-2">
-                            <img src={leagueLogo(l.id)} alt="" width={15} height={15} loading="lazy" data-league-logo="" className="h-[15px] w-[15px] shrink-0 rounded-[3px] object-contain" />
+                            <img src={leagueLogo(l.id)} alt="" width={16} height={16} loading="lazy" data-league-logo="" className="size-4 shrink-0 object-contain" />
                             <span className="truncate fs-16">{zhLeagueById(l.name, lang, l.ccode, l.id)}</span>
                           </span>
                         </Link>
@@ -190,11 +188,8 @@ export default function AllLeaguesPage() {
 
 function Head({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="border-b px-4 pb-1.5 pt-3 fs-16 font-semibold text-[var(--fm-ink-4)] uppercase dark:text-[#E2E8F0]"
-      style={{ borderColor: "var(--fm-line)" }}
-    >
+    <h2 className="border-b border-line px-4 pb-2 pt-3 fs-16 font-semibold uppercase text-ink-3">
       {children}
-    </div>
+    </h2>
   );
 }

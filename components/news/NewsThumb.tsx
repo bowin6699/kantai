@@ -59,7 +59,8 @@ export function NewsThumb({
       onError={() => setFailed(true)}
       onLoad={() => setLoaded(true)}
       data-news-thumb=""
-      className={`h-full w-full object-cover transition-[transform,opacity] duration-300 group-hover:scale-[1.03] ${
+      // Tailwind 4 的 scale-* 写的是独立 scale 属性，过渡要列 scale 而不是 transform；减少动画时不放大
+      className={`h-full w-full object-cover transition-[scale,opacity] duration-[var(--dur-4)] motion-safe:group-hover:scale-[1.03] ${
         loaded ? "opacity-100" : "opacity-0"
       } ${className}`}
     />

@@ -12,6 +12,10 @@ import { relTime } from "@/lib/relTime";
 import type { NewsItem } from "@/components/extra/NewsFeed";
 import type { LeaguePayload, LeagueTableRow } from "@/lib/leagueTypes";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+
+/* 侧栏只在 ≥1024 出现（iPad 横屏也会走到这里），可点元素同样按 44 命中区处理；
+   左右内边距统一用 --card-pad-x（≥768 为 16px），与卡片标题对齐。 */
 
 /* ── 通用卡片壳 ──────────────────────────────────────────────────── */
 
@@ -24,9 +28,10 @@ function RailCard({
   action?: React.ReactNode;
   children: React.ReactNode;
 }) {
+  // 圆角由 .fm-glass 给（层外规则），这里不再重复写
   return (
-    <Card className="fm-glass gap-0 overflow-hidden rounded-[var(--fm-radius)] py-0">
-      <CardHeader className="flex h-11 flex-row items-center justify-between gap-2 border-b px-4 py-0 [.border-b]:pb-0">
+    <Card className="fm-glass gap-0 overflow-hidden py-0">
+      <CardHeader className="flex h-card-head flex-row items-center justify-between gap-2 border-b px-card-x py-0 [.border-b]:pb-0">
         <CardTitle className="fs-16 font-semibold tracking-[-0.01em]">{title}</CardTitle>
         {action}
       </CardHeader>
@@ -34,6 +39,9 @@ function RailCard({
     </Card>
   );
 }
+
+/** 「查看全部 →」：统一 .link-more；fm-hit 把命中区补到 44（卡片标题栏本身 44 高，不会被裁） */
+const RAIL_MORE = "link-more fm-hit shrink-0";
 
 function RailRow({
   href,
@@ -46,9 +54,10 @@ function RailRow({
   name: string;
   right?: React.ReactNode;
 }) {
+  // 贴边整行：min-h-row（44）；焦点环收进行内，避免被卡片 overflow 裁掉
   return (
-    <Link href={href} className="hv-row block px-4 py-[10px]">
-      <span className="flex items-center gap-2.5" data-zoom-inner="">
+    <Link href={href} className="hv-row fm-focus-inset flex min-h-row items-center px-card-x">
+      <span className="flex min-w-0 flex-1 items-center gap-3" data-zoom-inner="">
         {logo}
         <span className="t-title min-w-0 flex-1 truncate">{name}</span>
         {right}
@@ -104,9 +113,9 @@ export function LeftRail() {
                 <img
                   src={teamLogo(f.id)}
                   alt=""
-                  width={18}
-                  height={18}
-                  className="h-[18px] w-[18px] object-contain"
+                  width={20}
+                  height={20}
+                  className="size-5 shrink-0 object-contain"
                 />
               }
               name={f.name}
@@ -125,8 +134,8 @@ export function LeftRail() {
                 <LeagueLogo
                   id={f.id}
                   name={f.name}
-                  size={18}
-                  className="h-[18px] w-[18px] object-contain"
+                  size={20}
+                  className="size-5 shrink-0 object-contain"
                 />
               }
               name={f.name}
@@ -138,23 +147,24 @@ export function LeftRail() {
       <RailCard
         title={t("topLeagues")}
         action={
-          <Link
-            href="/all-leagues"
-            className="fs-14 font-semibold transition-opacity hover:opacity-70"
-            style={{ color: "var(--link)" }}
-          >
+          <Link href="/all-leagues" className={RAIL_MORE}>
             {t("all")} →
           </Link>
         }
       >
-        {topLeagues.length === 0
-          ? [0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center gap-2 px-3 py-[7px]">
-                <div className="fm-skeleton h-[18px] w-[18px] rounded-full" />
-                <div className="fm-skeleton h-3 w-24" />
+        {topLeagues.length === 0 ? (
+          // 骨架行与 RailRow 同高（44），数据到了不跳动；读屏只播一句「加载中」
+          <div role="status" aria-busy="true">
+            <span className="sr-only">{t("loading")}</span>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex h-row items-center gap-3 px-card-x">
+                <Skeleton shape="circle" className="size-5" />
+                <Skeleton className="h-3 w-24" />
               </div>
-            ))
-          : topLeagues.map((l) => (
+            ))}
+          </div>
+        ) : (
+          topLeagues.map((l) => (
               <RailRow
                 key={l.id}
                 href={`/leagues/${l.id}/overview`}
@@ -162,13 +172,14 @@ export function LeftRail() {
                   <LeagueLogo
                     id={l.id}
                     name={zhLeague(l.name, lang)}
-                    size={18}
-                    className="h-[18px] w-[18px] object-contain"
+                    size={20}
+                    className="size-5 shrink-0 object-contain"
                   />
                 }
                 name={zhLeague(l.name, lang)}
               />
-            ))}
+            ))
+        )}
       </RailCard>
     </div>
   );
@@ -219,20 +230,18 @@ function RailNews({ lang }: { lang: string }) {
     <RailCard
       title={t("news")}
       action={
-        <Link
-          href="/news"
-          className="link-more"
-        >
+        <Link href="/news" className={RAIL_MORE}>
           {t("viewAll")} →
         </Link>
       }
     >
-      <div className="flex flex-col gap-2 px-3 pb-3 pt-1">
+      {/* 缩略图 96×64（3:2，落在 4px 栅格上） */}
+      <div className="flex flex-col gap-2 px-card-x py-card-y">
         {items.map((n) => (
           <Link
             key={n.id}
             href={articleHref(n)}
-            className="hv group flex gap-2.5"
+            className="hv group flex gap-3"
           >
             {n.imageUrl ? (
               <img
@@ -240,19 +249,14 @@ function RailNews({ lang }: { lang: string }) {
                 alt=""
                 referrerPolicy="no-referrer"
                 loading="lazy"
-                className="h-[66px] w-[98px] shrink-0 rounded-[8px] object-cover transition-opacity group-hover:opacity-85"
+                className="h-16 w-24 shrink-0 rounded-sm object-cover transition-opacity group-hover:opacity-85"
               />
             ) : (
-              <div
-                className="h-[66px] w-[98px] shrink-0 rounded-[8px]"
-                style={{ background: "var(--fm-hover)" }}
-              />
+              <div className="h-16 w-24 shrink-0 rounded-sm bg-hover" />
             )}
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 fs-16 font-medium leading-snug">
-                {n.title}
-              </p>
-              <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+              <p className="line-clamp-2 fs-16 font-medium">{n.title}</p>
+              <p className="mt-1 fs-14 text-ink-4">
                 {n.sourceStr ?? "FotMob"}
                 {now > 0 && n.gmtTime ? ` · ${relTime(n.gmtTime, now, lang)}` : ""}
               </p>
@@ -338,28 +342,28 @@ function StandingsCard() {
     <RailCard
       title={zhLeague(name, lang) || "积分榜"}
       action={
-        <Link
-          href={`/leagues/${activeId}/table`}
-          className="link-more"
-        >
+        <Link href={`/leagues/${activeId}/table`} className={RAIL_MORE}>
           {t("viewAll")} →
         </Link>
       }
     >
-      <div className="flex flex-wrap gap-1.5 px-3 pb-2 pt-0.5">
+      {/* chip 视觉 32，fm-hit 上下各扩 6px：行距 gap-y-3（12）、上下留白 pt-2/pb-2（8）
+          正好装下扩展区，换行后的两排命中区不重叠。 */}
+      <div className="flex flex-wrap gap-x-2 gap-y-3 px-card-x pb-2 pt-2">
         {chips.map((c) => {
           const on = c.id === activeId;
           return (
             <button
               key={c.id}
               type="button"
+              aria-pressed={on}
               onClick={() => setLeagueId(c.id)}
               data-chip=""
-              className="t-tab shrink-0 rounded-full px-3 py-[5px] transition-colors"
-              style={{
-                background: on ? "var(--color-brand)" : "var(--fm-hover)",
-                color: on ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
-              }}
+              className={`t-tab fm-hit inline-flex h-chip shrink-0 items-center rounded-full px-3 transition-colors ${
+                on
+                  ? "bg-brand text-[var(--fm-on-accent)]"
+                  : "bg-hover text-ink-3 dark:ring-1 dark:ring-inset dark:ring-line"
+              }`}
             >
               {c.name}
             </button>
@@ -367,55 +371,51 @@ function StandingsCard() {
         })}
       </div>
       {rows.length === 0 ? (
-        <div className="px-3 pb-4 pt-1">
-          <div className="fm-skeleton h-4 w-2/3 rounded" />
+        <div role="status" aria-busy="true" className="px-card-x pb-4 pt-1">
+          <span className="sr-only">{t("loading")}</span>
+          <Skeleton className="h-4 w-2/3" />
         </div>
       ) : (
-        <div className="max-h-[600px] overflow-y-auto overflow-x-clip">
+        <div className="max-h-150 overflow-y-auto overflow-x-clip">
+          {/* max-h-150 = 600px（间距刻度），积分榜超出部分在卡内滚动 */}
           <table className="w-full border-collapse">
             <thead>
               <tr>
-                <th className="t-label w-8 pb-1.5 pl-3 pr-1 text-left font-medium">#</th>
-                <th className="t-label pb-1.5 text-left font-medium">{t("teams")}</th>
-                <th className="t-label w-8 pb-1.5 text-right font-medium">{t("playedShort")}</th>
-                <th className="t-label w-11 pb-1.5 text-right font-medium">{t("goalDiffShort")}</th>
-                <th className="t-label w-10 pb-1.5 pr-3 text-right font-medium">{t("pointsShort")}</th>
+                <th className="t-label w-8 pb-2 pl-card-x pr-1 text-left font-medium">#</th>
+                <th className="t-label pb-2 text-left font-medium">{t("teams")}</th>
+                <th className="t-label w-8 pb-2 text-right font-medium">{t("playedShort")}</th>
+                <th className="t-label w-11 pb-2 text-right font-medium">{t("goalDiffShort")}</th>
+                <th className="t-label w-10 pb-2 pr-card-x text-right font-medium">{t("pointsShort")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} data-srow="">
+                  {/* 榜首编号用金色文字令牌 gold-ink（--gold 只作填充，白底仅 1.68） */}
                   <td
-                    className="t-num py-[7px] pl-3 pr-1 fs-14"
-                    style={{ color: r.idx === 1 ? "var(--gold)" : "var(--fm-ink-4)" }}
+                    className={`t-num py-2 pl-card-x pr-1 fs-14 ${
+                      r.idx === 1 ? "text-gold-ink" : "text-ink-4"
+                    }`}
                   >
                     {r.idx}
                   </td>
-                  <td className="max-w-0 truncate py-[7px] fs-16 font-medium">
+                  <td className="max-w-0 truncate py-2 fs-16 font-medium">
                     <Link href={`/teams/${r.id}/overview`} data-srow-pop="" className="truncate">
                       {zhTeamShort(r.name, lang)}
                     </Link>
                   </td>
-                  <td
-                    className="t-num py-[7px] text-right fs-14"
-                    style={{ color: "var(--fm-ink-3)" }}
-                  >
-                    {r.played}
-                  </td>
-                  <td
-                    className="t-num py-[7px] text-right fs-14"
-                    style={{ color: "var(--fm-ink-3)" }}
-                  >
+                  <td className="t-num py-2 text-right fs-14 text-ink-3">{r.played}</td>
+                  <td className="t-num py-2 text-right fs-14 text-ink-3">
                     {r.goalConDiff > 0 ? `+${r.goalConDiff}` : r.goalConDiff}
                   </td>
-                  <td className="t-num py-[7px] pr-3 text-right fs-16 font-semibold">{r.pts}</td>
+                  <td className="t-num py-2 pr-card-x text-right fs-16 font-semibold">{r.pts}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <div className="h-1.5" />
+      <div className="h-2" />
     </RailCard>
   );
 }

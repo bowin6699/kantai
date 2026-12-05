@@ -89,10 +89,11 @@ export function PredictionPanel({ matchId }: { matchId: string }) {
   if (!prediction) return null;
 
   const t = lang === "zh" ? TEXT.zh : TEXT.en;
+  // 主客配色与统计条 / 赔率条一致：数字用文字色令牌（≥4.5），概率条用图形色
   const outcomes = [
-    { key: "home", label: t.home, value: prediction.homeWin, color: "var(--color-brand)" },
-    { key: "draw", label: t.draw, value: prediction.draw, color: "var(--fm-ink-3)" },
-    { key: "away", label: t.away, value: prediction.awayWin, color: "var(--fm-ink)" },
+    { key: "home", label: t.home, value: prediction.homeWin, color: "var(--fm-accent-text)", fill: "var(--blue)" },
+    { key: "draw", label: t.draw, value: prediction.draw, color: "var(--fm-ink-3)", fill: "var(--fm-ink-4)" },
+    { key: "away", label: t.away, value: prediction.awayWin, color: "var(--fm-red-text)", fill: "var(--garnet)" },
   ] as const;
   const best = prediction.topScorelines[0];
   const others = prediction.topScorelines.slice(1);
@@ -108,7 +109,7 @@ export function PredictionPanel({ matchId }: { matchId: string }) {
           {t.title}
         </h3>
         <span
-          className="rounded-full px-1.5 py-0.5 fs-14 font-semibold"
+          className="inline-flex h-6 shrink-0 items-center rounded-full px-2 fs-14 font-semibold"
           style={{ background: "var(--fm-surface-2)", color: "var(--fm-ink-3)" }}
         >
           {t.badge}
@@ -120,14 +121,14 @@ export function PredictionPanel({ matchId }: { matchId: string }) {
         {outcomes.map((item) => (
           <div
             key={item.key}
-            className="rounded-[10px] px-2 py-2.5 text-center"
+            className="rounded-md px-2 py-2 text-center"
             style={{ background: "var(--fm-surface-2)" }}
           >
             <div className="fs-14 font-medium" style={{ color: "var(--fm-ink-3)" }}>
               {item.label}
             </div>
             <div
-              className="mt-1 fs-20 font-semibold leading-none tabular-nums"
+              className="mt-1 fs-20 font-semibold tabular-nums"
               style={{ color: item.color }}
             >
               {percent(item.value)}%
@@ -138,26 +139,24 @@ export function PredictionPanel({ matchId }: { matchId: string }) {
 
       {/* 三段概率条 */}
       <div
-        className="mt-2.5 flex h-[0.5rem] w-full overflow-hidden rounded-full"
+        className="mt-3 flex h-2 w-full overflow-hidden rounded-full"
         style={{ background: "var(--fm-surface-2)" }}
         role="img"
         aria-label={`${percent(prediction.homeWin)}% / ${percent(prediction.draw)}% / ${percent(prediction.awayWin)}%`}
       >
-        <div
-          style={{ width: `${prediction.homeWin * 100}%`, background: "var(--color-brand)" }}
-        />
-        <div style={{ width: `${prediction.draw * 100}%`, background: "var(--fm-ink-3)" }} />
-        <div style={{ width: `${prediction.awayWin * 100}%`, background: "var(--fm-ink)" }} />
+        {outcomes.map((item) => (
+          <div key={item.key} style={{ width: `${item.value * 100}%`, background: item.fill }} />
+        ))}
       </div>
 
       {/* 最可能比分 / 预期进球 / 大 2.5 球 */}
-      <div className="mt-2.5 grid grid-cols-3 gap-2">
-        <div className="rounded-[10px] px-2 py-2" style={{ background: "var(--fm-surface-2)" }}>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="rounded-md px-2 py-2" style={{ background: "var(--fm-surface-2)" }}>
           <div className="fs-14 font-medium" style={{ color: "var(--fm-ink-3)" }}>
             {t.likelyScore}
           </div>
           <div
-            className="mt-1 fs-16 font-semibold leading-none tabular-nums"
+            className="mt-1 fs-16 font-semibold tabular-nums"
             style={{ color: "var(--fm-ink)" }}
           >
             {best ? `${best.home}-${best.away}` : "—"}
@@ -169,24 +168,24 @@ export function PredictionPanel({ matchId }: { matchId: string }) {
           )}
         </div>
 
-        <div className="rounded-[10px] px-2 py-2" style={{ background: "var(--fm-surface-2)" }}>
+        <div className="rounded-md px-2 py-2" style={{ background: "var(--fm-surface-2)" }}>
           <div className="fs-14 font-medium" style={{ color: "var(--fm-ink-3)" }}>
             {t.expectedGoals}
           </div>
           <div
-            className="mt-1 fs-16 font-semibold leading-none tabular-nums"
+            className="mt-1 fs-16 font-semibold tabular-nums"
             style={{ color: "var(--fm-ink)" }}
           >
             {prediction.expectedGoals.home.toFixed(1)} - {prediction.expectedGoals.away.toFixed(1)}
           </div>
         </div>
 
-        <div className="rounded-[10px] px-2 py-2" style={{ background: "var(--fm-surface-2)" }}>
+        <div className="rounded-md px-2 py-2" style={{ background: "var(--fm-surface-2)" }}>
           <div className="fs-14 font-medium" style={{ color: "var(--fm-ink-3)" }}>
             {t.over25}
           </div>
           <div
-            className="mt-1 fs-16 font-semibold leading-none tabular-nums"
+            className="mt-1 fs-16 font-semibold tabular-nums"
             style={{ color: "var(--fm-ink)" }}
           >
             {percent(prediction.over25)}%

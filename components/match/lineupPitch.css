@@ -1,17 +1,17 @@
 /* ─────────────────────────────────────────────────────────────────────────
- * 比赛页「首发阵容」球场 —— 作用域样式（CSS Module）。
+ * 比赛页「首发阵容」球场 —— 带 lp- 前缀的全局样式（由 LineupPitch.tsx 显式映射类名）。
  *
  * 设计约束与取舍：
- * 1. 颜色全部走 app/globals.css 的设计令牌（--fm-* / --rate-* / --dur-* / --ease-*），
- *    字号只用 --fs-10 / --fs-12 / --fs-13 三档；唯一写死的颜色是草皮与场线，
- *    因为它们表达的是「草地」这一物理对象，深浅主题下只换 --grass / --grass-line 两个值，
- *    SVG 里的 fill/stroke 全部引用变量，因此不需要两套几何。
+ * 1. 颜色全部走 app/globals.css 的设计令牌：草地/场线用 --pitch-*，草地上的白字、描边、
+ *    阴影用 --hero-*（专供「图片/深色底上的内容」），评分用 --fm-rate-*；
+ *    字号只用 --fs-10 / --fs-12 / --fs-13 三档。仅剩的字面色值是暗角渐变、SVG 剪草纹与
+ *    球门网里的黑/白低透明度，它们是插画明暗，不随主题变化。
  * 2. .fm-pitch 是 scripts/accept.mjs 的对比度探针锚点：探针读取它的
  *    computed backgroundColor 作为草地底色，所以草地颜色必须落在 background-color 上
  *    （不能只画在 SVG 里）。探针还会遍历 .fm-pitch 下所有 div 的 border 计算对比度，
  *    因此皮球场内部只保留一个 .lp-frame 边框 div，球员节点一律用 <button>，
  *    详情卡渲染在皮球场之外的 .lp-stage 里，避免浅色文字/边框被误判。
- * 3. 深浅主题：项目用 html.dark（ThemeProvider 切换），这里用 :global(.dark) 覆盖变量。
+ * 3. 深浅主题：只靠 --pitch-* / --hero-* / --fm-* 令牌切换，本文件不写 .dark 覆盖。
  * ───────────────────────────────────────────────────────────────────────── */
 
 .lp-wrap {
@@ -57,11 +57,11 @@
   position: relative;
   width: 100%;
   overflow: hidden;
-  border-radius: 10px;
+  border-radius: var(--radius-md);
   background-color: var(--grass);
   background-image: radial-gradient(
     ellipse 78% 64% at 50% 42%,
-    rgba(0, 0, 0, 0) 52%,
+    transparent 52%,
     rgba(0, 0, 0, 0.17) 100%
   );
   box-shadow: var(--sh-2);
@@ -108,7 +108,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1px;
+  gap: 0;
   width: 50px;
   margin: 0;
   padding: 0;
@@ -140,9 +140,23 @@
   scale: 1.06;
 }
 
+/* 草地上全局蓝色焦点环几乎看不见（蓝/绿对比约 1.2），这里换成白环 */
 .lp-node:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.92);
-  outline-offset: 3px;
+  outline: 2px solid var(--hero-ink);
+  outline-offset: 2px;
+}
+
+/* 命中区：390 宽下节点只有 42×38，伪元素把可点区域补到 ≥44×44，视觉尺寸不变。
+ * 竖版相邻两排中心距 ≥46px、同排中心距 ≥60px，扩展区不会盖到邻居。 */
+.lp-node::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, var(--hit));
+  height: max(100%, var(--hit));
+  translate: -50% -50%;
+  border-radius: inherit;
 }
 
 /* 头像：图片失败时退化成号码圆（.lp-fallback 用卡片令牌色，深浅主题都成立） */
@@ -158,17 +172,17 @@
   inset: 0;
   display: block;
   overflow: hidden;
-  border: 1.5px solid rgba(255, 255, 255, 0.78);
+  border: 1.5px solid var(--hero-ink-2);
   border-radius: var(--r-full);
-  background: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 2px 10px -3px rgba(0, 0, 0, 0.6);
+  background: var(--hero-hairline);
+  box-shadow: var(--hero-text-shadow);
   transition: border-color var(--dur-2) var(--ease-out);
 }
 
 .lp-node:hover .lp-avatar,
 .lp-node:focus-visible .lp-avatar,
 .lp-node[data-active="true"] .lp-avatar {
-  border-color: rgba(255, 255, 255, 0.96);
+  border-color: var(--hero-ink);
 }
 
 .lp-photo {
@@ -186,27 +200,29 @@
   background: var(--fm-card);
   color: var(--fm-ink);
   font-size: var(--fs-10);
-  font-weight: 650;
+  font-weight: var(--fw-bold);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
-/* 评分徽章：固定 18×18、节点右上角，不参与布局、不遮挡姓名 */
+/* 评分徽章：节点右上角，不参与布局、不遮挡姓名；中心点压在头像右上角。
+ * 与列表里的评分块同一套写法：底色 --fm-rate-*（内联 ratingBg()），字色 --fm-rate-ink。
+ * 评分是唯一信息，字号 12px（HIG C3：唯一信息不小于 12px）。 */
 .lp-rating {
   position: absolute;
-  top: -8px;
-  right: -9px;
+  top: -7px;
+  right: -11px;
   z-index: 2;
   display: inline-grid;
-  width: 18px;
-  height: 18px;
+  min-width: 22px;
+  height: 16px;
+  padding: 0 3px;
   place-items: center;
-  border: 1px solid var(--fm-line);
-  border-radius: var(--r-full);
-  background: var(--fm-card);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-  font-size: var(--fs-10);
-  font-weight: 650;
+  border-radius: var(--r-1);
+  color: var(--fm-rate-ink);
+  box-shadow: var(--hero-text-shadow);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -223,10 +239,11 @@
   height: 14px;
   padding: 0 3px;
   place-items: center;
-  border: 1px solid rgba(255, 255, 255, 0.36);
+  border: 1px solid var(--grass-line);
   border-radius: var(--r-full);
-  background: rgba(7, 32, 21, 0.88);
-  color: rgba(255, 255, 255, 0.95);
+  /* 深墨绿底 = 草色压暗，深浅主题跟着 --pitch-grass 走 */
+  background: color-mix(in srgb, var(--grass) 35%, black);
+  color: var(--hero-ink);
   font-size: var(--fs-10);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -234,7 +251,7 @@
 }
 
 /* 姓名：最多两行 + line-clamp，窄屏 10px、宽屏 12px。
- * 草地上只能用近白色（--fm-on-ink 在深色主题下会变成深色，不可用）。 */
+ * 草地上只能用白色 --hero-ink（--fm-on-ink 在深色主题下会变成深色，不可用）。 */
 .lp-name {
   display: -webkit-box;
   width: 100%;
@@ -244,23 +261,21 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
-  color: rgba(255, 255, 255, 0.95);
+  color: var(--hero-ink);
   font-size: var(--fs-10);
   font-weight: 600;
   letter-spacing: 0.01em;
   line-height: 1.15;
   overflow-wrap: anywhere;
   text-align: center;
-  text-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.55),
-    0 0 8px rgba(0, 0, 0, 0.3);
+  text-shadow: var(--hero-text-shadow);
 }
 
 /* 平板/桌面：节点放大到 32px 头像、12px 姓名。
  * 5 人一排时中心距仍有 ~95px，76px 宽的节点不会互相压住。 */
 @media (min-width: 560px) {
   .lp-node {
-    gap: 2px;
+    gap: var(--sp-1);
     width: 76px;
   }
 
@@ -317,8 +332,8 @@
   }
 
   .lp-horizontal .lp-rating {
-    top: -7px;
-    right: -8px;
+    top: -6px;
+    right: -10px;
   }
 }
 
@@ -348,10 +363,10 @@
   width: max-content;
   min-width: 118px;
   max-width: 180px;
-  padding: 6px 8px 7px;
+  padding: var(--sp-2);
   pointer-events: none;
   border: 1px solid var(--fm-line);
-  border-radius: var(--r-3);
+  border-radius: var(--radius-lg);
   background: var(--fm-card);
   box-shadow: var(--sh-3);
   text-align: left;
@@ -380,23 +395,24 @@
   overflow: hidden;
   color: var(--fm-ink);
   font-size: var(--fs-13);
-  font-weight: 650;
+  font-weight: var(--fw-bold);
   line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/* 底色 --fm-rate-*（内联）+ 字色 --fm-rate-ink，与列表评分块一致 */
 .lp-cardRating {
   display: inline-grid;
   flex: none;
-  min-width: 25px;
-  height: 18px;
+  min-width: 28px;
+  height: 20px;
   padding: 0 4px;
   place-items: center;
   border-radius: var(--r-1);
-  background: var(--fm-hover);
-  font-size: var(--fs-10);
-  font-weight: 650;
+  color: var(--fm-rate-ink);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-bold);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -406,8 +422,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px 8px;
-  margin-top: 3px;
+  gap: var(--sp-1) var(--sp-2);
+  margin-top: var(--sp-1);
   color: var(--fm-ink-3);
   font-size: var(--fs-12);
   line-height: 1.35;
@@ -416,7 +432,7 @@
 .lp-cardMetaItem {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: var(--sp-1);
   white-space: nowrap;
 }
 
@@ -437,7 +453,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px 14px;
+  gap: var(--sp-1) var(--sp-3);
   width: 100%;
 }
 
@@ -451,13 +467,13 @@
 .lp-legendItem {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--sp-1);
 }
 
 .lp-legendDot {
   flex: none;
-  width: 6px;
-  height: 6px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--r-full);
 }
 

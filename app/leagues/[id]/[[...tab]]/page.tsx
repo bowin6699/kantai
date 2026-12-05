@@ -17,6 +17,7 @@ import { BracketPanel } from "@/components/league/BracketPanel";
 import { LeagueSeasonPicker, SeasonPillStatic } from "@/components/league/LeagueSeasonPicker";
 import { FavStar } from "@/components/ui/FavStar";
 import { LeagueLogo } from "@/components/ui/LeagueLogo";
+import { EmptyState } from "@/components/ui/States";
 import { zhLeague } from "@/lib/zhNames";
 import { zhCcode } from "@/lib/zhCountries";
 import {
@@ -390,35 +391,25 @@ export default async function LeaguePage({
   }));
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass overflow-clip md:rounded-[10px]"
-      >
-        {/* league header */}
-        <div className="flex items-center gap-3 px-4 py-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass overflow-clip">
+        {/* league header：赛季选择器与关注星标的命中区（fm-hit 44）落在 py-3 的留白里 */}
+        <div className="flex items-center gap-3 px-4 py-3">
           <LeagueLogo
             id={d.id}
             name={zhLeague(d.name)}
             size={40}
-            className="h-10 w-10 object-contain"
+            className="size-10 object-contain"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-16 font-semibold leading-tight">
-              {zhLeague(d.name)}
-            </h1>
-            <p
-              className="mt-0.5 flex items-center gap-1 truncate fs-14"
-              style={{ color: "var(--fm-ink-4, var(--fm-ink-3))" }}
-            >
+            <h1 className="truncate fs-16 font-semibold">{zhLeague(d.name)}</h1>
+            <p className="mt-1 flex items-center gap-1 truncate fs-14 text-ink-4">
               <span className="truncate">
                 {d.country ? `${zhCcode(d.country)} · ` : ""}
                 {seasonState}
               </span>
               {d.selectedSeason && d.selectedSeason !== d.latestSeason ? (
-                <span
-                  className="shrink-0 rounded-full px-1.5 fs-14 font-semibold"
-                  style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-                >
+                <span className="shrink-0 rounded-full bg-hover px-2 fs-14 font-semibold text-ink-3">
                   历史赛季
                 </span>
               ) : null}
@@ -427,17 +418,12 @@ export default async function LeaguePage({
           <Suspense fallback={<SeasonPillStatic label={d.selectedSeason} />}>
             <LeagueSeasonPicker seasons={seasons} selected={d.selectedSeason} />
           </Suspense>
-          <FavStar kind="league" id={d.id} name={d.name} size={19} />
+          <FavStar kind="league" id={d.id} name={d.name} label={zhLeague(d.name)} size={19} />
         </div>
 
         {data.localMirror && (
-          <div
-            className="mx-3 mb-2 mt-1 flex items-start gap-1.5 rounded-[8px] px-2.5 py-1.5 fs-14 leading-relaxed"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-          >
-            <span className="shrink-0 font-semibold" style={{ color: "var(--link)" }}>
-              本地存档
-            </span>
+          <div className="mx-3 mb-2 mt-1 flex items-start gap-2 rounded-sm bg-hover px-3 py-2 fs-14 text-ink-3">
+            <span className="shrink-0 font-semibold text-link">本地存档</span>
             <span>
               上游暂时取不到联赛数据，以下内容来自我们的夜间存档（积分榜与球员榜，不含赛程）。
             </span>
@@ -458,9 +444,10 @@ export default async function LeaguePage({
                     form={form}
                     collapseAfter={8}
                   />
+                  {/* 独立文字链接：链接本身撑到 44 高（不用伪元素外扩，免得盖住上一行） */}
                   <a
                     href={leagueHref("table")}
-                    className="link-more block py-2 text-center lg:hidden"
+                    className="link-more fm-focus-inset flex min-h-row items-center justify-center lg:hidden"
                   >
                     查看完整积分榜 →
                   </a>
@@ -469,21 +456,13 @@ export default async function LeaguePage({
               {tables.all.length === 0 && !hasBracket && (
                 <div className="min-w-0 lg:col-start-1 lg:row-start-1">
                   <SectionTitle>赛事概览</SectionTitle>
-                  <div
-                    className="rounded-[12px] border p-4 fs-14 leading-relaxed break-words"
-                    style={{
-                      background: "var(--fm-card)",
-                      borderColor: "var(--fm-line)",
-                      color: "var(--fm-ink-3)",
-                    }}
-                  >
+                  <div className="m-3 break-words rounded-lg border border-line bg-card p-4 fs-14 text-ink-3 lg:mx-0">
                     本赛事为淘汰制杯赛，暂无联赛积分榜。
                     <br />
                     赛程与赛果见右侧；也可切换到「赛程」标签查看全部比赛。
                     <a
                       href={leagueHref("fixtures")}
-                      className="mt-2 block font-medium"
-                      style={{ color: "var(--link)" }}
+                      className="fm-hit mt-2 block w-fit font-medium text-link hover:underline"
                     >
                       查看全部赛程 →
                     </a>
@@ -496,7 +475,7 @@ export default async function LeaguePage({
                   <FixturesList matches={overviewFixtures} />
                   <a
                     href={leagueHref("fixtures")}
-                    className="link-more flex items-center justify-center py-2"
+                    className="link-more fm-focus-inset flex min-h-row items-center justify-center"
                   >
                     查看全部赛程 →
                   </a>
@@ -543,12 +522,7 @@ export default async function LeaguePage({
             (playoff ? (
               <BracketPanel playoff={playoff} />
             ) : (
-              <p
-                className="px-4 py-6 text-center fs-14"
-                style={{ color: "var(--fm-ink-4, var(--fm-ink-3))" }}
-              >
-                该赛事暂无淘汰赛对阵图。
-              </p>
+              <EmptyState compact title="该赛事暂无淘汰赛对阵图。" />
             ))}
         </div>
       </div>
@@ -556,13 +530,11 @@ export default async function LeaguePage({
   );
 }
 
+/* 区块标题：页面 h1 是联赛名，区块用 h2（读屏可按标题跳转） */
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <div
-      className="mt-1 border-b px-4 pb-1.5 pt-3 fs-14 font-semibold"
-      style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-2)" }}
-    >
+    <h2 className="mt-1 border-b border-line px-4 pb-2 pt-3 fs-14 font-semibold text-ink-2">
       {children}
-    </div>
+    </h2>
   );
 }

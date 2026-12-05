@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { RecentRow } from "./RecentRow";
 import { zhLeague } from "@/lib/zhNames";
-import { FOCUS, SectionTitle } from "./ui";
+import { CHIP, CHIP_OFF, CHIP_ON, SectionTitle } from "./ui";
+import { EmptyState } from "@/components/ui/States";
 import type { RecentMatch } from "@/components/team/types";
 
 type Chip = { id: number | "all"; name: string; count: number };
@@ -29,12 +30,8 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
 
   if (matches.length === 0) {
     return (
-      <div
-        data-p8="matches"
-        className="px-4 py-10 text-center fs-14"
-        style={{ color: "var(--fm-ink-4)" }}
-      >
-        暂无比赛记录
+      <div data-p8="matches">
+        <EmptyState compact title="暂无比赛记录" />
       </div>
     );
   }
@@ -54,11 +51,7 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
     <div data-p8="matches">
       <SectionTitle
         right={
-          <span
-            data-p8="match-count"
-            className="shrink-0 fs-14 tabular-nums"
-            style={{ color: "var(--fm-ink-4)" }}
-          >
+          <span data-p8="match-count" className="shrink-0 fs-14 tabular-nums text-ink-4">
             {shown.length} 场
           </span>
         }
@@ -70,18 +63,14 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
         data-p8="league-filter"
         role="group"
         aria-label="赛事筛选"
-        className="fm-no-scrollbar flex gap-1.5 overflow-x-auto px-4 pb-2"
+        className="fm-no-scrollbar flex gap-2 overflow-x-auto px-4 py-2"
       >
         <button
           type="button"
           data-p8-item
           aria-pressed={league === "all"}
           onClick={() => pick("all")}
-          className={`${FOCUS} shrink-0 rounded-full px-2.5 py-[3px] fs-14 font-semibold transition-colors`}
-          style={{
-            background: league === "all" ? "var(--fm-ink)" : "var(--fm-hover)",
-            color: league === "all" ? "var(--fm-card)" : "var(--fm-ink-2)",
-          }}
+          className={`${CHIP} ${league === "all" ? CHIP_ON : CHIP_OFF}`}
         >
           全部 {matches.length}
         </button>
@@ -94,11 +83,7 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
               data-p8-item
               aria-pressed={on}
               onClick={() => pick(c.id)}
-              className={`${FOCUS} shrink-0 rounded-full px-2.5 py-[3px] fs-14 font-semibold transition-colors`}
-              style={{
-                background: on ? "var(--fm-ink)" : "var(--fm-hover)",
-                color: on ? "var(--fm-card)" : "var(--fm-ink-2)",
-              }}
+              className={`${CHIP} ${on ? CHIP_ON : CHIP_OFF}`}
             >
               {c.name} {c.count}
             </button>
@@ -107,9 +92,7 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
       </div>
 
       {shown.length === 0 ? (
-        <p className="px-4 py-10 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-          该赛事暂无出场记录
-        </p>
+        <EmptyState compact title="该赛事暂无出场记录" />
       ) : (
         <div className="pb-1">
           {shown.map((m, i) => (
@@ -119,13 +102,12 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
       )}
 
       {canExpand ? (
-        <div className="px-4 py-2.5">
+        <div className="px-4 py-2">
           <button
             type="button"
             data-p8="expand"
             onClick={() => setExpanded(true)}
-            className={`${FOCUS} w-full rounded-[7px] py-2 fs-14 font-semibold transition-opacity hover:opacity-70`}
-            style={{ background: "var(--fm-hover)", color: "var(--color-brand)" }}
+            className="fm-hit-y h-control w-full rounded-md bg-hover fs-14 font-semibold text-brand-text transition-colors hover:bg-[var(--fm-press)] active:bg-[var(--fm-press)]"
           >
             显示全部 {filtered.length} 场
           </button>

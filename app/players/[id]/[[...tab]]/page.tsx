@@ -262,60 +262,49 @@ export default async function PlayerPage({
   const archivedTransfers = archived?.payload.transfers ?? [];
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
+    <div className="fm-page md:mt-4">
       {archived ? (
         <div
           data-p8="local-archive"
-          className="mx-4 mb-2 rounded-[10px] border px-3 py-2 fs-14 font-semibold leading-relaxed md:mx-0"
-          style={{
-            borderColor: "var(--fm-line)",
-            background: "var(--fm-hover)",
-            color: "var(--fm-ink-2)",
-          }}
+          className="mb-2 rounded-md border border-line bg-hover px-3 py-2 fs-14 font-semibold text-ink-2"
         >
           本地存档 · 上游暂时取不到，以下数据来自我们缓存的存档
         </div>
       ) : null}
       {/* hero + 属性：卡片上半段（sticky 不能放在 overflow-hidden 里，故 tab 栏单独成段） */}
-      <section
-        className="fm-glass overflow-clip md:rounded-t-[10px] md:rounded-b-[10px]"
-        style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
-      >
-        <div className="flex items-center gap-3.5 px-4 py-4">
+      <section className="fm-glass overflow-clip">
+        <div className="flex items-center gap-4 px-4 py-4">
           <PlayerAvatar id={p.id} name={name} size={68} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-20 font-semibold leading-tight">{name}</h1>
-            <div
-              className="mt-1 flex items-center gap-1.5 fs-14"
-              style={{ color: "var(--fm-ink-3)" }}
-            >
+            <h1 className="t-h2 truncate">{name}</h1>
+            <div className="mt-1 flex items-center gap-2 fs-14 text-ink-3">
               {teamId ? (
                 <img
                   src={teamLogo(teamId)}
                   alt=""
-                  width={15}
-                  height={15}
-                  className="h-[15px] w-[15px] object-contain"
+                  width={16}
+                  height={16}
+                  className="size-4 shrink-0 object-contain"
                 />
               ) : null}
               {teamId ? (
-                <Link href={`/teams/${teamId}/overview`} className="truncate">
-                  {zhTeam(teamName)}
+                // 截断放在内层 span：Link 自身不能 overflow:hidden，否则会裁掉 fm-hit 的 44px 伪元素
+                <Link href={`/teams/${teamId}/overview`} className="fm-hit min-w-0">
+                  <span className="block truncate">{zhTeam(teamName)}</span>
                 </Link>
               ) : (
                 <span className="truncate">{zhTeam(teamName)}</span>
               )}
               {position && (
                 <>
-                  <span style={{ color: "var(--fm-ink-4)" }}>·</span>
+                  <span aria-hidden className="text-ink-4">
+                    ·
+                  </span>
                   <span className="shrink-0">{position}</span>
                 </>
               )}
               {p.isCaptain ? (
-                <span
-                  className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold"
-                  style={{ background: "var(--fm-ink-2)", color: "var(--fm-card)" }}
-                >
+                <span className="shrink-0 rounded-sm bg-[var(--fm-ink-2)] px-1 fs-14 font-semibold text-[var(--fm-on-ink)]">
                   队长
                 </span>
               ) : null}
@@ -323,8 +312,7 @@ export default async function PlayerPage({
           </div>
           <Link
             href={`/compare?p1=${p.id}`}
-            className="shrink-0 rounded-full border px-2.5 py-1 fs-14 font-semibold transition-opacity hover:opacity-75"
-            style={{ borderColor: "var(--fm-line)", color: "var(--link)" }}
+            className="fm-hit-y inline-flex h-chip shrink-0 items-center rounded-full border border-line px-3 fs-14 font-semibold text-link transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
             data-p8="compare-link"
             title="与另一位球员对比本赛季数据"
           >
@@ -334,14 +322,11 @@ export default async function PlayerPage({
 
         {/* 属性：两列网格，label 固定宽、value 左对齐（同一列内左边缘恒定） */}
         {rows.length > 0 && (
-          <div
-            className="grid grid-cols-2 gap-x-4 border-t px-4 py-1.5"
-            style={{ borderColor: "var(--fm-line)" }}
-          >
+          <div className="grid grid-cols-2 gap-x-4 border-t border-line px-4 py-2">
             {rows.map((r, i) => (
               <div
                 key={`${r.label}-${i}`}
-                className="grid grid-cols-[60px_1fr] items-baseline gap-1.5 py-[5px]"
+                className="grid grid-cols-[60px_1fr] items-baseline gap-2 py-1"
                 style={{
                   borderBottom:
                     rows.length % 2 === 1 && i === rows.length - 1
@@ -349,9 +334,7 @@ export default async function PlayerPage({
                       : "1px solid var(--fm-line-soft)",
                 }}
               >
-                <span className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-                  {r.label}
-                </span>
+                <span className="fs-14 text-ink-4">{r.label}</span>
                 <span className="truncate fs-14 font-semibold tabular-nums">
                   {r.value}
                 </span>
@@ -365,8 +348,7 @@ export default async function PlayerPage({
 
       <div
         data-p8={`tab-${active}`}
-        className="fm-fade md:rounded-b-[10px] md:border md:border-t-0"
-        style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
+        className="fm-fade bg-card md:rounded-b-lg md:border md:border-t-0 md:border-line"
       >
         {active === "overview" ? <OverviewPanel p={p} playerId={p.id} /> : null}
 
@@ -379,7 +361,7 @@ export default async function PlayerPage({
               playerId={p.id}
               traits={p.traits}
             />
-            <div className="mt-1" style={{ borderTop: "1px solid var(--fm-line)" }}>
+            <div className="mt-1 border-t border-line">
               <PitchPanel
                 shots={p.firstSeasonStats?.shotmap ?? []}
                 keeperShots={p.firstSeasonStats?.keeperShotmap ?? []}
@@ -404,13 +386,8 @@ export default async function PlayerPage({
             />
             {archived && archivedTransfers.length > 0 ? (
               <section data-p8="local-transfers" className="px-4 pb-4">
-                <h2
-                  className="mb-2 mt-1 fs-14 font-semibold"
-                  style={{ color: "var(--fm-ink-2)" }}
-                >
-                  转会记录
-                </h2>
-                <div className="space-y-1.5">
+                <h2 className="mb-2 mt-1 fs-14 font-semibold text-ink-2">转会记录</h2>
+                <div className="space-y-2">
                   {archivedTransfers.map((t, i) => {
                     const fee = transferZh(t.feeText);
                     return (
@@ -421,17 +398,11 @@ export default async function PlayerPage({
                         <span className="min-w-0 flex-1 truncate font-semibold">
                           {zhTeam(t.fromClub) || "—"} → {zhTeam(t.toClub) || "—"}
                         </span>
-                        <span
-                          className="shrink-0 tabular-nums"
-                          style={{ color: "var(--fm-ink-4)" }}
-                        >
+                        <span className="shrink-0 tabular-nums text-ink-4">
                           {t.transferDate ?? ""}
                         </span>
                         {fee ? (
-                          <span
-                            className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold"
-                            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-                          >
+                          <span className="shrink-0 rounded-sm bg-hover px-1 fs-14 font-semibold text-ink-3">
                             {fee}
                           </span>
                         ) : null}

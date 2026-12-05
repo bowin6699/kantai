@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { teamLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
 import { MvChart } from "./MvChart";
-import { FOCUS, SectionTitle, Stack, segStyle } from "./ui";
+import { SEG, SEG_GROUP, SectionTitle, Stack, segStyle } from "./ui";
+import { EmptyState } from "@/components/ui/States";
 import { transferZh, trophyRows, yearRange } from "./labels";
 import type { MarketValue, SeasonEntry, TeamEntry } from "./types";
 import type { TrophyTeam } from "@/components/team/types";
@@ -38,9 +40,7 @@ function SeasonTable({
     return (
       <div data-p8="season-table">
         <SectionTitle>赛季数据</SectionTitle>
-        <p className="px-4 py-8 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-          暂无赛季数据
-        </p>
+        <EmptyState compact title="暂无赛季数据" />
       </div>
     );
   }
@@ -59,8 +59,7 @@ function SeasonTable({
               data-p8="season-scope"
               role="group"
               aria-label="赛季范围"
-              className="flex shrink-0 items-center rounded-[7px] p-0.5"
-              style={{ background: "var(--fm-hover)" }}
+              className={SEG_GROUP}
             >
               {scopes.map((s) => {
                 const on = s.key === scope;
@@ -74,7 +73,7 @@ function SeasonTable({
                       setScope(s.key);
                       setOpen(null);
                     }}
-                    className={`${FOCUS} rounded-[5px] px-2.5 py-1 fs-14 font-semibold transition-colors`}
+                    className={SEG}
                     style={segStyle(on)}
                   >
                     {s.label}
@@ -88,7 +87,7 @@ function SeasonTable({
         赛季数据
       </SectionTitle>
 
-      <div className={`${COLS} px-4 pb-1 fs-14`} style={{ color: "var(--fm-ink-4)" }}>
+      <div className={`${COLS} px-4 pb-1 fs-14 text-ink-4`}>
         <span>赛季</span>
         <span>球队</span>
         <span className="text-right">出场</span>
@@ -104,18 +103,15 @@ function SeasonTable({
           const isOpen = open === key;
           const tours = e.tournamentStats ?? [];
           return (
-            <div key={key}>
+            // ≥1024 多列表格隔行加 surface-2 底（HIG lists-and-tables）；悬停仍由按钮自己的 hover 底覆盖
+            <div key={key} className="lg:even:bg-surface-2">
               <button
                 type="button"
                 data-p8="season-row"
                 onClick={() => setOpen(isOpen ? null : key)}
                 aria-expanded={isOpen}
                 title={tours.length > 0 ? (isOpen ? "收起赛事明细" : "展开赛事明细") : undefined}
-                className={`${COLS} ${FOCUS} w-full px-4 text-left fs-14 transition-colors hover:bg-[var(--fm-hover)]`}
-                style={{
-                  height: 30,
-                  borderTop: "1px solid var(--fm-line-soft)",
-                }}
+                className={`${COLS} fm-focus-inset min-h-row-dense w-full border-t border-line-soft px-4 text-left fs-14 transition-colors hover:bg-hover`}
               >
                 <span className="truncate fs-14 font-semibold tabular-nums">{e.seasonName ?? "—"}</span>
                 <span className="flex min-w-0 items-center gap-1">
@@ -123,9 +119,9 @@ function SeasonTable({
                     <img
                       src={teamLogo(e.teamId)}
                       alt=""
-                      width={13}
-                      height={13}
-                      className="h-[13px] w-[13px] shrink-0 object-contain"
+                      width={16}
+                      height={16}
+                      className="size-4 shrink-0 object-contain"
                     />
                   ) : null}
                   <span className="truncate">{e.team ? zhTeam(e.team, lang) : "—"}</span>
@@ -134,12 +130,13 @@ function SeasonTable({
                 <span className="text-right tabular-nums">{e.goals ?? "—"}</span>
                 <span className="text-right tabular-nums">{e.assists ?? "—"}</span>
                 <span className="text-right font-semibold tabular-nums">{ratingText(e)}</span>
-                <span
-                  aria-hidden
-                  className="text-center fs-14 leading-none"
-                  style={{ color: "var(--fm-ink-4)" }}
-                >
-                  {tours.length > 0 ? (isOpen ? "⌃" : "⌄") : ""}
+                <span aria-hidden className="flex justify-center text-ink-4">
+                  {tours.length > 0 ? (
+                    <ChevronDown
+                      className={`size-3 motion-safe:transition-transform ${isOpen ? "rotate-180" : ""}`}
+                      strokeWidth={2.5}
+                    />
+                  ) : null}
                 </span>
               </button>
 
@@ -148,13 +145,12 @@ function SeasonTable({
                     <div
                       key={`${key}-tour-${ti}`}
                       data-p8="tour-row"
-                      className="flex items-center gap-2 py-[5px] pr-4 fs-14"
-                      style={{ background: "var(--fm-hover)", paddingLeft: 28 }}
+                      className="flex items-center gap-2 bg-hover py-1 pl-7 pr-4 fs-14"
                     >
-                      <span className="min-w-0 flex-1 truncate" style={{ color: "var(--fm-ink-2)" }}>
+                      <span className="min-w-0 flex-1 truncate text-ink-2">
                         {zhLeague(t.leagueName ?? "") || "赛事"}
                       </span>
-                      <span className="shrink-0 tabular-nums" style={{ color: "var(--fm-ink-3)" }}>
+                      <span className="shrink-0 tabular-nums text-ink-3">
                         {t.appearances ?? "—"} 场 · {t.goals ?? "0"} 球 · {t.assists ?? "0"} 助 ·{" "}
                         {t.rating?.rating && t.rating.rating !== "undefined"
                           ? t.rating.rating
@@ -182,40 +178,31 @@ function History({ teams, title = "球队履历" }: { teams: TeamEntry[]; title?
           const tag = transferZh(c.transferType?.text);
           return (
             <div
-              key={`${c.teamId ?? c.team ?? i}`}
-              className="flex h-[30px] items-center gap-2 border-b last:border-0"
-              style={{ borderColor: "var(--fm-line-soft)" }}
+              // 同一球队可能有两段经历（如租借回归），key 带上序号避免重复
+              key={`${c.teamId ?? c.team ?? "team"}-${i}`}
+              className="flex min-h-8 items-center gap-2 border-b border-line-soft last:border-0"
             >
-              <span
-                className="w-[76px] shrink-0 fs-14 tabular-nums"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
+              <span className="w-19 shrink-0 fs-14 tabular-nums text-ink-4">
                 {yearRange(c.startDate, c.endDate, c.active)}
               </span>
               {c.teamId ? (
                 <img
                   src={teamLogo(c.teamId)}
                   alt=""
-                  width={14}
-                  height={14}
-                  className="h-3.5 w-3.5 shrink-0 object-contain"
+                  width={16}
+                  height={16}
+                  className="size-4 shrink-0 object-contain"
                 />
               ) : null}
               <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                 {c.team ? zhTeam(c.team, lang) : "—"}
               </span>
               {tag ? (
-                <span
-                  className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold"
-                  style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-                >
+                <span className="shrink-0 rounded-sm bg-hover px-1 fs-14 font-semibold text-ink-3">
                   {tag}
                 </span>
               ) : null}
-              <span
-                className="w-[86px] shrink-0 text-right fs-14 tabular-nums"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
+              <span className="w-22 shrink-0 text-right fs-14 tabular-nums text-ink-4">
                 {c.appearances ? `${c.appearances} 场` : ""}
                 {c.goals && Number(c.goals) > 0 ? ` · ${c.goals} 球` : ""}
               </span>
@@ -237,20 +224,13 @@ function Trophies({ rows }: { rows: ReturnType<typeof trophyRows> }) {
         {rows.map((t) => (
           <div
             key={t.name}
-            className="flex h-[30px] items-center gap-2 border-b last:border-0"
-            style={{ borderColor: "var(--fm-line-soft)" }}
+            className="flex min-h-8 items-center gap-2 border-b border-line-soft last:border-0"
           >
             <span className="min-w-0 flex-1 truncate fs-14 font-semibold">{zhLeague(t.name, lang)}</span>
-            <span
-              className="max-w-[150px] shrink truncate fs-14 tabular-nums"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
+            <span className="max-w-38 shrink truncate fs-14 tabular-nums text-ink-4">
               {t.seasons.join(" · ")}
             </span>
-            <span
-              className="w-[30px] shrink-0 text-right fs-14 font-semibold tabular-nums"
-              style={{ color: "var(--color-brand)" }}
-            >
+            <span className="w-8 shrink-0 text-right fs-14 font-semibold tabular-nums text-brand-text">
               ×{t.count}
             </span>
           </div>
@@ -284,12 +264,8 @@ export function CareerPanel({
 
   if (!hasSeasons && !hasMv && !hasHistory && !hasCoach && tRows.length === 0) {
     return (
-      <div
-        data-p8="career"
-        className="px-4 py-10 text-center fs-14"
-        style={{ color: "var(--fm-ink-4)" }}
-      >
-        暂无生涯数据
+      <div data-p8="career">
+        <EmptyState compact title="暂无生涯数据" />
       </div>
     );
   }

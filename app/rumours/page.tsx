@@ -40,7 +40,7 @@ export default async function RumoursPage() {
         }
         aside={
           <span
-            className="rounded-full px-2 py-[3px] fs-14 font-semibold"
+            className="inline-flex h-7 items-center rounded-full px-2 fs-14 font-semibold"
             style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
           >
             流言
