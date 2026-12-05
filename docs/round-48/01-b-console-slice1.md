@@ -51,8 +51,15 @@
 - 代码：`git revert <this-commit>` 后 `bash scripts/deploy.sh --local-build`。
 - 仅皮肤：删除 `app/layout.tsx` 的 `import "./b-console.css"` 即回到旧皮肤（外壳组件仍会渲染，需一并回退）。
 
-## 发布记录（部署后回填）
+## 发布记录（2026-12-06 03:02–03:20）
 
-- BUILD_ID：
-- 门禁：本地 38/38、线上 38/38
+- 代码 commit：`cdf1cf6`（切片一）＋ `61997fb`（打磨：SRC 列表底部渐隐、设置图标改滑杆）
+- BUILD_ID：`Vx8HvvhpQnZMV33WwRy1P`（本地构建与服务器远端一致）
+- 门禁：本地 38/38（204.2s，含打磨后重建）；线上 38/38（173.4s，https://kantai.bwin369.fun）
+- 部署：`release.sh --local-build` → GitHub 镜像同步；服务器裸库 `main` 检出 `61997fb`，pm2 online
 - 线上验收：
+  - 首页 200，`b2-rail` 频道轨/状态栏生效，旧 `fm-hero-card` 已无；CSS chunk 新哈希可取（200）
+  - `/match/5795511` 200，B 记分牌/时间轴渲染
+  - 真实 Chrome 截图：`shots/prod-home-1440-light.png`、`prod-home-1440-dark.png`、`prod-home-390-light.png`、`prod-match-1440-light.png`、`prod-match-1440-dark.png`
+  - 390 宽 `scrollWidth=390` 零横向溢出
+- 回滚：`git revert 61997fb cdf1cf6` 后 `bash scripts/deploy.sh --local-build`
