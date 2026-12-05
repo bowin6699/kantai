@@ -31,12 +31,25 @@
 
 ## 4. 门禁与部署
 
-（部署完成后回填：本地 38/38 结果、commit、BUILD_ID、线上状态码、回滚方式）
+- 本地 38/38 门禁：`SUMMARY pass=38 fail=0 耗时 198.9s exit=0`（`ACCEPT_BASE=http://127.0.0.1:3101`，日志 `/tmp/gates-r47.log`）。
+- 生产 38/38 门禁：`SUMMARY pass=38 fail=0 耗时 160.6s exit=0`（`ACCEPT_BASE=https://kantai.bwin369.fun`，日志 `/tmp/gates-r47-prod.log`）。
+- 发布：`DEPLOY_KEY=<user-home>/.ssh/<ssh-key> bash scripts/release.sh --local-build`
+  - GitHub 镜像：`faca3af..25e42a5 main -> main`
+  - 服务器裸库：`1d74a3a..5b4af47 HEAD -> main`，hook 检出 `/www/wwwroot/onefootball`
+  - 远端 BUILD_ID：`D2aXIGb5Vml4PzWtWbSaA`（与本地一致），pm2 onefootball 重启，`home=200`
+- 线上实测：首页 200（780KB，`今日共 515 场赛事 · 覆盖 141 项联赛`、`正在进行 31场`、141 联赛）；
+  `/match/5795543`、`/teams/8456`、`/leagues/47/overview`、`/players/1071179`、`/news`、
+  `/transfers`、`/fifaranking`、`/search`、`/settings`、`/favourites`、`/all-leagues`、`/article` 均 200。
+- 截图证据（`docs/round-47/shots/`）：`prod-home-1440-light.png`、`prod-home-1440-dark.png`、
+  `prod-home-390-light.png`、`prod-match-1440-light.png`、`prod-team-1440-light.png`。
+- 首屏节奏（真实 Chrome，1440）：hero 约 749ms、首批比赛 749ms、60+ 场链接约 1.14s。
 
 ## 5. 已知差异 / 待办
 
-- 门禁脚本中的部分选择器按旧 DOM 编写，重构后可能需要同步基线（见门禁日志）。
 - 顶栏搜索/登录在 1280–1440 偏挤、日期条箭头压边、右栏积分榜「净分」列偏窄，后续微调。
+- 移动端（390）当前为「顶部标签 + 底部比分条」方案，与桌面「左栏+右栏」结构差异较大；
+  B 控制台设计稿（`看台-UI-设计沙盒`）继续冻结，作为下一轮打磨输入。
+- 38/38 门禁在新 DOM 下全部通过，无需改基线。
 
 ## 6. 回滚
 
