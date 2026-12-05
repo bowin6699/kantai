@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import type { KeyboardEvent } from "react";
 import { CountNum } from "@/components/ui/CountNum";
+import { EmptyState } from "@/components/ui/States";
 import type { MatchStats, StatGroup, StatItem } from "@/lib/matchTypes";
 import { useI18n } from "@/lib/i18n";
 
@@ -158,25 +160,51 @@ export function StatsPanel({
   );
 
   if (!show.length) {
-    return (
-      <div className="px-4 py-16 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {t("noData")}
-      </div>
-    );
+    return <EmptyState title={t("noData")} />;
   }
+
+  // 阶段切换是单选（HIG M4）：radiogroup + 漫游 tabindex，方向键 / Home / End 切换并移焦
+  const onPeriodKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = available.indexOf(period);
+    const last = available.length - 1;
+    const next =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? i >= last ? 0 : i + 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? i <= 0 ? last : i - 1
+          : e.key === "Home"
+            ? 0
+            : e.key === "End"
+              ? last
+              : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setPeriod(available[next]);
+    e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[next]?.focus();
+  };
 
   return (
     <div className="pb-2">
       {available.length > 1 && (
-        <div className="flex gap-1.5 px-4 py-3">
+        // 胶囊 28px 高（h-chip），fm-hit-y 把命中区纵向补到 44；换行时行距 16px，扩展区不重叠
+        <div
+          role="radiogroup"
+          aria-label="比赛阶段"
+          onKeyDown={onPeriodKey}
+          className="flex flex-wrap gap-x-2 gap-y-4 px-4 py-3"
+        >
           {available.map((p) => (
             <button
               key={p}
+              type="button"
+              role="radio"
+              aria-checked={period === p}
+              tabIndex={period === p ? 0 : -1}
               onClick={() => setPeriod(p)}
-              className="rounded-full px-3 py-1 fs-14 font-semibold transition-colors"
+              className="fm-hit-y inline-flex h-chip items-center rounded-full px-3 fs-14 font-semibold transition-colors"
               style={{
-                background: period === p ? "var(--color-brand)" : "var(--fm-hover)",
-                color: period === p ? "var(--fm-on-ink)" : "var(--fm-ink-3)",
+                background: period === p ? "var(--blue)" : "var(--fm-hover)",
+                color: period === p ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
               }}
             >
               {PERIOD_ZH[p] ?? p}
@@ -186,8 +214,8 @@ export function StatsPanel({
       )}
 
       <div
-        className="flex items-center justify-between border-b px-4 pb-1.5 fs-14 font-semibold uppercase tracking-wide"
-        style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-4)" }}
+        className="flex items-center justify-between border-b px-4 pb-2 fs-14 font-semibold uppercase tracking-wide"
+        style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-3)" }}
       >
         <span className="truncate">{homeName}</span>
         <span className="truncate">{awayName}</span>
@@ -196,7 +224,7 @@ export function StatsPanel({
       {show.map((g, gi) => (
         <div key={g.title + gi}>
           <div
-            className="mt-2 border-y px-4 py-1.5 fs-14 font-semibold uppercase tracking-wider"
+            className="mt-2 border-y px-4 py-2 fs-14 font-semibold uppercase tracking-wider"
             style={{
               borderColor: "var(--fm-line-soft)",
               background: "var(--fm-hover)",
@@ -232,11 +260,11 @@ function StatRow({ item }: { item: StatItem }) {
   };
 
   return (
-    <div className="hv-line relative px-4 py-[5px]">
+    <div className="hv-line relative px-4 py-1">
       <div data-zoom-inner>
         <div className="flex items-baseline justify-between gap-2">
           <span
-            className="min-w-[38px] fs-14 font-semibold tabular-nums"
+            className="min-w-10 fs-14 font-semibold tabular-nums"
             style={{ color: homeBetter ? "var(--fm-ink)" : "var(--fm-ink-3)" }}
           >
             <CountNum text={display(item.stats[0])} />
@@ -248,27 +276,34 @@ function StatRow({ item }: { item: StatItem }) {
             {label}
           </span>
           <span
-            className="min-w-[38px] text-right fs-14 font-semibold tabular-nums"
+            className="min-w-10 text-right fs-14 font-semibold tabular-nums"
             style={{ color: awayBetter ? "var(--fm-ink)" : "var(--fm-ink-3)" }}
           >
             <CountNum text={display(item.stats[1])} />
           </span>
         </div>
 
-        {/* one track, split proportionally — closer to the upstream visual */}
-        <div className="mt-1 flex h-[4px] overflow-hidden rounded-full" style={{ background: "var(--fm-hover)" }}>
+        {/* 一条轨道按比例切分：主队蓝、客队酒红（与动量图 / xG 图同一套主客色），
+            占优一方满色，落后一方降到 40% 透明度，读数仍靠两侧数字 */}
+        <div
+          aria-hidden
+          className="mt-1 flex h-1 overflow-hidden rounded-full"
+          style={{ background: "var(--fm-hover)" }}
+        >
           <div
             className="fm-bar h-full"
             style={{
               width: `${hPct}%`,
-              background: homeBetter ? "var(--color-brand)" : "var(--fm-ink-4)",
+              background: "var(--blue)",
+              opacity: awayBetter ? 0.4 : 1,
             }}
           />
           <div
             className="fm-bar h-full"
             style={{
               width: `${aPct}%`,
-              background: awayBetter ? "var(--color-brand)" : "var(--fm-ink-4)",
+              background: "var(--garnet)",
+              opacity: homeBetter ? 0.4 : 1,
             }}
           />
         </div>
@@ -282,13 +317,7 @@ function fmt(v: number | string | null | undefined): string {
   return String(v);
 }
 
+/** 整块空态（阵容 / 统计 tab 无数据）：统一走 components/ui/States 的 EmptyState */
 export function Empty({ label }: { label: string }) {
-  return (
-    <div className="flex flex-col items-center gap-1 px-4 py-16">
-      <span className="fs-20 opacity-40">—</span>
-      <p className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {label}
-      </p>
-    </div>
-  );
+  return <EmptyState title={label} />;
 }

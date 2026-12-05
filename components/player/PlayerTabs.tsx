@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { FOCUS } from "./ui";
 
 const TABS = [
   { key: "overview", label: "概览" },
@@ -29,14 +28,14 @@ export function PlayerTabs({
   return (
     <div
       data-p8="tabs"
-      className="sticky top-[56px] z-30 border-b md:border-x"
+      className="sticky top-14 z-30 border-b md:border-x"
       style={{
         // 全局导航会随页面滚走，这里固定吸顶即可（门禁 B2 亦按 top≈0 校验）
         background: "var(--fm-card)",
         borderColor: "var(--fm-line)",
       }}
     >
-      <div className="relative mx-auto flex max-w-[520px]">
+      <div className="relative mx-auto flex max-w-130">
         {TABS.map((t) => {
           const on = t.key === active;
           return (
@@ -47,15 +46,16 @@ export function PlayerTabs({
               data-tab=""
               data-active={on ? "true" : undefined}
               aria-current={on ? "page" : undefined}
-              className={`${FOCUS} t-tab flex-1 py-3 text-center transition-colors`}
-              style={{ color: on ? "var(--color-brand)" : "var(--fm-ink-3)" }}
+              className="t-tab flex min-h-row flex-1 items-center justify-center text-center transition-colors"
+              style={{ color: on ? "var(--fm-accent-text)" : "var(--fm-ink-3)" }}
             >
               {t.label}
             </Link>
           );
         })}
         <span
-          className="pointer-events-none absolute bottom-0 h-[2.5px] rounded-full transition-[left] duration-200"
+          aria-hidden
+          className="pointer-events-none absolute bottom-0 h-0.5 rounded-full motion-safe:transition-[left] motion-safe:duration-200"
           style={{
             background: "var(--of-grad)",
             width: "25%",

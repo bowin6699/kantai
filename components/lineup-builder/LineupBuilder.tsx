@@ -3,7 +3,8 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { FOCUS } from "@/components/player/ui";
+import { SEG, SEG_GROUP, segStyle } from "@/components/player/ui";
+import { EmptyState } from "@/components/ui/States";
 import { zhPosition } from "@/lib/positions";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { PitchBase, PITCH_H, PITCH_W } from "./PitchBase";
@@ -235,21 +236,12 @@ export function LineupBuilder({ teams, initialPool }: Props) {
   return (
     <div className="space-y-3">
       {/* ── 控制条：阵型 + 球队 ─────────────────────────────────────── */}
-      <div
-        className="rounded-[10px] border p-3"
-        style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
-      >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="fm-glass p-3">
+        {/* 换行后上下两排控件的 44px 命中区各外扩 4px，行距 12px 保证互不覆盖 */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
           <div className="flex items-center gap-2">
-            <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
-              阵型
-            </span>
-            <div
-              role="group"
-              aria-label="选择阵型"
-              className="flex items-center rounded-[7px] p-0.5"
-              style={{ background: "var(--fm-hover)" }}
-            >
+            <span className="fs-14 font-semibold text-ink-4">阵型</span>
+            <div role="group" aria-label="选择阵型" className={SEG_GROUP}>
               {FORMATIONS.map((f, i) => {
                 const on = i === formationIdx;
                 return (
@@ -259,12 +251,8 @@ export function LineupBuilder({ teams, initialPool }: Props) {
                     data-lb="formation"
                     aria-pressed={on}
                     onClick={() => changeFormation(i)}
-                    className={`${FOCUS} rounded-[5px] px-2.5 py-1 fs-14 font-semibold transition-colors`}
-                    style={{
-                      background: on ? "var(--fm-card)" : "transparent",
-                      color: on ? "var(--fm-ink)" : "var(--fm-ink-3)",
-                      border: `1px solid ${on ? "var(--fm-line)" : "transparent"}`,
-                    }}
+                    className={SEG}
+                    style={segStyle(on)}
                   >
                     {f.name}
                   </button>
@@ -274,18 +262,15 @@ export function LineupBuilder({ teams, initialPool }: Props) {
           </div>
 
           <div className="flex min-w-0 items-center gap-2">
-            <label
-              htmlFor="lb-team"
-              className="fs-14 font-semibold"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
+            {/* 点「球队」二字也会打开下拉（label 关联到 combobox 按钮），所以同样给 44px 命中区 */}
+            <label htmlFor="lb-team" className="fm-hit fs-14 font-semibold text-ink-4">
               球队
             </label>
             <TeamSelect id="lb-team" teams={teams} value={teamId} onChange={switchTeam} />
           </div>
 
           <div className="ml-auto flex items-center gap-2">
-            <span className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
+            <span aria-live="polite" aria-atomic="true" className="fs-14 tabular-nums text-ink-4">
               已选 {filledCount}/{formation.slots.length}
             </span>
             <button
@@ -293,8 +278,8 @@ export function LineupBuilder({ teams, initialPool }: Props) {
               data-lb="auto"
               onClick={autoFill}
               disabled={!pool || loading}
-              className={`${FOCUS} rounded-[6px] px-2.5 py-1 fs-14 font-semibold transition-opacity disabled:opacity-40`}
-              style={{ background: "var(--color-brand)", color: "var(--fm-on-ink)" }}
+              className="fm-hit-y h-control shrink-0 rounded-md px-3 fs-14 font-semibold transition-opacity disabled:opacity-50"
+              style={{ background: "var(--fm-accent)", color: "var(--fm-on-accent)" }}
             >
               自动填充
             </button>
@@ -303,12 +288,7 @@ export function LineupBuilder({ teams, initialPool }: Props) {
               data-lb="clear"
               onClick={clearAll}
               disabled={filledCount === 0}
-              className={`${FOCUS} rounded-[6px] border px-2.5 py-1 fs-14 font-semibold transition-opacity disabled:opacity-40`}
-              style={{
-                background: "var(--fm-hover)",
-                borderColor: "var(--fm-line)",
-                color: "var(--fm-ink-2)",
-              }}
+              className="fm-hit-y h-control shrink-0 rounded-md border border-line bg-hover px-3 fs-14 font-semibold text-ink-2 transition-opacity disabled:opacity-50"
             >
               清空
             </button>
@@ -317,10 +297,7 @@ export function LineupBuilder({ teams, initialPool }: Props) {
       </div>
 
       {/* ── 球场：低饱和绿茵 + 白色草坪线，节点圆圈放号码、下方放完整中文简称 ── */}
-      <div
-        className="overflow-hidden rounded-[10px] border"
-        style={{ background: "var(--fm-surface-2)", borderColor: "var(--fm-line)" }}
-      >
+      <div className="overflow-hidden rounded-lg border border-line bg-surface-2">
         <div className="lb-pitch">
           <PitchCanvas
             slots={formation.slots}
@@ -332,15 +309,9 @@ export function LineupBuilder({ teams, initialPool }: Props) {
       </div>
 
       {/* ── 球员选择面板：号码 + 中文名 + 中文位置 ─────────────────── */}
-      <div
-        className="rounded-[10px] border"
-        style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
-      >
-        <div
-          className="flex items-center justify-between gap-2 border-b px-4 py-2.5"
-          style={{ borderColor: "var(--fm-line)" }}
-        >
-          <div className="min-w-0 fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
+      <div className="fm-glass overflow-hidden" aria-busy={loading || undefined}>
+        <div className="fm-card-head justify-between">
+          <div className="min-w-0 fs-14 font-semibold text-ink">
             {activeSlotDef
               ? `选择${activeSlotDef.label}（${GROUP_ZH[activeSlotDef.group]}）`
               : "点击球场上的位置开始选人"}
@@ -349,8 +320,7 @@ export function LineupBuilder({ teams, initialPool }: Props) {
             <button
               type="button"
               onClick={() => assign(activeSlotDef.id, undefined)}
-              className={`${FOCUS} shrink-0 rounded-[6px] px-2 py-0.5 fs-14 font-semibold`}
-              style={{ color: "var(--color-live)" }}
+              className="fm-hit-y h-7 shrink-0 rounded-sm px-2 fs-14 font-semibold text-[var(--fm-red-text)] transition-colors hover:bg-hover"
             >
               移除
             </button>
@@ -358,38 +328,31 @@ export function LineupBuilder({ teams, initialPool }: Props) {
         </div>
 
         {loading ? (
-          <p className="px-4 py-6 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
+          <p role="status" className="px-card-x py-8 text-center fs-14 text-ink-3">
             正在载入阵容…
           </p>
         ) : !activeSlotDef ? (
-          <p className="px-4 py-6 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            {autoFilled
-              ? "已自动填充，可点任意位置换人"
-              : "选阵型 → 点位置 → 从列表中挑人"}
-          </p>
+          <EmptyState
+            compact
+            title={autoFilled ? "已自动填充，可点任意位置换人" : "选阵型 → 点位置 → 从列表中挑人"}
+          />
         ) : candidates.length === 0 ? (
-          <p className="px-4 py-6 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            该位置暂无可选球员
-          </p>
+          <EmptyState compact title="该位置暂无可选球员" />
         ) : (
-          <ul className="fm-no-scrollbar max-h-[260px] overflow-y-auto">
+          <ul className="fm-no-scrollbar max-h-65 overflow-y-auto">
             {candidates.map((m) => (
               <li key={m.id}>
                 <button
                   type="button"
                   data-lb="candidate"
                   onClick={() => assign(activeSlotDef.id, m)}
-                  className={`${FOCUS} flex w-full items-center gap-3 px-4 py-2 text-left fs-14 transition-colors hover:bg-[var(--fm-hover)]`}
-                  style={{ color: "var(--fm-ink)" }}
+                  className="group fm-focus-inset flex min-h-row-dense w-full items-center gap-3 px-card-x py-2 text-left fs-14 text-ink transition-colors hover:bg-hover"
                 >
-                  <span
-                    className="w-5 shrink-0 text-center fs-12 tabular-nums"
-                    style={{ color: "var(--fm-ink-4)" }}
-                  >
+                  <span className="w-5 shrink-0 text-center fs-12 tabular-nums text-ink-4 group-hover:text-ink-3">
                     {m.shirtNumber ?? ""}
                   </span>
                   <span className="min-w-0 flex-1 truncate">{playerNameZh(m.name)}</span>
-                  <span className="shrink-0 fs-12" style={{ color: "var(--fm-ink-3)" }}>
+                  <span className="shrink-0 fs-12 text-ink-3">
                     {playerPositionZh(m, activeSlotDef.group)}
                   </span>
                 </button>
@@ -399,7 +362,7 @@ export function LineupBuilder({ teams, initialPool }: Props) {
         )}
       </div>
 
-      <p className="px-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+      <p className="px-1 fs-14 text-ink-4">
         阵容仅保存在当前页面，刷新后重置。球员资料来自公开数据源。
       </p>
     </div>
@@ -426,7 +389,7 @@ function PitchCanvas({
 }) {
   return (
     <div className="px-3 py-4">
-      <div className="relative mx-auto" style={{ maxWidth: 720 }}>
+      <div className="relative mx-auto max-w-180">
         <svg
           viewBox={`0 0 ${PITCH_W} ${PITCH_H}`}
           className="block h-auto w-full"
@@ -451,7 +414,8 @@ function PitchCanvas({
                 aria-pressed={on}
                 onClick={() => onSlotClick(slot.id)}
                 title={chosen ? playerNameZh(chosen.name) : `${slot.label}（未选）`}
-                className={`${FOCUS} lb-node absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full transition-[background-color,border-color,box-shadow] duration-150`}
+                // fm-hit：圆钮视觉 26–46px 不变，透明 ::before 把可点区扩到 44px（标签 span 不接收指针）
+                className="lb-node fm-hit absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full motion-safe:transition-[background-color,border-color,box-shadow] motion-safe:duration-150"
                 style={{
                   // 球场是 105×68 的横置长方形：`slot.x` 是纵深（本方门→对方门）
                   // 映射到水平方向，`slot.y` 是横向（上边线→下边线）映射到垂直方向。
@@ -460,22 +424,22 @@ function PitchCanvas({
                   width: "var(--lb-node-size)",
                   height: "var(--lb-node-size)",
                   background: chosen
-                    ? "var(--color-brand)"
+                    ? "var(--fm-accent)"
                     : "color-mix(in srgb, var(--fm-card) 82%, transparent)",
                   border: chosen
                     ? "2px solid color-mix(in srgb, var(--fm-card) 72%, transparent)"
                     : "1.5px dashed color-mix(in srgb, var(--fm-ink-4) 78%, transparent)",
                   boxShadow: on
-                    ? "0 0 0 4px color-mix(in srgb, var(--color-brand) 32%, transparent), 0 4px 12px rgba(15, 23, 42, 0.22)"
-                    : "0 2px 6px rgba(15, 23, 42, 0.16)",
+                    ? "0 0 0 4px color-mix(in srgb, var(--fm-accent) 32%, transparent), var(--sh-2)"
+                    : "var(--sh-1)",
                   color: chosen ? "var(--lb-node-ink)" : "var(--fm-ink-3)",
                 }}
               >
                 <span
                   className={
                     chosen
-                      ? "fs-15 font-semibold leading-none tabular-nums"
-                      : "fs-16 font-medium leading-none"
+                      ? "fs-15 font-semibold tabular-nums"
+                      : "fs-16 font-medium"
                   }
                   aria-hidden
                 >
@@ -630,31 +594,28 @@ function TeamSelect({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className={`${FOCUS} flex w-full min-w-[132px] items-center justify-between gap-2 rounded-[6px] border px-2.5 py-1 fs-14 font-semibold transition-[border-color,box-shadow] disabled:opacity-40`}
+        className="fm-hit-y flex h-control w-full min-w-33 items-center justify-between gap-2 rounded-md border bg-hover px-3 fs-14 font-semibold text-ink motion-safe:transition-[border-color,box-shadow] disabled:opacity-50"
         style={{
-          background: "var(--fm-hover)",
-          borderColor: open ? "var(--color-brand)" : "var(--fm-line)",
+          borderColor: open ? "var(--fm-accent)" : "var(--fm-line)",
           boxShadow: open ? "0 0 0 3px var(--color-brand-light)" : "none",
-          color: "var(--fm-ink)",
         }}
       >
         <span className="truncate">{selectedTeam?.name ?? "选择球队"}</span>
         <ChevronDown
           aria-hidden
-          className={`size-3.5 shrink-0 transition-transform duration-150 ${open ? "rotate-180" : ""}`}
-          style={{ color: "var(--fm-ink-3)" }}
+          className={`size-4 shrink-0 text-ink-3 motion-safe:transition-transform motion-safe:duration-150 ${open ? "rotate-180" : ""}`}
         />
       </button>
 
       {open ? (
         <div
-          className="lb-select-panel absolute left-0 top-full z-50 mt-1.5 w-full min-w-full"
+          className="lb-select-panel absolute left-0 top-full z-50 mt-2 w-full min-w-full"
         >
           <ul
             id={listId}
             role="listbox"
             aria-label="球队列表"
-            className="fm-no-scrollbar max-h-[300px] overflow-y-auto p-1"
+            className="fm-no-scrollbar max-h-90 overflow-y-auto p-1"
           >
             {teams.map((team, i) => {
               const on = i === activeIndex;
@@ -670,19 +631,19 @@ function TeamSelect({
                   aria-selected={selected}
                   onClick={() => choose(i)}
                   onPointerEnter={() => setActiveIndex(i)}
-                  className="flex cursor-pointer items-center justify-between gap-2 rounded-[6px] px-2.5 py-1.5 fs-14"
+                  className="flex min-h-row-dense cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 fs-14"
                   style={{
                     background: on ? "var(--fm-hover)" : "transparent",
-                    color: selected ? "var(--color-brand)" : "var(--fm-ink)",
+                    color: selected ? "var(--fm-accent-text)" : "var(--fm-ink)",
                     fontWeight: selected ? 600 : 500,
-                    boxShadow: on ? "inset 2px 0 0 var(--color-brand)" : undefined,
+                    boxShadow: on ? "inset 2px 0 0 var(--fm-accent)" : undefined,
                   }}
                 >
                   <span className="truncate">{team.name}</span>
                   {selected ? (
-                    <Check aria-hidden className="size-3.5 shrink-0" />
+                    <Check aria-hidden className="size-4 shrink-0" />
                   ) : (
-                    <span aria-hidden className="w-3.5 shrink-0" />
+                    <span aria-hidden className="w-4 shrink-0" />
                   )}
                 </li>
               );

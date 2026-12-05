@@ -117,8 +117,8 @@ const GROUPS: FaqGroup[] = [
 
 export default function FaqPage() {
   return (
-    <div className="mx-auto max-w-[820px] px-4 py-5">
-      <h1 className="fs-20 font-semibold leading-tight" style={{ color: "var(--fm-ink)" }}>
+    <div className="mx-auto w-full max-w-[820px] px-gutter py-5">
+      <h1 className="fs-20 font-semibold" style={{ color: "var(--fm-ink)" }}>
         你好，需要什么帮助？
       </h1>
       <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-3)" }}>
@@ -138,26 +138,26 @@ export default function FaqPage() {
       </div>
 
       <div
-        className="mt-4 rounded-[10px] border px-4 py-3"
+        className="mt-4 rounded-md border px-4 py-3"
         style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
       >
         <p className="fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
           还有别的问题？
         </p>
-        <p className="mt-1 fs-14 leading-[1.6]" style={{ color: "var(--fm-ink-2)" }}>
+        <p className="t-body mt-1" style={{ color: "var(--fm-ink-2)" }}>
           有这里没覆盖的疑问、功能建议或数据问题，欢迎通过设置页的联系方式反馈。我们通常会在两个工作日内回复。
         </p>
-        <div className="mt-2.5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-2">
           <Link
             href="/settings"
-            className="rounded-[6px] px-3 py-1.5 fs-14 font-semibold"
-            style={{ background: "var(--color-brand)", color: "var(--fm-on-ink)" }}
+            className="fm-hit inline-flex h-control items-center rounded-sm px-3 fs-14 font-semibold"
+            style={{ background: "var(--color-brand)", color: "var(--fm-on-accent)" }}
           >
             前往设置
           </Link>
           <Link
             href="/lineup-builder"
-            className="rounded-[6px] border px-3 py-1.5 fs-14 font-semibold"
+            className="fm-hit inline-flex h-control items-center rounded-sm border px-3 fs-14 font-semibold"
             style={{
               background: "var(--fm-hover)",
               borderColor: "var(--fm-line)",

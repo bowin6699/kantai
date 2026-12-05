@@ -6,6 +6,7 @@ import {
   PageShell,
   SectionLabel,
 } from "@/components/extra/Shell";
+import { EmptyState } from "@/components/ui/States";
 import { zhCountryOrCode } from "@/lib/zhCountries";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
 import { zhReferee } from "@/lib/zhPlaces";
@@ -63,32 +64,23 @@ function MatchRow({ row }: { row: VenueMatchRow }) {
   return (
     <Link
       href={`/match/${row.id}`}
-      className="block px-4 py-[7px] transition-colors hover:bg-[var(--fm-hover)] hv"
+      className="group hv fm-focus-inset block px-4 py-2 transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
     >
-      <div
-        className="flex items-center gap-2 fs-14 tabular-nums"
-        style={{ color: "var(--fm-ink-4)" }}
-      >
-        <span className="w-[86px] shrink-0 font-semibold">{kickoffText(row.utc_time)}</span>
+      {/* 次级文字在悬停底上换 ink-3，保持 4.5:1 */}
+      <div className="flex items-center gap-2 fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
+        <span className="w-22 shrink-0 font-semibold">{kickoffText(row.utc_time)}</span>
         <span className="truncate">{league || "—"}</span>
       </div>
-      <div className="mt-0.5 flex items-center gap-2">
+      <div className="mt-1 flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate fs-14 font-semibold text-ink-2">{home}</span>
         <span
-          className="min-w-0 flex-1 truncate fs-14 font-semibold"
-          style={{ color: "var(--fm-ink-2)" }}
-        >
-          {home}
-        </span>
-        <span
-          className="shrink-0 fs-14 font-semibold tabular-nums"
-          style={{ color: isFinished(row) ? "var(--fm-ink)" : "var(--fm-ink-4)" }}
+          className={`shrink-0 fs-14 font-semibold tabular-nums ${
+            isFinished(row) ? "text-ink" : "text-ink-4 group-hover:text-ink-3"
+          }`}
         >
           {scoreText(row)}
         </span>
-        <span
-          className="min-w-0 flex-1 truncate text-right fs-14 font-semibold"
-          style={{ color: "var(--fm-ink-2)" }}
-        >
+        <span className="min-w-0 flex-1 truncate text-right fs-14 font-semibold text-ink-2">
           {away}
         </span>
       </div>
@@ -97,11 +89,7 @@ function MatchRow({ row }: { row: VenueMatchRow }) {
 }
 
 function EmptyRow({ text }: { text: string }) {
-  return (
-    <p className="px-4 py-3 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-      {text}
-    </p>
-  );
+  return <EmptyState compact title={text} />;
 }
 
 function perMatchText(value: number | null): string {
@@ -178,17 +166,16 @@ export default async function RefereePage({
 
   return (
     <PageShell wide>
-      <div className="flex items-center gap-3 px-4 py-3.5">
+      <div className="flex items-center gap-3 px-4 py-3">
         <span
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full fs-14 font-semibold"
-          style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-hover fs-14 font-semibold text-ink-3"
           aria-hidden
         >
           裁判
         </span>
         <div className="min-w-0">
-          <h1 className="truncate fs-20 font-semibold leading-tight">{name}</h1>
-          <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+          <h1 className="truncate fs-20 font-semibold">{name}</h1>
+          <p className="mt-1 fs-14 text-ink-4">
             {[country, referee.league_name ? zhLeague(referee.league_name) : ""]
               .filter(Boolean)
               .join(" · ") || "裁判档案"}
@@ -197,25 +184,17 @@ export default async function RefereePage({
       </div>
 
       {infoCells.length > 0 ? (
-        <div className="grid grid-cols-2 gap-1.5 px-4 pb-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-2 px-4 pb-3 sm:grid-cols-3">
           {infoCells.map((cell) => (
-            <div
-              key={cell.label}
-              className="min-w-0 rounded-[8px] px-3 py-2"
-              style={{ background: "var(--fm-hover)" }}
-            >
-              <div
-                className="fs-14 font-semibold uppercase tracking-wide"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
+            <div key={cell.label} className="min-w-0 rounded-sm bg-hover px-3 py-2">
+              {/* 标签压在 hover 底上：ink-4 只有 4.39:1，换 ink-3 */}
+              <div className="fs-14 font-semibold uppercase tracking-wide text-ink-3">
                 {cell.label}
               </div>
-              <div
-                className="mt-0.5 fs-14 font-semibold leading-snug"
-                style={{ color: "var(--fm-ink-2)" }}
-              >
+              <div className="mt-1 fs-14 font-semibold text-ink-2">
                 {cell.href ? (
-                  <Link href={cell.href} className="hover:underline">
+                  /* 单独成行的链接：fm-hit 把命中区补到 44（落在格子留白和格间距里） */
+                  <Link href={cell.href} className="fm-hit inline-block hover:underline">
                     {cell.value}
                   </Link>
                 ) : (

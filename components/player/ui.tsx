@@ -1,13 +1,13 @@
 import { Children, type ReactNode } from "react";
 
 /**
- * 键盘焦点样式（全站没有 `:focus-visible` 规则，新增交互元素自己带上）。
- * 只用 CSS 变量，不引入新颜色。
+ * 键盘焦点样式：全站已有统一的 `:focus-visible`（2px 主蓝 outline + 2px 偏移，跟随圆角，
+ * 见 app/globals.css），这里不再单独覆盖。保留导出，调用处无需改动。
+ * 贴着 overflow 容器边缘的行改用 `fm-focus-inset`。
  */
-export const FOCUS =
-  "outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--color-brand)]";
+export const FOCUS = "";
 
-/** 模块标题行（11.5px / 粗体 / 弱色），右侧可挂一个控件 */
+/** 模块标题行（14px / 半粗 / 弱色），右侧可挂一个控件 */
 export function SectionTitle({
   children,
   right,
@@ -44,6 +44,20 @@ export function Stack({ children }: { children: ReactNode }) {
  * 选中态用卡片色 + 1px 细线：`--fm-card` 与 `--fm-hover` 在暗色下只差一点，
  * 只靠底色区分会看不见。
  */
+/** 分段控件外框：hover 底 + 4px 内边距，总高 36（与 h-control 一致） */
+export const SEG_GROUP = "flex shrink-0 items-center rounded-md bg-hover p-1";
+/** 分段按钮：视觉 28 高；按钮左右相邻，fm-hit-y 只把命中区纵向扩到 44 */
+export const SEG = "fm-hit-y h-7 shrink-0 rounded-sm px-3 fs-14 font-semibold transition-colors";
+
+/**
+ * 筛选 chip（赛事筛选、射门类型筛选）：视觉 32 高（h-chip），fm-hit 把命中区扩到 44。
+ * 横向滚动容器会裁掉伪元素，容器要留 `py-2`（上下各 8px ≥ 扩展的 6px）。
+ */
+export const CHIP =
+  "fm-hit inline-flex h-chip shrink-0 items-center rounded-full px-3 fs-14 font-semibold transition-colors";
+export const CHIP_ON = "bg-ink text-[var(--fm-on-ink)]";
+export const CHIP_OFF = "bg-hover text-ink-2 hover:bg-[var(--fm-press)]";
+
 export const segStyle = (on: boolean) => ({
   background: on ? "var(--fm-card)" : "transparent",
   color: on ? "var(--fm-ink)" : "var(--fm-ink-3)",

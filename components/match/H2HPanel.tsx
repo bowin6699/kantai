@@ -6,19 +6,15 @@ import { teamLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
 import type { FmTableRow } from "@/lib/fotmob";
+import { EmptyState } from "@/components/ui/States";
 
 export function H2HPanel({ matches }: { matches: H2HMatch[] }) {
   const { t, lang } = useI18n();
-  if (!matches?.length)
-    return (
-      <div className="px-4 py-12 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {t("noData")}
-      </div>
-    );
+  if (!matches?.length) return <EmptyState title={t("noData")} />;
 
   return (
     <div className="px-3 py-3">
-      <div className="mb-1.5 px-1 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
+      <div className="mb-2 px-1 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
         {t("h2h")}
       </div>
       {matches.slice(0, 12).map((m, i) => {
@@ -41,12 +37,12 @@ export function H2HPanel({ matches }: { matches: H2HMatch[] }) {
             <img
               src={teamLogo(m.home?.id ?? 0)}
               alt=""
-              width={15}
-              height={15}
-              className="h-[15px] w-[15px] object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+              width={16}
+              height={16}
+              className="size-4 shrink-0 object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
             />
             <span
-              className="min-w-[46px] rounded-[4px] px-1 py-0.5 text-center fs-14 font-semibold tabular-nums"
+              className="grid h-6 min-w-12 shrink-0 place-items-center rounded-sm px-1 fs-14 font-semibold tabular-nums"
               style={{ background: "var(--fm-hover)" }}
             >
               {m.status?.scoreStr || "vs"}
@@ -54,9 +50,9 @@ export function H2HPanel({ matches }: { matches: H2HMatch[] }) {
             <img
               src={teamLogo(m.away?.id ?? 0)}
               alt=""
-              width={15}
-              height={15}
-              className="h-[15px] w-[15px] object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+              width={16}
+              height={16}
+              className="size-4 shrink-0 object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
             />
             <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
               {zhTeam(m.away?.name, lang)}
@@ -99,17 +95,12 @@ export function TablePanel({
   leagueId: number;
 }) {
   const { t, lang } = useI18n();
-  if (!rows?.length)
-    return (
-      <div className="px-4 py-12 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {t("noData")}
-      </div>
-    );
+  if (!rows?.length) return <EmptyState title={t("noData")} />;
 
   return (
     <div className="px-1 py-2">
       <div
-        className="flex items-center gap-1 px-2 pb-1.5 fs-14 font-semibold uppercase"
+        className="flex items-center gap-1 px-2 pb-2 fs-14 font-semibold uppercase"
         style={{ color: "var(--fm-ink-4)" }}
       >
         <span className="w-5 text-center">#</span>
@@ -129,7 +120,8 @@ export function TablePanel({
             key={r.id}
             href={`/teams/${r.id}/overview`}
             data-srow=""
-            className="flex items-center gap-1 rounded-[5px] px-2 py-[6px]"
+            // 数据表行：min-h-row-dense = 触屏 44 / 精确指针桌面 36（原 32px）
+            className="flex min-h-row-dense items-center gap-1 rounded-sm px-2 py-1"
             style={{ background: on ? "var(--fm-hover)" : "transparent" }}
           >
             <span className="flex w-5 items-center justify-center">
@@ -143,18 +135,18 @@ export function TablePanel({
                 {r.idx}
               </span>
             </span>
-            <span data-srow-pop="" className="flex min-w-0 flex-1 items-center gap-1.5">
+            <span data-srow-pop="" className="flex min-w-0 flex-1 items-center gap-2">
               <img
                 src={teamLogo(r.id)}
                 alt=""
                 width={16}
                 height={16}
                 loading="lazy"
-                className="h-4 w-4 object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                className="size-4 shrink-0 object-contain" onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
               />
               <span
-                className="truncate fs-14"
-                style={{ color: "var(--fm-ink)", fontWeight: on ? 800 : 600 }}
+                className={`truncate fs-14 ${on ? "font-bold" : "font-semibold"}`}
+                style={{ color: "var(--fm-ink)" }}
               >
                 {zhTeam(r.name, lang)}
               </span>
@@ -183,7 +175,7 @@ export function TablePanel({
 
       <Link
         href={`/leagues/${leagueId}/table`}
-        className="mt-1 block px-2 py-2 text-center fs-14 font-semibold"
+        className="mt-1 flex min-h-hit items-center justify-center rounded-sm px-2 fs-14 font-semibold hover:bg-hover active:bg-[var(--fm-press)]"
         style={{ color: "var(--link)" }}
       >
         {t("table")} →

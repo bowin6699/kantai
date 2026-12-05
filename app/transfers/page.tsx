@@ -6,6 +6,7 @@ import { playerImage, teamLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { EmptyState, SkeletonRows } from "@/components/ui/States";
 import { clubName, feeLabel, positionLabel, type TransferLike } from "@/lib/transferZh";
 
 type Transfer = TransferLike & { name: string; playerId: number; transferDate: string };
@@ -48,13 +49,16 @@ export default function TransfersPage() {
   }, [rows, q]);
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass md:rounded-[10px]"
-      >
-        <div className="px-4 pb-2 pt-3.5">
+    <div className="mx-auto w-full max-w-[1500px] px-gutter md:mt-4">
+      <div className="fm-glass">
+        <div className="px-4 pb-2 pt-3">
           <h1 className="fs-16 font-semibold">{t("transferNews")}</h1>
-          <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+          <p
+            className="mt-1 fs-14"
+            style={{ color: "var(--fm-ink-4)" }}
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {loading
               ? t("loading")
               : lang === "en"
@@ -72,17 +76,7 @@ export default function TransfersPage() {
         </div>
 
         {loading ? (
-          <div className="px-4 pb-4">
-            {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="flex items-center gap-3 py-3">
-                <div className="fm-skeleton h-8 w-8 rounded-full" />
-                <div className="flex-1">
-                  <div className="fm-skeleton mb-1.5 h-3 w-32" />
-                  <div className="fm-skeleton h-2.5 w-44" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <SkeletonRows rows={5} height={12} label={t("loading")} className="pb-4" />
         ) : (
           <div className="fm-fade lg:grid lg:grid-cols-2 lg:gap-x-6 lg:px-2">
             {filtered.map((r, i) => {
@@ -91,11 +85,11 @@ export default function TransfersPage() {
                 <Link
                   key={`${r.playerId}-${i}`}
                   href={`/players/${r.playerId}`}
-                  className="flex items-center gap-2.5 border-b px-4 py-2.5 transition-colors last:border-0 hover:bg-[var(--fm-hover)] lg:px-3 hv"
+                  className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover lg:px-3"
                   style={{ borderColor: "var(--fm-line-soft)" }}
                 >
                   <span
-                    className="relative grid h-[30px] w-[30px] shrink-0 place-items-center overflow-hidden rounded-full"
+                    className="relative grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-full"
                     style={{ background: "var(--fm-hover)" }}
                   >
                     {/* 头像加载失败时露出中文首字，不留破图 */}
@@ -109,8 +103,8 @@ export default function TransfersPage() {
                     <img
                       src={playerImage(r.playerId)}
                       alt=""
-                      width={30}
-                      height={30}
+                      width={32}
+                      height={32}
                       loading="lazy"
                       decoding="async"
                       className="absolute inset-0 h-full w-full object-cover"
@@ -120,11 +114,11 @@ export default function TransfersPage() {
                     />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-2">
                       <span className="truncate fs-16 font-semibold">{name}</span>
                       {positionLabel(r.position) && (
                         <span
-                          className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold"
+                          className="shrink-0 rounded-sm px-1 fs-14 font-semibold"
                           style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
                         >
                           {positionLabel(r.position)}
@@ -132,29 +126,29 @@ export default function TransfersPage() {
                       )}
                     </div>
                     <div
-                      className="mt-0.5 flex items-center gap-1.5 fs-14"
+                      className="mt-1 flex items-center gap-1 fs-14"
                       style={{ color: "var(--fm-ink-3)" }}
                     >
                       {r.fromClubId && (
                         <img
                           src={teamLogo(r.fromClubId)}
                           alt=""
-                          width={13}
-                          height={13}
+                          width={16}
+                          height={16}
                           loading="lazy"
-                          className="h-[13px] w-[13px] shrink-0 object-contain"
+                          className="h-4 w-4 shrink-0 object-contain"
                         />
                       )}
                       <span className="truncate">{clubName(r.fromClub, lang)}</span>
-                      <span style={{ color: "var(--fm-ink-4)" }}>→</span>
+                      <span style={{ color: "var(--fm-ink-3)" }}>→</span>
                       {r.toClubId && (
                         <img
                           src={teamLogo(r.toClubId)}
                           alt=""
-                          width={13}
-                          height={13}
+                          width={16}
+                          height={16}
                           loading="lazy"
-                          className="h-[13px] w-[13px] shrink-0 object-contain"
+                          className="h-4 w-4 shrink-0 object-contain"
                         />
                       )}
                       <span className="truncate">{clubName(r.toClub, lang)}</span>
@@ -162,15 +156,14 @@ export default function TransfersPage() {
                   </div>
                   <div className="shrink-0 text-right">
                     <div
-                      className="fs-16"
+                      className={`fs-16 ${feeLabel(r, lang).startsWith("€") ? "font-semibold" : "font-medium"}`}
                       style={{
                         color: feeLabel(r, lang).startsWith("€") ? "var(--fm-ink)" : "var(--fm-ink-3)",
-                        fontWeight: feeLabel(r, lang).startsWith("€") ? 600 : 500,
                       }}
                     >
                       {feeLabel(r, lang)}
                     </div>
-                    <div className="fs-14" style={{ color: "var(--fm-ink-4)" }}>
+                    <div className="fs-14" style={{ color: "var(--fm-ink-3)" }}>
                       {(() => {
                         const d = new Date(r.transferDate);
                         return lang === "en"
@@ -186,15 +179,12 @@ export default function TransfersPage() {
               );
             })}
             {!filtered.length && (
-              <div className="col-span-full flex flex-col items-center justify-center px-4 py-12 text-center">
-                <span className="fs-20 opacity-45">⇄</span>
-                <p className="mt-1 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-                  {t("noData")}
-                </p>
-                <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-                  {lang === "en" ? "Try another player or club" : "换个球员或俱乐部再试"}
-                </p>
-              </div>
+              <EmptyState
+                icon="⇄"
+                className="col-span-full py-12"
+                title={t("noData")}
+                hint={lang === "en" ? "Try another player or club" : "换个球员或俱乐部再试"}
+              />
             )}
           </div>
         )}

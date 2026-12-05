@@ -27,8 +27,11 @@ export interface Formation {
 function row(group: SlotKey, label: string, count: number, x: number, prefix: string): Slot[] {
   const out: Slot[] = [];
   for (let i = 0; i < count; i++) {
-    // 单人居中；多人从 0.5 向两侧展开，避免贴边
-    const spread = count === 1 ? 0.5 : 0.12 + (i * (0.76 / (count - 1)));
+    // 单人居中；多人从 0.5 向两侧展开，避免贴边。
+    // 五人一排（3-5-2 中场）时边距收到 0.08：390 宽手机上相邻圆钮间距 ≈45px，
+    // 44px 命中区与名字底托都不会压到下一个位置；四人及以下保持原来的 0.12。
+    const edge = count >= 5 ? 0.08 : 0.12;
+    const spread = count === 1 ? 0.5 : edge + i * ((1 - 2 * edge) / (count - 1));
     out.push({ id: `${prefix}${i}`, group, label, x, y: spread });
   }
   return out;

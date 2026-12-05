@@ -17,7 +17,7 @@ export function MomentumChart({
   homeName: string;
   awayName: string;
 }) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
 
   const geom = useMemo(() => {
     if (!data?.length) return null;
@@ -51,9 +51,18 @@ export function MomentumChart({
 
   const ticks = [15, 30, 45, 60, 75, 90].filter((m) => m <= geom.maxMinute);
 
+  // 图表整体是一张图（role="img"），读屏读摘要：双方各自占优的采样占比（HIG M5）
+  const share = (n: number) => Math.round((n / data.length) * 100);
+  const homeShare = share(data.filter((d) => d.value > 0).length);
+  const awayShare = share(data.filter((d) => d.value < 0).length);
+  const summary =
+    lang === "en"
+      ? `${t("momentum")}: ${homeName} on top about ${homeShare}% of the match, ${awayName} about ${awayShare}%`
+      : `${t("momentum")}：${homeName}占优时间约 ${homeShare}%，${awayName}占优时间约 ${awayShare}%`;
+
   return (
     <div className="border-t px-3 py-3" style={{ borderColor: "var(--fm-line)" }}>
-      <div className="mb-1.5 flex items-center justify-between px-1">
+      <div className="mb-2 flex items-center justify-between px-1">
         <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
           {t("momentum")}
         </span>
@@ -65,29 +74,38 @@ export function MomentumChart({
         </span>
       </div>
 
-      {/* 队名放在图上方一行：直接压在渐变上会看不清，手机上还会和标题行挤在一起 */}
+      {/* 队名放在图上方一行：直接压在渐变上会看不清，手机上还会和标题行挤在一起。
+          队名前加主客色点（主队 --blue 上半区 / 客队 --garnet 下半区），颜色不再是唯一线索 */}
       <div
         className="mb-1 flex items-center justify-between gap-2 px-1 fs-14 font-semibold"
         style={{ color: "var(--fm-ink-3)" }}
       >
-        <span className="truncate">{homeName}</span>
-        <span className="truncate text-right">{awayName}</span>
+        <span className="flex min-w-0 items-center gap-1">
+          <i aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: "var(--blue)" }} />
+          <span className="truncate">{homeName}</span>
+        </span>
+        <span className="flex min-w-0 items-center justify-end gap-1">
+          <span className="truncate text-right">{awayName}</span>
+          <i aria-hidden className="inline-block size-2 shrink-0 rounded-full" style={{ background: "var(--garnet)" }} />
+        </span>
       </div>
 
-      <div className="relative" style={{ height: 92 }}>
+      <div className="relative h-23" role="img" aria-label={summary}>
         <svg
           viewBox={`0 0 100 ${geom.H}`}
           preserveAspectRatio="none"
           className="absolute inset-0 h-full w-full"
+          aria-hidden="true"
         >
+          {/* 主客色与统计条 / xG 图一致：主队 --blue（上半区）、客队 --garnet（下半区） */}
           <defs>
             <linearGradient id="mom-home" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--fm-ink)" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="var(--fm-ink)" stopOpacity="0.03" />
+              <stop offset="0%" stopColor="var(--blue)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--blue)" stopOpacity="0.03" />
             </linearGradient>
             <linearGradient id="mom-away" x1="0" y1="1" x2="0" y2="0">
-              <stop offset="0%" stopColor="var(--fm-signal)" stopOpacity="0.22" />
-              <stop offset="100%" stopColor="var(--fm-signal)" stopOpacity="0.03" />
+              <stop offset="0%" stopColor="var(--garnet)" stopOpacity="0.24" />
+              <stop offset="100%" stopColor="var(--garnet)" stopOpacity="0.03" />
             </linearGradient>
           </defs>
 
@@ -101,7 +119,7 @@ export function MomentumChart({
               y1="0"
               x2={(m / geom.maxMinute) * 100}
               y2={geom.H}
-              stroke="var(--fm-line-soft)"
+              stroke="var(--fm-grid)"
               strokeWidth="0.4"
             />
           ))}
@@ -110,7 +128,7 @@ export function MomentumChart({
             y1={geom.H / 2}
             x2="100"
             y2={geom.H / 2}
-            stroke="var(--fm-line)"
+            stroke="var(--fm-axis)"
             strokeWidth="0.5"
           />
           <path
@@ -144,10 +162,21 @@ export function MomentumChart({
 
       </div>
 
-      <div className="mt-1 flex justify-between px-1 fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
-        {ticks.map((m) => (
-          <span key={m}>{m}&apos;</span>
-        ))}
+      {/* 刻度文字按分钟定位到对应竖线下方（原 justify-between 在比赛不足/超过 90 分钟时对不齐）；
+          靠右边缘的最后一个刻度改为右对齐，避免溢出卡片 */}
+      <div aria-hidden className="relative mt-1 h-5 fs-14 tabular-nums" style={{ color: "var(--fm-axis)" }}>
+        {ticks.map((m) => {
+          const pct = (m / geom.maxMinute) * 100;
+          return (
+            <span
+              key={m}
+              className={`absolute top-0 ${pct > 94 ? "-translate-x-full" : "-translate-x-1/2"}`}
+              style={{ left: `${pct}%` }}
+            >
+              {m}&apos;
+            </span>
+          );
+        })}
       </div>
     </div>
   );

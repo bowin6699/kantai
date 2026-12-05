@@ -4,6 +4,7 @@ import type { MatchEvent } from "@/lib/matchTypes";
 import { hhmm } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { zhPlayer } from "@/lib/zhPlayers";
+import { EmptyState } from "@/components/ui/States";
 import { describeEvent, type EventIcon } from "./eventLabels";
 // 手机端（<640px）的对称网格规则；桌面端完全不应用，见文件内注释
 import "./EventTimeline.css";
@@ -14,13 +15,14 @@ function EventGlyph({ icon }: { icon: EventIcon }) {
     return (
       <span
         aria-hidden
-        className="inline-block h-[12px] w-[9px] shrink-0 rounded-[2px]"
+        className="inline-block h-3 w-2 shrink-0 rounded-xs"
         style={{
           background:
             icon.kind === "card2"
-              ? "linear-gradient(90deg, #e8c020 0 50%, var(--color-live) 50% 100%)"
+              ? "linear-gradient(90deg, var(--gold) 0 50%, var(--fm-red) 50% 100%)"
               : icon.color,
-          boxShadow: "inset 0 0 0 1px rgba(0,0,0,.12)",
+          // 极细内描边让黄牌在白卡上有边（原 rgba 黑 12%，改用墨色令牌混合，深色主题同样成立）
+          boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--fm-ink) 14%, transparent)",
         }}
       />
     );
@@ -28,7 +30,7 @@ function EventGlyph({ icon }: { icon: EventIcon }) {
     return (
       <span
         aria-hidden
-        className="shrink-0 rounded-[3px] px-[3px] fs-12 font-bold leading-[14px] tracking-[0.02em]"
+        className="shrink-0 rounded-xs px-1 fs-12 font-bold tracking-wide"
         style={{ color: icon.color, boxShadow: `inset 0 0 0 1px ${icon.color}` }}
       >
         VAR
@@ -52,12 +54,12 @@ function EventGlyph({ icon }: { icon: EventIcon }) {
     return (
       <span
         aria-hidden
-        className="inline-block h-[6px] w-[6px] shrink-0 rounded-full"
+        className="inline-block size-1.5 shrink-0 rounded-full"
         style={{ background: icon.color }}
       />
     );
   return (
-    <span aria-hidden className="shrink-0 leading-none fs-14" style={{ color: icon.color }}>
+    <span aria-hidden className="shrink-0 fs-14" style={{ color: icon.color }}>
       {glyph}
     </span>
   );
@@ -159,25 +161,22 @@ export function EventTimeline({
           <span>{note}</span>
         </div>
       );
-    return (
-      <div className="px-4 py-10 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        {t("noData")}
-      </div>
-    );
+    return <EmptyState compact title={t("noData")} />;
   }
 
   return (
     <div className="et-timeline mx-auto w-full max-w-[1040px]">
       <div
-        className="flex items-center justify-between border-b px-4 py-2.5 fs-14 font-semibold"
+        className="flex items-center justify-between gap-4 border-b px-4 py-3 fs-14 font-semibold"
         style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-3)" }}
       >
-        <span>{homeName}</span>
-        <span>{awayName}</span>
+        <span className="truncate">{homeName}</span>
+        <span className="truncate text-right">{awayName}</span>
       </div>
 
       <div className="relative px-2 py-2">
         <span
+          aria-hidden
           className="absolute inset-y-2 left-1/2 w-px -translate-x-1/2"
           style={{ background: "var(--fm-line)" }}
         />
@@ -204,12 +203,12 @@ export function EventTimeline({
             return (
               <div
                 key={key}
-                className="fm-rise hv-line relative rounded-[4px] py-1.5"
+                className="fm-rise hv-line relative rounded-sm py-1"
                 style={{ animationDelay: `${Math.min(index * 26, 400)}ms` }}
               >
                 <div data-zoom-inner className="flex items-center justify-center gap-2">
                   <span
-                    className="num grid h-[22px] min-w-[26px] place-items-center rounded-full px-1.5 fs-12 font-semibold"
+                    className="num grid h-6 min-w-7 place-items-center rounded-full px-2 fs-12 font-semibold"
                     style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
                   >
                     {minute}
@@ -231,13 +230,13 @@ export function EventTimeline({
           return (
             <div
               key={key}
-              className="fm-rise hv-line relative rounded-[4px] py-1.5"
+              className="fm-rise hv-line relative rounded-sm py-1"
               style={{ animationDelay: `${Math.min(index * 26, 400)}ms` }}
             >
               {/* 桌面：flex 左主队 / 中轴分钟 / 右客队；手机（<640px）：CSS 改为
                   minmax(0,1fr) 36px minmax(0,1fr) 的三列对称网格，见 EventTimeline.css */}
               <div data-zoom-inner className="et-row-inner flex items-stretch gap-2">
-                <div className="et-col-home flex flex-1 items-center justify-end gap-1.5 pr-1">
+                <div className="et-col-home flex flex-1 items-center justify-end gap-2 pr-1">
                   {isHome === true && (
                     <>
                       {nameNode}
@@ -247,16 +246,17 @@ export function EventTimeline({
                 </div>
 
                 <span
-                  className="et-minute num z-10 grid h-[22px] min-w-[26px] shrink-0 place-items-center rounded-full px-1.5 fs-12 font-semibold"
+                  className="et-minute num z-10 grid h-6 min-w-7 shrink-0 place-items-center rounded-full px-2 fs-12 font-semibold"
                   style={{
-                    background: isGoal ? "var(--color-brand)" : "var(--fm-hover)",
-                    color: isGoal ? "var(--fm-on-ink)" : "var(--fm-ink-3)",
+                    // 进球分钟：蓝色实底 + --fm-on-accent（浅色白字 / 深色深字，两主题都 ≥4.5）
+                    background: isGoal ? "var(--blue)" : "var(--fm-hover)",
+                    color: isGoal ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
                   }}
                 >
                   {minute}
                 </span>
 
-                <div className="et-col-away flex flex-1 items-center gap-1.5 pl-1">
+                <div className="et-col-away flex flex-1 items-center gap-2 pl-1">
                   {isHome === false && (
                     <>
                       <EventGlyph icon={icon} />

@@ -67,16 +67,20 @@ export interface EventDescription {
 
 /* ================================ 图标 ================================ */
 
+/* 颜色全部走令牌，深浅主题自动切换：
+ * · 牌是填充图形：黄牌 --gold（只作填充）、红牌 --fm-red；
+ * · 文字符号（◎ ✕ ⇄ ⚑ ✚）落在白卡上，按文字色令牌取：蓝字 --fm-accent-text、
+ *   信号红 --fm-signal-text、琥珀 --fm-warn（均 ≥4.5）；⚽ 是彩色 emoji，color 不生效。 */
 const DOT: EventIcon = { kind: "dot", color: "var(--fm-ink-4)" };
 const BALL: EventIcon = { kind: "ball", color: "var(--fm-ink)" };
-const OWN_GOAL: EventIcon = { kind: "ownGoal", color: "var(--color-live)" };
-const PENALTY: EventIcon = { kind: "penalty", color: "var(--fm-signal)" };
-const PENALTY_MISS: EventIcon = { kind: "miss", color: "var(--fm-signal)" };
+const OWN_GOAL: EventIcon = { kind: "ownGoal", color: "var(--fm-red-text)" };
+const PENALTY: EventIcon = { kind: "penalty", color: "var(--fm-signal-text)" };
+const PENALTY_MISS: EventIcon = { kind: "miss", color: "var(--fm-signal-text)" };
 const MISS: EventIcon = { kind: "miss", color: "var(--fm-ink-4)" };
-const CARD_YELLOW: EventIcon = { kind: "card", color: "#e8c020" };
-const CARD_RED: EventIcon = { kind: "card", color: "var(--color-live)" };
-const CARD_SECOND: EventIcon = { kind: "card2", color: "#e8c020" };
-const SUB: EventIcon = { kind: "sub", color: "var(--color-brand)" };
+const CARD_YELLOW: EventIcon = { kind: "card", color: "var(--gold)" };
+const CARD_RED: EventIcon = { kind: "card", color: "var(--fm-red)" };
+const CARD_SECOND: EventIcon = { kind: "card2", color: "var(--gold)" };
+const SUB: EventIcon = { kind: "sub", color: "var(--fm-accent-text)" };
 const VAR: EventIcon = { kind: "var", color: "var(--fm-ink-3)" };
 const OFFSIDE: EventIcon = { kind: "offside", color: "var(--fm-ink-3)" };
 const INJURY: EventIcon = { kind: "injury", color: "var(--fm-warn)" };

@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -64,42 +65,42 @@ export function FontScaleMenu({ compact }: { compact?: boolean }) {
     apply(v);
   };
 
+  const zh = lang === "zh";
+  const current = FONT_STEPS.find((s) => s.fs === fs);
+
   return (
     <DropdownMenu>
+      {/* 视觉 36px 高（与顶栏图标按钮一致），fm-hit 扩到 44×44 */}
       <DropdownMenuTrigger
-        title={lang === "zh" ? "字号" : "Text size"}
-        className="flex items-center gap-0.5 rounded-full p-2 fs-14 font-semibold leading-none transition-colors hover:opacity-70"
-        style={{ color: "var(--fm-ink-3)" }}
+        title={zh ? "字号" : "Text size"}
+        aria-label={
+          zh
+            ? `调整字号（当前：${current ? current.zh : "标准"}）`
+            : `Adjust text size (current: ${current ? current.en : "Default"})`
+        }
+        className="fm-hit inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 rounded-md px-2 fs-14 font-semibold text-ink-3 transition-colors hover:bg-hover data-[state=open]:bg-hover"
       >
-        <span className="fs-16 leading-none">A</span>
-        {!compact && <ChevronDown className="size-3 opacity-60" />}
+        <span aria-hidden className="fs-16">A</span>
+        {!compact && <ChevronDown aria-hidden className="size-3 opacity-60" />}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[168px]">
-        <DropdownMenuLabel className="fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
-          {lang === "zh" ? "字号" : "Text size"}
+      <DropdownMenuContent align="end" className="min-w-42">
+        <DropdownMenuLabel className="font-semibold text-ink-4">
+          {zh ? "字号" : "Text size"}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        {FONT_STEPS.map((s) => (
-          <DropdownMenuItem
-            key={s.px}
-            onSelect={() => pick(s.fs)}
-            className={`gap-2 fs-14 ${s.fs === fs ? "font-semibold" : ""}`}
-          >
-            {/* 注意：shadcn 的 DropdownMenuItem 带 `[&_svg:not([class*='text-'])]:text-muted-foreground`，
-                所以勾不能靠父元素 color 隐藏，必须在 svg 上加 text- 类。 */}
-            <Check
-              className={
-                s.fs === fs
-                  ? "size-3.5 text-[var(--color-brand)]"
-                  : "size-3.5 opacity-0"
-              }
-            />
-            <span className="flex-1">{lang === "zh" ? s.zh : s.en}</span>
-            <span className="tabular-nums fs-14" style={{ color: "var(--fm-ink-4)" }}>
-              {s.px}px
-            </span>
-          </DropdownMenuItem>
-        ))}
+        {/* 单选：radio item 自带 aria-checked 与左侧勾号 */}
+        <DropdownMenuRadioGroup value={String(fs)} onValueChange={(v) => pick(Number(v))}>
+          {FONT_STEPS.map((s) => (
+            <DropdownMenuRadioItem
+              key={s.px}
+              value={String(s.fs)}
+              className={s.fs === fs ? "font-semibold" : undefined}
+            >
+              <span className="flex-1">{zh ? s.zh : s.en}</span>
+              <span className="tabular-nums text-ink-3">{s.px}px</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

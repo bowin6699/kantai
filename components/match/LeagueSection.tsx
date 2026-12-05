@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FmLeagueGroup } from "@/lib/fotmob";
 import { LeagueLogo } from "@/components/ui/LeagueLogo";
 import { MatchRow } from "./MatchRow";
@@ -55,6 +55,8 @@ export function LeagueSection({
     onOpenChange?.(next);
   };
   const { lang } = useI18n();
+  /** 折叠按钮 aria-controls 指向的比赛列表 id */
+  const listId = useId();
   // 阶段中文化 + 剥掉联赛名里重复的阶段（如 `… Europa Cup - 8th Finals`）
   const { name: leagueName, stages, rawStages } = stageSummary(
     league.name,
@@ -68,10 +70,11 @@ export function LeagueSection({
     >
       {/* 联赛分组用「一条浅底带 + 细线」分隔，不再套一层卡片：
           嵌套卡片会让长列表出现一块块彼此独立的灰底方块。 */}
-      <div
-        className="fm-grouphead sticky top-[56px] z-20 flex items-center gap-2 px-3"
-        style={{ height: 40 }}
-      >
+      {/* 组头按「列表行」处理：min-h-row（44，原 40）。联赛链接撑满整条高度（fm-hit-y 补齐上下 1px 边线），
+          折叠按钮 24px 视觉 + fm-hit 44×44，扩展区都落在组头自身的盒子里——
+          不能指望伸出组头：相邻的吸顶组头（同为 z-20、DOM 更靠后）会盖住伸出去的部分，实测只剩 40。
+          链接与按钮之间 gap-3（12px）> 按钮横向扩展 10px，互不覆盖。 */}
+      <div className="fm-grouphead sticky top-14 z-20 flex min-h-row items-center gap-3 px-3">
         <Link
           href={
             (league.primaryId ?? league.id) > 0
@@ -82,21 +85,19 @@ export function LeagueSection({
           onClick={(e) => {
             if ((league.primaryId ?? league.id) <= 0) e.preventDefault();
           }}
-          className="flex min-w-0 flex-1 items-center gap-2.5 transition-opacity hover:opacity-75"
+          // 悬停反馈：联赛名加深到 ink-2（不用 opacity，半透明会把次级文字压到 4.5 以下）
+          className="group/league fm-hit-y flex min-w-0 flex-1 items-center gap-2 self-stretch"
         >
           <LeagueLogo
             id={league.id}
             name={zhLeague(leagueName, lang, league.ccode)}
-            size={19}
-            className="h-[19px] w-[19px] shrink-0 object-contain"
+            size={20}
+            className="size-5 shrink-0 object-contain"
           />
-          <span
-            className="truncate t-title"
-            style={{ color: "var(--fm-ink-4)", fontWeight: 500 }}
-          >
+          <span className="t-title truncate font-medium text-ink-4 transition-colors group-hover/league:text-ink-2">
             {league.ccode ? (
               <>
-                <span className="t-label mr-1.5 align-[1px]">
+                <span className="t-label mr-2 align-[1px]">
                   {zhCcode(league.ccode, lang)}
                 </span>
               </>
@@ -105,8 +106,7 @@ export function LeagueSection({
             {stages.length > 0 ? (
               <span
                 data-p9="league-stage"
-                className="ml-1.5 fs-14 font-normal"
-                style={{ color: "var(--fm-ink-4)" }}
+                className="ml-1 fs-14 font-normal text-ink-4 transition-colors group-hover/league:text-ink-2"
               >
                 {" "}
                 {(lang === "en" ? rawStages : stages).join(" / ")}
@@ -118,22 +118,37 @@ export function LeagueSection({
           {league.matches.length} 场
         </span>
         <button
+          type="button"
           onClick={toggle}
-          aria-label={open ? "collapse" : "expand"}
-          className="rounded-md p-1 transition-transform hover:bg-[var(--fm-hover)]"
-          style={{
-            color: "var(--fm-ink-4)",
-            transform: open ? "rotate(0deg)" : "rotate(-90deg)",
-          }}
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-label={
+            lang === "en"
+              ? `${open ? "Collapse" : "Expand"} ${zhLeague(leagueName, lang, league.ccode)}`
+              : `${open ? "收起" : "展开"}${zhLeague(leagueName, lang, league.ccode)}`
+          }
+          className="fm-hit grid size-6 shrink-0 place-items-center rounded-md text-ink-4 transition-colors hover:bg-hover hover:text-ink-3"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className="motion-safe:transition-transform"
+            style={{ transform: open ? "rotate(0deg)" : "rotate(-90deg)" }}
+          >
             <path d="M6 9l6 6 6-6" />
           </svg>
         </button>
       </div>
 
       {open && (
-        <div>
+        <div id={listId}>
           {league.matches.map((m, i) => (
             <MatchRow
               key={m.id}

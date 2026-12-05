@@ -54,8 +54,9 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#1d1d1d" },
+    // 与毛玻璃顶栏下的页底色一致（--fm-page 浅 / 暗），地址栏与页面连成一片
+    { media: "(prefers-color-scheme: light)", color: "#f5f7fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f131a" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -92,15 +93,25 @@ document.documentElement.classList.add("js");})();`,
         />
         <ThemeProvider>
           <I18nProvider>
+            {/* 键盘用户的第一个 Tab：跳过顶栏直达正文。平时移出视口，聚焦时滑入。 */}
+            <a
+              href="#main"
+              data-no-hover=""
+              className="fixed left-3 top-3 z-50 -translate-y-24 rounded-md bg-card px-4 py-3 fs-14 font-semibold text-ink shadow-elev-3 focus:translate-y-0"
+            >
+              跳到主要内容
+            </a>
             <TopNav />
             {/* overflow-x: clip 而不是 hidden：clip 不创建滚动容器，sticky 不受影响；
                 首页头图用负外边距铺满 100vw，会多出「滚动条宽度/2」的溢出，这里裁掉避免横向滚动。 */}
             <div className="w-full overflow-x-clip">
-              <main className="mx-auto w-full max-w-[1400px] px-0 pb-6 md:px-4 md:pb-10">
+              {/* 左右留白交给各页的 fm-page（16/20/24），main 本身不再加 padding */}
+              <main id="main" className="mx-auto w-full max-w-[1400px] scroll-mt-14 pb-6 md:pb-10">
                 {children}
               </main>
-              {/* 全站唯一页脚：与 <main> 同宽居中；移动端给 fixed BottomNav 让出 58px。 */}
-              <div className="pb-[58px] md:pb-0">
+              {/* 全站唯一页脚：与 <main> 同宽居中；移动端给 fixed BottomNav 让出
+                  栏高 56px（h-14）+ 底部安全区（与 BottomNav 的 paddingBottom 一致）。 */}
+              <div className="pb-[calc(var(--spacing)*14_+_max(env(safe-area-inset-bottom),var(--tg-safe-bottom,0px)))] md:pb-0">
                 <SiteFooter />
               </div>
             </div>

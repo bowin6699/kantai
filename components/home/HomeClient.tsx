@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ymd } from "@/lib/fotmob";
+import { shiftDate, ymd } from "@/lib/fotmob";
 import type { FmLeagueGroup, FmMatchesResponse } from "@/lib/fotmob";
 import { DateStrip } from "@/components/match/DateStrip";
 import { useFavourites } from "@/lib/favourites";
@@ -22,6 +22,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { EmptyState, ErrorState } from "@/components/ui/States";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Slot = "all" | "night" | "morning" | "afternoon" | "evening";
 const SLOTS: { key: Slot; label: string; i18n: string; from: number; to: number }[] = [
@@ -606,7 +608,7 @@ export default function HomeClient({
       {/* Round 31.2：居中圆角 · 深蓝球场头卡（与下方三栏同宽同左缘） */}
       <section
         data-reveal
-        className="fm-hero-wrap mx-auto w-full max-w-[1760px] px-3 md:px-5"
+        className="fm-hero-wrap fm-page"
       >
         <div className="fm-hero-card">
           <img
@@ -619,7 +621,8 @@ export default function HomeClient({
           />
           <div className="fm-hero-inner">
             <div className="min-w-0">
-              <p className="of-hero-title">
+              {/* 首页唯一的 h1（之前全页没有标题层级）；样式全部来自 .of-hero-title，元素换掉不影响外观 */}
+              <h1 className="of-hero-title">
                 {isToday
                   ? lang === "zh"
                     ? "今日焦点"
@@ -627,7 +630,7 @@ export default function HomeClient({
                   : lang === "zh"
                     ? "赛程"
                     : "Fixtures"}
-              </p>
+              </h1>
               <p className="of-hero-sub">
                 {lang === "zh"
                   ? `${heroDateText} · ${isToday ? "今日共" : "当日共"} ${totalAll} 场赛事 · 覆盖 ${heroLeagueCount} 项联赛`
@@ -678,7 +681,7 @@ export default function HomeClient({
 
       {/* 实时同步观测钩子：data-home-sync-at 最近成功同步时间戳、data-home-poll-count 成功轮询次数 */}
       <div
-        className="mx-auto mt-4 w-full max-w-[1760px] px-3 md:px-5"
+        className="fm-page mt-4"
         data-home-sync-at={syncAt}
         data-home-poll-count={pollCount}
       >
@@ -687,27 +690,30 @@ export default function HomeClient({
         <aside
           data-reveal
           style={{ "--i": 1 } as React.CSSProperties}
-          className="sticky top-[68px] hidden lg:block"
+          className="sticky top-17 hidden lg:block"
         >
           <LeftRail />
         </aside>
 
-        <div className="mx-auto w-full min-w-0 max-w-[760px] lg:mx-0 lg:max-w-none">
+        <div className="mx-auto w-full min-w-0 max-w-190 lg:mx-0 lg:max-w-none">
       <div
         data-reveal
         style={{ "--i": 2 } as React.CSSProperties}
-        className="fm-glass overflow-clip md:rounded-[10px]"
+        // 圆角由 .fm-glass（层外，var(--fm-radius)）决定；原来的 md:rounded-[10px] 实际从未生效
+        className="fm-glass overflow-clip"
       >
         {/* overflow-clip 而不是 overflow-hidden：后者会让卡片变成滚动容器，
             `sticky top-[60px]` 便相对卡片顶部下移 60px，永久压住第一场比赛行。 */}
         <div
           ref={stickyRef}
           data-stuck={stuck}
-          className="fm-sticky-bar sticky top-[56px] z-30"
+          className="fm-sticky-bar sticky top-14 z-30"
         >
           <DateStrip date={date} onDate={selectDate} />
-          <div className="flex items-center justify-between px-4 pb-2 fs-14 font-medium text-[var(--fm-ink-4)] dark:text-[#E2E8F0]">
-            <span className="flex items-center gap-1.5">
+          {/* pt-1：日历按钮 / 只看关注 的 44px 命中区向上扩 10px，与上方日期格（下方留白 8px）不重叠；
+              下方 pb-2 + chips 滚动条 pt-2 = 16px，正好容下两边的扩展区（10 + 6）。 */}
+          <div className="flex items-center justify-between px-4 pt-1 pb-2 fs-14 font-medium text-ink-4">
+            <span className="flex items-center gap-2">
               {new Date(
                 Number(date.slice(0, 4)),
                 Number(date.slice(4, 6)) - 1,
@@ -718,9 +724,11 @@ export default function HomeClient({
                 month: "long",
               })}
               {/* 轻量日历选择器：跨多天跳转，不挤占 10 天胶囊的布局 */}
+              {/* 视觉 24×24（原 22，对齐 4px 网格）；透明的原生日期输入铺成 44×44 居中，命中区够大但图标不放大。
+                  输入框是透明的，焦点环画在外层 label 上（has-[:focus-visible]）。 */}
               <label
                 title={lang === "zh" ? "选择日期" : "Pick a date"}
-                className="relative inline-grid h-[22px] w-[22px] cursor-pointer place-items-center rounded-[5px] text-[var(--fm-ink-4)] transition-colors hover:bg-[var(--fm-hover)] dark:text-[#9FB0C7]"
+                className="relative inline-grid size-6 cursor-pointer place-items-center rounded-sm text-ink-3 transition-colors hover:bg-hover has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[color:var(--fm-focus)]"
               >
                 <CalendarDays size={14} aria-hidden />
                 <input
@@ -732,37 +740,44 @@ export default function HomeClient({
                     const v = e.target.value;
                     if (v) selectDate(v.replaceAll("-", ""));
                   }}
-                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                  onClick={(e) => {
+                    // 桌面端点在透明输入框的「年月日」段上不会弹出选择器，统一主动打开（不支持的浏览器维持原行为）
+                    try {
+                      e.currentTarget.showPicker?.();
+                    } catch {
+                      /* 非用户手势或跨域 iframe 下会抛错，忽略即可 */
+                    }
+                  }}
+                  className="absolute top-1/2 left-1/2 size-hit -translate-x-1/2 -translate-y-1/2 cursor-pointer opacity-0"
                 />
               </label>
             </span>
             <span className="flex items-center gap-2">
               {hasFavs && (
                 <button
+                  type="button"
+                  aria-pressed={onlyFav}
                   onClick={() => setOnlyFav((v) => !v)}
-                  className="rounded-full px-2.5 py-[3px] fs-14 font-semibold transition-colors"
-                  style={{
-                    background: onlyFav ? "var(--color-brand)" : "var(--fm-hover)",
-                    color: onlyFav ? "var(--fm-on-ink)" : "var(--fm-ink-3)",
-                  }}
+                  className={`fm-hit inline-flex h-6 items-center rounded-full px-2 fs-14 font-semibold transition-colors ${
+                    onlyFav
+                      ? "bg-brand text-[var(--fm-on-accent)]"
+                      : "bg-hover text-ink-3"
+                  }`}
                 >
-                  ★ 只看关注
+                  <span aria-hidden>★</span> 只看关注
                 </button>
               )}
               {hasLive && (
-                <span
-                  className="flex items-center gap-1 font-semibold"
-                  style={{ color: "var(--color-live)" }}
-                >
+                <span className="flex items-center gap-1 font-semibold text-live">
                   <span
-                    className="fm-pulse inline-block h-[5px] w-[5px] rounded-full"
-                    style={{ background: "var(--color-live)" }}
+                    aria-hidden
+                    className="fm-pulse inline-block size-1.5 rounded-full bg-live"
                   />
                   LIVE
                 </span>
               )}
               {!loading && !stale && (
-                <span data-match-count="" className="dark:text-[#9FB0C7]">
+                <span data-match-count="">
                   {lang === "en"
                     ? filtered
                       ? `${total} of ${totalAll} matches`
@@ -778,8 +793,10 @@ export default function HomeClient({
           {/* 筛选 chips：对齐 fotmob 的 直播 / 电视播出 / 开赛时间。
               Round 38：外层不滚动、行尾「全部展开/全部收起」恒定可见；
               只有内层 chips 横向滚动，390 宽下按钮不会被滚出屏。 */}
-          <div className="flex items-center gap-1.5 px-4 pb-2">
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
+          {/* 滚动容器会裁掉 chip 的上下命中扩展（32 → 44 各 6px），所以 py-2 放在滚动容器上；
+              -mx-1 px-1 给首尾 chip 的焦点环留出 4px。chip 之间 8px。 */}
+          <div className="flex items-center gap-2 px-4">
+            <div className="fm-no-scrollbar -mx-1 flex min-w-0 flex-1 items-center gap-2 overflow-x-auto px-1 py-2">
             <Chip
               active={liveOnly}
               onClick={() => {
@@ -795,8 +812,10 @@ export default function HomeClient({
               }}
             >
               <span
-                className="mr-1 inline-block h-[5px] w-[5px] rounded-full align-middle"
-                style={{ background: liveOnly ? "var(--fm-on-ink)" : "var(--color-live)" }}
+                aria-hidden
+                className={`mr-1 inline-block size-1.5 rounded-full ${
+                  liveOnly ? "bg-[var(--fm-on-accent)]" : "bg-live"
+                }`}
               />
               {t("liveNow")}
             </Chip>
@@ -810,37 +829,39 @@ export default function HomeClient({
                     data-chip=""
                     type="button"
                     title="选择转播地区"
-                    className="t-tab inline-flex shrink-0 items-center gap-1 rounded-full bg-[var(--fm-hover)] px-2.5 py-[4px] text-[var(--fm-ink-3)] outline-none dark:bg-[#1E2633] dark:text-[#D8E1EE] dark:ring-1 dark:ring-inset dark:ring-[#2E3A4D]"
+                    className={`t-tab ${CHIP_BASE} gap-1 px-3 ${CHIP_IDLE}`}
                   >
                     {tvRegionName(tvCountry, lang)}
-                    <ChevronDown className="size-2.5 opacity-70" />
+                    <ChevronDown className="size-2.5 opacity-70" aria-hidden />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent
                   align="start"
                   sideOffset={6}
-                  className="max-h-[70vh] min-w-[168px] overflow-y-auto rounded-[10px] border-[var(--fm-line)] bg-[var(--fm-card)]"
+                  className={`max-h-[70vh] min-w-42 overflow-y-auto ${MENU_CLASS}`}
                 >
                   {TV_QUICK_CODES.map((c) => (
                     <DropdownMenuItem
                       key={c}
                       onSelect={() => setTvCountry(c)}
-                      className="gap-1.5 fs-14 font-semibold"
+                      aria-current={c === tvCountry ? "true" : undefined}
+                      className={MENU_ITEM_CLASS}
                     >
-                      <span className="w-3 shrink-0 fs-14" style={{ color: "var(--color-brand)" }}>
+                      <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
                         {c === tvCountry ? "✓" : ""}
                       </span>
                       {tvRegionName(c, lang)}
                     </DropdownMenuItem>
                   ))}
-                  <DropdownMenuSeparator className="bg-[var(--fm-line)]" />
+                  <DropdownMenuSeparator className="bg-line" />
                   {TV_REGIONS.filter((r) => !TV_QUICK_CODES.includes(r.code)).map((r) => (
                     <DropdownMenuItem
                       key={r.code}
                       onSelect={() => setTvCountry(r.code)}
-                      className="gap-1.5 fs-14 font-semibold"
+                      aria-current={r.code === tvCountry ? "true" : undefined}
+                      className={MENU_ITEM_CLASS}
                     >
-                      <span className="w-3 shrink-0 fs-14" style={{ color: "var(--color-brand)" }}>
+                      <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
                         {r.code === tvCountry ? "✓" : ""}
                       </span>
                       {lang === "zh" ? r.zh : r.en}
@@ -854,28 +875,27 @@ export default function HomeClient({
                 <button
                   type="button"
                   title="按开赛时段筛选"
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-full px-3 py-[4px] fs-14 font-semibold outline-none ${
-                    slot === "all"
-                      ? "bg-[var(--fm-hover)] text-[var(--fm-ink-3)] dark:bg-[#1E2633] dark:text-[#D8E1EE] dark:ring-1 dark:ring-inset dark:ring-[#2E3A4D]"
-                      : "bg-[var(--color-brand)] text-[var(--fm-on-ink)]"
+                  className={`${CHIP_BASE} gap-1 px-3 fs-14 font-semibold ${
+                    slot === "all" ? CHIP_IDLE : CHIP_ACTIVE
                   }`}
                 >
                   {t(SLOTS.find((x) => x.key === slot)?.i18n ?? "kickoff")}
-                  <ChevronDown className="size-2.5 opacity-70" />
+                  <ChevronDown className="size-2.5 opacity-70" aria-hidden />
                 </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="start"
                 sideOffset={6}
-                className="min-w-[128px] rounded-[10px] border-[var(--fm-line)] bg-[var(--fm-card)]"
+                className={`min-w-32 ${MENU_CLASS}`}
               >
                 {SLOTS.map((x) => (
                   <DropdownMenuItem
                     key={x.key}
                     onSelect={() => setSlot(x.key)}
-                    className="gap-1.5 fs-14 font-semibold"
+                    aria-current={x.key === slot ? "true" : undefined}
+                    className={MENU_ITEM_CLASS}
                   >
-                    <span className="w-3 shrink-0 fs-14" style={{ color: "var(--color-brand)" }}>
+                    <span aria-hidden className="w-3 shrink-0 fs-14 text-brand-text">
                       {x.key === slot ? "✓" : ""}
                     </span>
                     {t(x.i18n)}
@@ -885,12 +905,13 @@ export default function HomeClient({
             </DropdownMenu>
             {(liveOnly || tvOnly || slot !== "all") && (
               <button
+                type="button"
                 onClick={() => {
                   setLiveOnly(false);
                   setTvOnly(false);
                   setSlot("all");
                 }}
-                className="shrink-0 rounded-full bg-[var(--fm-hover)] px-2 py-[3px] fs-14 font-semibold text-[var(--fm-ink-3)] dark:bg-[#1E2633] dark:text-[#D8E1EE] dark:ring-1 dark:ring-inset dark:ring-[#2E3A4D]"
+                className={`${CHIP_BASE} px-2 fs-14 font-semibold ${CHIP_IDLE}`}
               >
                 {t("clear")}
               </button>
@@ -904,7 +925,7 @@ export default function HomeClient({
                 aria-label={
                   collapsedCount > 0 ? t("expandAll") : t("collapseAll")
                 }
-                className="h-8 shrink-0 rounded-full bg-[var(--fm-hover)] px-2.5 fs-14 font-semibold text-[var(--fm-ink-3)] transition-colors hover:bg-[var(--fm-line-soft)] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#1E2633] dark:text-[#D8E1EE] dark:ring-1 dark:ring-inset dark:ring-[#2E3A4D]"
+                className={`${CHIP_BASE} px-2 fs-14 font-semibold ${CHIP_IDLE} hover:bg-line-soft disabled:cursor-not-allowed disabled:opacity-50`}
               >
                 {collapsedCount > 0 ? t("expandAll") : t("collapseAll")}
               </button>
@@ -915,50 +936,63 @@ export default function HomeClient({
         {stale || (loading && !data) ? (
           <HomeSkeleton />
         ) : err && !data ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-16">
-            <p className="fs-16" style={{ color: "var(--fm-ink-3)" }}>
-              {t("error")} · {err}
-            </p>
-            <button
-              onClick={() => load(date)}
-              className="rounded-full px-4 py-1.5 fs-14 font-semibold text-[var(--fm-on-ink)]"
-              style={{ background: "var(--color-brand)" }}
-            >
-              {t("retry")}
-            </button>
+          // 不再把原始错误串（如「502」）直出给用户：辅文用 ErrorState 默认的「请检查网络后重试」；
+          // 原始错误留在 data-home-error 上便于排查。load 返回 Promise，重试按钮自带忙碌态。
+          <div data-home-error={err}>
+            <ErrorState
+              title={t("error")}
+              onRetry={() => load(date)}
+              retryLabel={t("retry")}
+            />
           </div>
         ) : groups.length === 0 && (onlyFav || liveOnly || tvOnly || slot !== "all") ? (
-          <div className="flex flex-col items-center gap-2 px-4 py-16">
-            <span className="fs-20 opacity-50">☆</span>
-            <p className="fs-16 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-              {liveOnly
+          <EmptyState
+            icon="☆"
+            title={
+              liveOnly
                 ? "此刻没有正在进行的比赛"
                 : tvOnly
                   ? "该地区今天没有电视转播场次"
                   : onlyFav
                     ? "关注的球队今天没有比赛"
-                    : "这个时段没有比赛"}
-            </p>
-            <button
-              onClick={() => {
-                setOnlyFav(false);
-                setLiveOnly(false);
-                setTvOnly(false);
-                setSlot("all");
-              }}
-              className="rounded-full px-4 py-1.5 fs-14 font-semibold text-[var(--fm-on-ink)]"
-              style={{ background: "var(--color-brand)" }}
-            >
-              看全部比赛
-            </button>
-          </div>
+                    : "这个时段没有比赛"
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => {
+                  setOnlyFav(false);
+                  setLiveOnly(false);
+                  setTvOnly(false);
+                  setSlot("all");
+                }}
+                className="fm-press fm-hit-y inline-flex h-control items-center rounded-md bg-brand px-4 fs-14 font-semibold text-[var(--fm-on-accent)]"
+              >
+                看全部比赛
+              </button>
+            }
+          />
         ) : groups.length === 0 ? (
-          <div className="flex flex-col items-center gap-1 px-4 py-20">
-            <span className="fs-20">⚽</span>
-            <p className="fs-16 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-              {t("noMatches")}
-            </p>
-          </div>
+          // 当天没有比赛：给下一步（HIG M6），调用现有的切日逻辑跳到后一天
+          <EmptyState
+            icon="⚽"
+            title={t("noMatches")}
+            action={
+              <button
+                type="button"
+                onClick={() => selectDate(shiftDate(date, 1))}
+                className="fm-press fm-hit-y inline-flex h-control items-center rounded-md bg-brand px-4 fs-14 font-semibold text-[var(--fm-on-accent)]"
+              >
+                {lang === "en"
+                  ? isToday
+                    ? "See tomorrow's matches"
+                    : "See the next day"
+                  : isToday
+                    ? "看明天的比赛"
+                    : "看后一天的比赛"}
+              </button>
+            }
+          />
         ) : (
           <div className="fm-fade" ref={listRef}>
             {groups.map((lg, i) => (
@@ -994,7 +1028,7 @@ export default function HomeClient({
         <aside
           data-reveal
           style={{ "--i": 3 } as React.CSSProperties}
-          className="sticky top-[68px] hidden lg:block"
+          className="sticky top-17 hidden lg:block"
         >
           <RightRail lang={lang} />
         </aside>
@@ -1003,6 +1037,22 @@ export default function HomeClient({
     </>
   );
 }
+
+/* 筛选 chip 共用样式：视觉 32px（h-chip），fm-hit 把命中区补到 44（视觉不放大）。
+   未选：hover 底 + ink-3（hover 底上不能用 ink-4）；暗色加一圈发丝线，chip 在深色卡上才有轮廓。
+   选中：主蓝实底 + on-accent 实色字。横向内边距 8px：390 宽下「直播 / 电视播出 / 开赛时间 + 全部展开」一行放得下。 */
+const CHIP_BASE =
+  "fm-hit inline-flex h-chip shrink-0 items-center rounded-full transition-colors";
+const CHIP_IDLE =
+  "bg-hover text-ink-3 dark:ring-1 dark:ring-inset dark:ring-line";
+const CHIP_ACTIVE = "bg-brand text-[var(--fm-on-accent)]";
+/** 筛选下拉菜单：卡片底 + 发丝线 + 弹层阴影（菜单 → rounded-lg / shadow-elev-3） */
+const MENU_CLASS = "rounded-lg border-line bg-card shadow-elev-3";
+/**
+ * 菜单项：浅底元素自己写按下底色（全局按下态只认 a/button/role=button 等，不含 menuitem）。
+ * 选中项用 aria-current 告诉读屏「当前项」，可见的 ✓ 只是装饰。
+ */
+const MENU_ITEM_CLASS = "gap-2 fs-14 font-semibold active:bg-[var(--fm-press)]";
 
 function Chip({
   active,
@@ -1015,36 +1065,36 @@ function Chip({
 }) {
   return (
     <button
+      type="button"
       data-chip=""
+      aria-pressed={active}
       onClick={onClick}
-      className={`t-tab shrink-0 rounded-full px-2.5 py-[3px] transition-colors ${
-        active
-          ? "bg-[var(--color-brand)] text-[var(--fm-on-ink)]"
-          : "bg-[var(--fm-hover)] text-[var(--fm-ink-3)] dark:bg-[#1E2633] dark:text-[#D8E1EE] dark:ring-1 dark:ring-inset dark:ring-[#2E3A4D]"
-      }`}
+      className={`t-tab ${CHIP_BASE} px-2 ${active ? CHIP_ACTIVE : CHIP_IDLE}`}
     >
       {children}
     </button>
   );
 }
 
+/** 首屏骨架：组头 44px（同 LeagueSection 的 min-h-row）+ 比赛行；读屏只播一句「加载赛程」 */
 function HomeSkeleton() {
   return (
-    <div className="px-3 pb-4">
+    <div role="status" aria-busy="true" className="px-3 pb-4">
+      <span className="sr-only">加载赛程</span>
       {[0, 1, 2].map((s) => (
         <div key={s} className="mb-2">
-          <div className="flex items-center gap-2 py-3">
-            <div className="fm-skeleton h-4 w-4 rounded-full" />
-            <div className="fm-skeleton h-3.5 w-28" />
+          <div className="flex h-11 items-center gap-2">
+            <Skeleton shape="circle" className="size-4" />
+            <Skeleton className="h-4 w-28" />
           </div>
           {[0, 1, 2].map((r) => (
-            <div key={r} className="flex items-center gap-3 py-2.5">
-              <div className="fm-skeleton h-3 w-8" />
+            <div key={r} className="flex items-center gap-3 py-3">
+              <Skeleton className="h-3 w-8" />
               <div className="flex flex-1 flex-col gap-2">
-                <div className="fm-skeleton h-3.5 w-[62%]" />
-                <div className="fm-skeleton h-3.5 w-[48%]" />
+                <Skeleton className="h-4 w-3/5" />
+                <Skeleton className="h-4 w-1/2" />
               </div>
-              <div className="fm-skeleton h-3 w-4" />
+              <Skeleton className="h-3 w-4" />
             </div>
           ))}
         </div>

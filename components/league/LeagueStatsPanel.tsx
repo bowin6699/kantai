@@ -11,6 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { boardLabel } from "@/components/league/LeaguePanels";
+import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/States";
 import { playerImage, teamLogo } from "@/lib/fotmob";
 import { useI18n } from "@/lib/i18n";
 import { zhTeam } from "@/lib/zhNames";
@@ -22,17 +23,14 @@ import type {
 } from "@/lib/leagueStats";
 import { formatStat } from "@/lib/statFormat";
 
-const WEAK = "var(--fm-ink-3)";
-
+/*
+  与联赛页头部的赛季选择器同一套：视觉高度 36（控件档；shadcn 默认尺寸的 36 高本来就压过了
+  旧的 26px 定高），fm-hit 把命中区补到 44；深色下要压过 shadcn 自带的半透明深色底。
+*/
 const TRIGGER_CLASS =
-  "h-[26px] shrink-0 gap-1 rounded-[6px] border px-2 py-0 fs-14 font-semibold tabular-nums";
-const TRIGGER_STYLE = {
-  borderColor: "var(--fm-line)",
-  background: "var(--fm-hover)",
-  color: "var(--fm-ink-2)",
-};
-const CONTENT_CLASS = "rounded-[10px] border-[var(--fm-line)] bg-[var(--fm-card)] fs-14";
-const ITEM_CLASS = "py-1.5 pr-6 fs-14 font-semibold";
+  "fm-hit h-control shrink-0 gap-1 rounded-sm border-line bg-hover px-2 py-0 fs-14 font-semibold tabular-nums text-ink-2 dark:bg-hover dark:hover:bg-hover";
+const CONTENT_CLASS = "rounded-lg border-line bg-card fs-14";
+const ITEM_CLASS = "min-h-row-dense py-2 pr-6 fs-14 font-semibold";
 
 type PositionKey = "all" | "gk" | "def" | "mid" | "att";
 
@@ -93,37 +91,13 @@ type TableResponse = {
   rows?: LeagueStatRow[];
 };
 
+/* 加载 / 失败统一走 components/ui/States（骨架行自带 role=status + aria-busy） */
 function RowsSkeleton() {
-  return (
-    <div className="px-3 py-2" aria-busy="true" aria-label="榜单加载中">
-      {Array.from({ length: 10 }).map((_, i) => (
-        <div key={i} className="flex items-center gap-2 py-1.5">
-          <span className="fm-skeleton h-3 w-3 shrink-0 rounded-[3px]" />
-          <span className="fm-skeleton h-6 w-6 shrink-0 rounded-full" />
-          <span className="fm-skeleton h-3 flex-1 rounded-[3px]" />
-          <span className="fm-skeleton h-3 w-8 shrink-0 rounded-[3px]" />
-        </div>
-      ))}
-    </div>
-  );
+  return <SkeletonRows rows={10} label="榜单加载中" className="px-3 py-2" />;
 }
 
-function ErrorState({ onRetry }: { onRetry: () => void }) {
-  return (
-    <div className="flex flex-col items-center gap-2 px-4 py-10">
-      <p className="fs-14" style={{ color: WEAK }}>
-        数据加载失败
-      </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="rounded-[6px] border px-3 py-1 fs-14 font-semibold transition-colors"
-        style={{ borderColor: "var(--fm-line)", color: "var(--fm-ink-2)" }}
-      >
-        重新加载
-      </button>
-    </div>
-  );
+function LoadError({ onRetry }: { onRetry: () => void }) {
+  return <ErrorState compact title="数据加载失败" retryLabel="重新加载" onRetry={onRetry} />;
 }
 
 export function LeagueStatsPanel({
@@ -266,7 +240,7 @@ export function LeagueStatsPanel({
 
   if (!loadedMeta) {
     if (metaResult?.key === metaKey && metaResult.meta === null) {
-      return <ErrorState onRetry={() => setMetaReload((n) => n + 1)} />;
+      return <LoadError onRetry={() => setMetaReload((n) => n + 1)} />;
     }
     return <RowsSkeleton />;
   }
@@ -276,10 +250,8 @@ export function LeagueStatsPanel({
       <div className="flex flex-wrap items-center gap-2">
         <div className="w-full min-w-0 sm:w-auto sm:flex-1">
           <div className="flex min-w-0 items-center gap-2">
-            <div
-              className="flex shrink-0 items-center gap-0.5 rounded-[7px] p-0.5"
-              style={{ background: "var(--fm-hover)" }}
-            >
+            {/* 分段控件：外框 36（控件档），段按钮视觉 28，fm-hit 补到 44 */}
+            <div className="flex h-control shrink-0 items-center gap-1 rounded-md bg-hover p-1">
               {(
                 [
                   { key: "players", label: "球员" },
@@ -293,12 +265,9 @@ export function LeagueStatsPanel({
                     type="button"
                     onClick={() => changeType(item.key)}
                     aria-pressed={active}
-                    className="rounded-[5px] px-2 py-1 fs-14 font-semibold transition-colors"
-                    style={
-                      active
-                        ? { background: "var(--fm-card)", color: "var(--fm-ink)" }
-                        : { color: "var(--fm-ink-3)" }
-                    }
+                    className={`fm-hit h-7 rounded-sm px-2 fs-14 font-semibold transition-colors ${
+                      active ? "bg-card text-ink shadow-elev-1" : "text-ink-3"
+                    }`}
                   >
                     {item.label}
                   </button>
@@ -306,8 +275,9 @@ export function LeagueStatsPanel({
               })}
             </div>
 
-            <div className="min-w-0 flex-1 overflow-x-auto md:overflow-visible [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <div className="flex w-max items-center gap-1.5 py-1 md:w-auto md:flex-wrap">
+            {/* 横滑条会裁掉命中区伪元素：上下留 8px，32 高的 chip 加 fm-hit 后完整落在容器内 */}
+            <div className="fm-no-scrollbar min-w-0 flex-1 overflow-x-auto md:overflow-visible">
+              <div className="flex w-max items-center gap-2 py-2 md:w-auto md:flex-wrap">
                 {stats.map((entry) => {
                   const active = entry.name === stat;
                   return (
@@ -317,16 +287,9 @@ export function LeagueStatsPanel({
                       onClick={() => changeStat(entry.name)}
                       aria-pressed={active}
                       title={entry.title}
-                      className="shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1 fs-14 font-semibold transition-colors"
-                      style={
-                        active
-                          ? {
-                              borderColor: "var(--color-brand)",
-                              background: "var(--fm-hover)",
-                              color: "var(--color-brand)",
-                            }
-                          : { borderColor: "var(--fm-line)", color: "var(--fm-ink-2)" }
-                      }
+                      className={`fm-hit fm-focus-inset h-chip shrink-0 whitespace-nowrap rounded-full border px-3 fs-14 font-semibold transition-colors ${
+                        active ? "border-brand bg-hover text-brand-text" : "border-line text-ink-2"
+                      }`}
                     >
                       {boardLabel(entry.title)}
                     </button>
@@ -337,17 +300,16 @@ export function LeagueStatsPanel({
           </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           <Select
             value={seasonId === null ? undefined : String(seasonId)}
             onValueChange={(value) => setSeasonId(Number(value))}
           >
-            <SelectTrigger
-              className={TRIGGER_CLASS}
-              style={TRIGGER_STYLE}
-              aria-label="选择赛季"
-            >
-              <SelectValue />
+            <SelectTrigger className={TRIGGER_CLASS} aria-label="选择赛季">
+              {/* 与联赛页头部赛季选择器一致：显式给出选中项文字，水合前也不会只剩箭头（HIG L6） */}
+              <SelectValue>
+                {loadedMeta.seasons.find((season) => season.seasonId === seasonId)?.name}
+              </SelectValue>
             </SelectTrigger>
             <SelectContent align="end" className={CONTENT_CLASS}>
               {loadedMeta.seasons.map((season) => (
@@ -367,12 +329,10 @@ export function LeagueStatsPanel({
               value={position}
               onValueChange={(value) => setPosition(value as PositionKey)}
             >
-              <SelectTrigger
-                className={TRIGGER_CLASS}
-                style={TRIGGER_STYLE}
-                aria-label="筛选位置"
-              >
-                <SelectValue />
+              <SelectTrigger className={TRIGGER_CLASS} aria-label="筛选位置">
+                <SelectValue>
+                  {POSITION_OPTIONS.find((option) => option.value === position)?.label}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent align="end" className={CONTENT_CLASS}>
                 {POSITION_OPTIONS.map((option) => (
@@ -393,25 +353,20 @@ export function LeagueStatsPanel({
       {loading ? (
         <RowsSkeleton />
       ) : error ? (
-        <ErrorState onRetry={() => setRowsReload((n) => n + 1)} />
+        <LoadError onRetry={() => setRowsReload((n) => n + 1)} />
       ) : visibleRows.length === 0 ? (
-        <div className="px-4 py-12 text-center fs-14" style={{ color: WEAK }}>
-          暂无数据
-        </div>
+        <EmptyState compact title="暂无数据" />
       ) : (
         <div className="mt-1 overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
-              <tr
-                className="text-left fs-14 font-semibold"
-                style={{ color: WEAK }}
-              >
-                <th className="w-9 py-1.5 pl-0.5 pr-1 font-semibold">名次</th>
-                <th className="py-1.5 pr-2 font-semibold">{type === "players" ? "球员" : "球队"}</th>
+              <tr className="text-left fs-14 font-semibold text-ink-3">
+                <th className="w-9 py-2 pl-1 pr-1 font-semibold">名次</th>
+                <th className="py-2 pr-2 font-semibold">{type === "players" ? "球员" : "球队"}</th>
                 {type === "players" && (
-                  <th className="hidden py-1.5 pr-2 font-semibold sm:table-cell">球队</th>
+                  <th className="hidden py-2 pr-2 font-semibold sm:table-cell">球队</th>
                 )}
-                <th className="w-20 py-1.5 pr-0.5 text-right font-semibold">数值</th>
+                <th className="w-20 py-2 pr-1 text-right font-semibold">数值</th>
               </tr>
             </thead>
             <tbody>
@@ -426,26 +381,17 @@ export function LeagueStatsPanel({
                 const showSub = subValue !== undefined && subValue !== 0;
 
                 return (
-                  <tr
-                    key={`${row.id}-${index}`}
-                    className="border-t"
-                    style={{ borderColor: "var(--fm-line)" }}
-                  >
-                    <td
-                      className="py-1.5 pl-0.5 pr-1 fs-14 font-semibold tabular-nums"
-                      style={{ color: WEAK }}
-                    >
+                  <tr key={`${row.id}-${index}`} className="border-t border-line">
+                    <td className="py-1 pl-1 pr-1 fs-14 font-semibold tabular-nums text-ink-3">
                       {row.rank}
                     </td>
-                    <td className="py-1.5 pr-2">
+                    <td className="py-0 pr-2">
+                      {/* 链接撑到行高 ≥44（单行球队名原来只有 24 高） */}
                       <Link
                         href={href}
-                        className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-75"
+                        className="fm-focus-inset flex min-h-row-dense min-w-0 items-center gap-2 py-1 transition-opacity hover:opacity-75"
                       >
-                        <span
-                          className="grid h-[24px] w-[24px] shrink-0 place-items-center overflow-hidden rounded-full"
-                          style={{ background: "var(--fm-hover)" }}
-                        >
+                        <span className="grid size-6 shrink-0 place-items-center overflow-hidden rounded-full bg-hover">
                           <img
                             src={isPlayer ? playerImage(row.id) : teamLogo(row.teamId)}
                             alt=""
@@ -453,9 +399,7 @@ export function LeagueStatsPanel({
                             height={24}
                             loading="lazy"
                             className={
-                              isPlayer
-                                ? "h-[24px] w-[24px] rounded-full object-cover"
-                                : "h-[17px] w-[17px] object-contain"
+                              isPlayer ? "size-6 rounded-full object-cover" : "size-4 object-contain"
                             }
                             onError={(e) => {
                               e.currentTarget.style.visibility = "hidden";
@@ -463,14 +407,9 @@ export function LeagueStatsPanel({
                           />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate fs-14 font-semibold leading-tight">
-                            {displayName}
-                          </span>
+                          <span className="block truncate fs-14 font-semibold">{displayName}</span>
                           {isPlayer && teamName && (
-                            <span
-                              className="block truncate fs-14 leading-tight sm:hidden"
-                              style={{ color: WEAK }}
-                            >
+                            <span className="block truncate fs-14 text-ink-3 sm:hidden">
                               {teamName}
                             </span>
                           )}
@@ -478,23 +417,16 @@ export function LeagueStatsPanel({
                       </Link>
                     </td>
                     {isPlayer && (
-                      <td
-                        className="hidden py-1.5 pr-2 fs-14 sm:table-cell"
-                        style={{ color: "var(--fm-ink-2)" }}
-                      >
+                      <td className="hidden py-1 pr-2 fs-14 text-ink-2 sm:table-cell">
                         {teamName || "—"}
                       </td>
                     )}
-                    <td className="py-1.5 pr-0.5 text-right">
+                    <td className="py-1 pr-1 text-right">
                       <span className="block fs-14 font-semibold tabular-nums">
                         {formatValue(row.value, row.format, row.fractions, stat)}
                       </span>
                       {showSub && (
-                        <span
-                          className="block fs-14 tabular-nums"
-                          style={{ color: WEAK }}
-                          title={row.subTitle}
-                        >
+                        <span className="block fs-14 tabular-nums text-ink-3" title={row.subTitle}>
                           {formatValue(subValue, row.subFormat, row.subFractions)}
                         </span>
                       )}

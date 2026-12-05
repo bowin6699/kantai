@@ -7,20 +7,13 @@ import { useI18n } from "@/lib/i18n";
 import { zhTeam } from "@/lib/zhNames";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { LineupPitch, type PitchMode } from "./LineupPitch";
+import { ratingBg } from "@/components/team/rating";
 
-const ratingColor = (r?: number | null): React.CSSProperties => {
-  if (r === null || r === undefined)
-    return { background: "var(--fm-ink-4)", color: "var(--fm-rate-ink)" };
-  const background =
-    r >= 8
-      ? "var(--fm-rate-8)"
-      : r >= 7
-        ? "var(--fm-rate-7)"
-        : r >= 6
-          ? "var(--fm-rate-6)"
-          : "var(--fm-rate-5)";
-  return { background, color: "var(--fm-rate-ink)" };
-};
+// 评分块：底色走全站共用的 ratingBg()（--fm-rate-8/7/6/5），无评分 --fm-rate-none；字色统一 --fm-rate-ink
+const ratingColor = (r?: number | null): React.CSSProperties => ({
+  background: r === null || r === undefined ? "var(--fm-rate-none)" : ratingBg(r),
+  color: "var(--fm-rate-ink)",
+});
 
 export function LineupPanel({ lineup }: { lineup: MatchLineup }) {
   const { t, lang } = useI18n();
@@ -38,21 +31,27 @@ export function LineupPanel({ lineup }: { lineup: MatchLineup }) {
       </div>
 
       {/* pitch + orientation switch */}
-      <div className="flex items-center justify-between px-3 pb-1.5 pt-3">
+      <div className="flex items-center justify-between px-3 pb-2 pt-3">
         <span className="fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
           首发阵容
         </span>
-        <div className="flex overflow-hidden rounded-full p-[2px]" style={{ background: "var(--fm-hover)" }}>
+        {/* 分段切换：不再 overflow-hidden（会裁掉按钮的纵向命中扩展），按钮自身是胶囊 */}
+        <div
+          role="group"
+          aria-label="球场方向"
+          className="flex rounded-full p-1"
+          style={{ background: "var(--fm-hover)" }}
+        >
           {(["vertical", "horizontal"] as PitchMode[]).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => setMode(m)}
               aria-pressed={mode === m}
-              className="rounded-full px-2.5 py-[3px] fs-14 font-semibold transition-colors"
+              className="fm-hit-y inline-flex h-6 items-center rounded-full px-3 fs-14 font-semibold transition-colors"
               style={{
-                background: mode === m ? "var(--color-brand)" : "transparent",
-                color: mode === m ? "var(--fm-on-ink)" : "var(--fm-ink-3)",
+                background: mode === m ? "var(--blue)" : "transparent",
+                color: mode === m ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
               }}
             >
               {m === "vertical" ? "纵向" : "横向"}
@@ -61,7 +60,7 @@ export function LineupPanel({ lineup }: { lineup: MatchLineup }) {
         </div>
       </div>
 
-      {/* 球场 + 球员节点 + 评分图例：渲染全部下沉到 LineupPitch（CSS Module 作用域样式） */}
+      {/* 球场 + 球员节点 + 评分图例：渲染全部下沉到 LineupPitch（样式见 lineupPitch.css，lp- 前缀） */}
       <div className="px-3">
         <LineupPitch home={home} away={away} mode={mode} />
       </div>
@@ -77,7 +76,7 @@ export function LineupPanel({ lineup }: { lineup: MatchLineup }) {
 
       {/* bench */}
       <div className="mt-3 px-3 pb-1">
-        <div className="mb-1.5 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
+        <div className="mb-2 fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
           {lang === "zh" ? "替补席" : "Bench"}
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-0">
@@ -97,7 +96,8 @@ export function LineupPanel({ lineup }: { lineup: MatchLineup }) {
             {team.coach && (
               <div className="flex items-center gap-2 py-1">
                 <span
-                  className="grid h-5 w-5 place-items-center rounded-full fs-14 font-semibold"
+                  aria-hidden
+                  className="grid size-5 place-items-center rounded-full fs-14 font-semibold"
                   style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
                 >
                   C
@@ -114,8 +114,8 @@ export function LineupPanel({ lineup }: { lineup: MatchLineup }) {
                   缺阵
                 </div>
                 {team.unavailable.slice(0, 5).map((p) => (
-                  <div key={p.id} className="flex items-center gap-2 py-0.5">
-                    <span className="fs-14" style={{ color: "var(--color-live)" }}>
+                  <div key={p.id} className="flex items-center gap-2 py-1">
+                    <span aria-hidden className="fs-14" style={{ color: "var(--fm-red-text)" }}>
                       ✚
                     </span>
                     <span className="truncate fs-14" style={{ color: "var(--fm-ink-3)" }}>
@@ -149,11 +149,15 @@ function TeamSummary({ team, align }: { team: TeamLineup; align: "left" | "right
 
   return (
     <div
-      className="rounded-[9px] px-2.5 py-2"
+      className="rounded-sm px-3 py-2"
       style={{ background: "var(--fm-hover)", textAlign: align }}
     >
       <div className="truncate fs-14 font-semibold">{zhTeam(team.name, lang)}</div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+      {/* hover 底上的次级文字用 ink-3（ink-4 只放白卡 / 页底 / surface-2） */}
+      <div
+        className={`mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 fs-14${align === "right" ? " justify-end" : ""}`}
+        style={{ color: "var(--fm-ink-3)" }}
+      >
         {team.averageStarterAge ? (
           <span>
             {lang === "zh" ? "均龄" : "Avg"} {team.averageStarterAge}
@@ -162,7 +166,7 @@ function TeamSummary({ team, align }: { team: TeamLineup; align: "left" | "right
         {value ? <span>€{fmt(value)}</span> : null}
         {team.rating ? (
           <span
-            className="rounded-[3px] px-1 font-semibold text-[var(--fm-on-ink)]"
+            className="rounded-sm px-1 font-semibold tabular-nums"
             style={ratingColor(team.rating)}
           >
             {team.rating.toFixed(1)}
@@ -195,8 +199,8 @@ function Bench({ team }: { team: TeamLineup }) {
         const r = p.performance?.rating;
 
         return (
-          <div key={p.id} className="hv-line relative rounded-[5px]">
-            <div data-zoom-inner className="flex items-center gap-1.5 px-1 py-[3px]">
+          <div key={p.id} className="hv-line relative rounded-sm">
+            <div data-zoom-inner className="flex items-center gap-2 px-1 py-1">
             <span
               className="w-4 shrink-0 text-right fs-14 font-semibold tabular-nums"
               style={{ color: "var(--fm-ink-4)" }}
@@ -206,8 +210,8 @@ function Bench({ team }: { team: TeamLineup }) {
             <span className="min-w-0 flex-1 truncate fs-14">{zhPlayer(p.name, lang)}</span>
             {inEv && (
               <span
-                className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold text-[var(--fm-on-ink)]"
-                style={{ background: "var(--color-brand)" }}
+                className="shrink-0 rounded-sm px-1 fs-14 font-semibold tabular-nums"
+                style={{ background: "var(--blue)", color: "var(--fm-on-accent)" }}
                 title={lang === "zh" ? "替补登场" : "Subbed in"}
               >
                 ↑{inEv.time}&apos;
@@ -215,8 +219,8 @@ function Bench({ team }: { team: TeamLineup }) {
             )}
             {outEv && (
               <span
-                className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold text-[var(--fm-on-ink)]"
-                style={{ background: "var(--color-live)" }}
+                className="shrink-0 rounded-sm px-1 fs-14 font-semibold tabular-nums"
+                style={{ background: "var(--fm-red)", color: "var(--fm-on-solid)" }}
                 title={lang === "zh" ? "被换下" : "Subbed out"}
               >
                 ↓{outEv.time}&apos;
@@ -224,7 +228,7 @@ function Bench({ team }: { team: TeamLineup }) {
             )}
             {r ? (
               <span
-                className="shrink-0 rounded-[3px] px-1 fs-14 font-semibold text-[var(--fm-on-ink)]"
+                className="shrink-0 rounded-sm px-1 fs-14 font-semibold tabular-nums"
                 style={ratingColor(r)}
               >
                 {r.toFixed(1)}
@@ -259,6 +263,23 @@ export function ShotMap({
   const goals = shots.filter((s) => s.eventType === "Goal").length;
   const xg = shots.reduce((n, s) => n + (s.expectedGoals ?? 0), 0);
 
+  // 读屏摘要（HIG M5）：点位图本身只有颜色深浅区分主客，这里按队给出射门 / 进球 / xG。
+  // 分队口径与下方落点一致：teamId === homeId 为主队，其余算客队
+  const side = (home: boolean) => {
+    const list = shots.filter((s) => (s.teamId === homeId) === home);
+    return {
+      n: list.length,
+      g: list.filter((s) => s.eventType === "Goal").length,
+      xg: list.reduce((n, s) => n + (s.expectedGoals ?? 0), 0).toFixed(2),
+    };
+  };
+  const hm = side(true);
+  const aw = side(false);
+  const summary =
+    lang === "en"
+      ? `${t("shotmap")}: ${homeName} ${hm.n} shots, ${hm.g} goals, xG ${hm.xg}; ${awayName} ${aw.n} shots, ${aw.g} goals, xG ${aw.xg}`
+      : `${t("shotmap")}：${homeName} ${hm.n} 次射门、${hm.g} 球、xG ${hm.xg}；${awayName} ${aw.n} 次射门、${aw.g} 球、xG ${aw.xg}`;
+
   return (
     <div className="px-3 pb-3 pt-2">
       <div className="mb-2 flex items-center justify-between px-1">
@@ -270,15 +291,30 @@ export function ShotMap({
         </span>
       </div>
 
-      <div className="relative w-full overflow-hidden rounded-[10px]" style={{ background: "#0b6b3f" }}>
-        <svg viewBox="0 0 105 68" className="block h-auto w-full" role="img" aria-label={t("shotmap")}>
-          {/* 草皮底色 + 交替条纹 */}
-          <rect x={0} y={0} width={105} height={68} fill="#0f7a4a" />
+      {/* 草色/场线与阵容球场共用 --pitch-* 令牌，射门点用 --hero-ink（草地上的白） */}
+      <div className="relative w-full overflow-hidden rounded-md" style={{ background: "var(--pitch-grass)" }}>
+        <svg viewBox="0 0 105 68" className="block h-auto w-full" role="img" aria-label={summary}>
+          {/* 草皮底色 + 交替亮条纹 */}
+          <rect x={0} y={0} width={105} height={68} fill="var(--pitch-grass)" />
           {Array.from({ length: 6 }, (_, i) => (
-            <rect key={i} x={(i * 2 * 105) / 12} y={0} width={105 / 12} height={68} fill="#0c6b40" />
+            <rect
+              key={i}
+              x={(i * 2 * 105) / 12}
+              y={0}
+              width={105 / 12}
+              height={68}
+              fill="var(--hero-ink)"
+              fillOpacity={0.04}
+            />
           ))}
           {/* 白线：外框、中线、中圈、两侧禁区/球门区/球门，左右完全对称 */}
-          <g fill="none" stroke="#ffffff" strokeWidth={0.4} strokeLinecap="round" strokeLinejoin="round">
+          <g
+            fill="none"
+            stroke="var(--pitch-line-strong)"
+            strokeWidth={0.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
             <rect x={0.4} y={0.4} width={104.2} height={67.2} />
             <line x1={52.5} y1={0.4} x2={52.5} y2={67.6} />
             <circle cx={52.5} cy={34} r={9.15} />
@@ -290,9 +326,9 @@ export function ShotMap({
             <rect x={103.8} y={(68 - 7.32) / 2} width={1.2} height={7.32} />
             <path d="M16.9 25.4 A9.15 9.15 0 0 1 16.9 42.6" />
             <path d="M88.1 42.6 A9.15 9.15 0 0 1 88.1 25.4" />
-            <circle cx={52.5} cy={34} r={0.45} fill="#ffffff" />
-            <circle cx={11} cy={34} r={0.4} fill="#ffffff" />
-            <circle cx={94} cy={34} r={0.4} fill="#ffffff" />
+            <circle cx={52.5} cy={34} r={0.45} fill="var(--pitch-line-strong)" />
+            <circle cx={11} cy={34} r={0.4} fill="var(--pitch-line-strong)" />
+            <circle cx={94} cy={34} r={0.4} fill="var(--pitch-line-strong)" />
           </g>
           {/* 射门点：主队向右攻、客队向左攻，目标球门在两侧。
               上游 x/y 本身就是标准球场的米制坐标（x 沿进攻方向 0→105，
@@ -318,8 +354,10 @@ export function ShotMap({
                 cx={Math.min(104.2, Math.max(0.8, px))}
                 cy={Math.min(67.2, Math.max(0.8, py))}
                 r={r}
-                fill={goal ? "#ffffff" : isHome ? "#ffffffb3" : "#ffffff59"}
-                stroke={goal ? "#ffffff" : "#ffffff88"}
+                fill="var(--hero-ink)"
+                fillOpacity={goal ? 1 : isHome ? 0.7 : 0.35}
+                stroke="var(--hero-ink)"
+                strokeOpacity={goal ? 1 : 0.53}
                 strokeWidth={0.18}
               >
                 <title>{`${zhPlayer(s.playerName, lang)} ${s.min}'${s.expectedGoals ? ` · xG ${s.expectedGoals.toFixed(2)}` : ""}`}</title>

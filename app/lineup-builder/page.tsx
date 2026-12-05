@@ -62,12 +62,10 @@ export default async function LineupBuilderPage() {
   const initialPool = await loadFirstPool(teams[0].id);
 
   return (
-    <div className="mx-auto max-w-[1180px] px-4 py-4">
+    <div className="fm-page max-w-295 py-4">
       <div className="mb-3">
-        <h1 className="fs-20 font-semibold" style={{ color: "var(--fm-ink)" }}>
-          阵容搭建器
-        </h1>
-        <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-3)" }}>
+        <h1 className="t-h2 text-ink">阵容搭建器</h1>
+        <p className="mt-1 fs-14 text-ink-3">
           选阵型、挑球队，点位置换人。做好的阵容可以截图分享。
         </p>
       </div>

@@ -181,8 +181,9 @@ export function TvChannels({
 
   return (
     <div
+      aria-busy={loading || undefined}
       className={cn(
-        "flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 px-4 pb-3 lg:px-8",
+        "flex flex-wrap items-center justify-center gap-x-2 gap-y-2 px-4 pb-3 lg:px-8",
         className,
       )}
     >
@@ -190,21 +191,21 @@ export function TvChannels({
         className="inline-flex shrink-0 items-center gap-1 fs-14 font-semibold"
         style={{ color: "var(--fm-ink-3)" }}
       >
-        <Tv className="size-3.5" />
+        <Tv aria-hidden className="size-3.5" />
         {lang === "zh" ? "转播" : "TV"}
       </span>
 
       {loading ? (
         <>
-          <span className="fm-skeleton h-[18px] w-[68px] rounded-full" />
-          <span className="fm-skeleton h-[18px] w-[88px] rounded-full" />
+          <span aria-hidden className="fm-skeleton h-6 w-17 rounded-full" />
+          <span aria-hidden className="fm-skeleton h-6 w-22 rounded-full" />
         </>
       ) : names.length > 0 ? (
         names.map((name, i) => (
           <span
             key={`${name}-${i}`}
             title={name}
-            className="of-blue-chip inline-flex max-w-full items-center rounded-full px-2 py-[2px] fs-14 font-semibold leading-[1.25]"
+            className="of-blue-chip inline-flex min-h-6 max-w-full items-center rounded-full px-2 fs-14 font-semibold"
           >
             {name}
           </span>
@@ -225,14 +226,10 @@ export function TvChannels({
             aria-label={
               lang === "zh" ? "切换转播地区" : "Change broadcast region"
             }
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-full px-2 py-[2px] fs-14 font-semibold outline-none transition-opacity hover:opacity-75 focus-visible:opacity-75"
-            style={{
-              background: "var(--fm-surface-2)",
-              color: "var(--fm-ink-3)",
-            }}
+            className="fm-hit inline-flex h-6 shrink-0 items-center gap-1 rounded-full bg-surface-2 px-2 fs-14 font-semibold text-ink-3 transition-colors hover:bg-hover hover:text-ink-2 active:bg-[var(--fm-press)]"
           >
             {tvRegionName(region, lang)}
-            <ChevronDown className="size-3" />
+            <ChevronDown aria-hidden className="size-3" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="center" className="min-w-[8.25rem]">
             <DropdownMenuLabel
@@ -249,9 +246,10 @@ export function TvChannels({
                 className="gap-2 fs-14"
               >
                 <Check
+                  aria-hidden
                   className={
                     code === region
-                      ? "size-3.5 text-[var(--color-brand)]"
+                      ? "size-3.5 text-brand-text"
                       : "size-3.5 opacity-0"
                   }
                 />

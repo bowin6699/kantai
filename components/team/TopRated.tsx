@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { PlayerAvatar } from "./PlayerAvatar";
+import { ratingBg } from "./rating";
 import type { TeamTopPlayer } from "./types";
 
 /**
@@ -13,15 +14,6 @@ import type { TeamTopPlayer } from "./types";
  *
  * 任一字段缺失则返回 null；调用方用 `pickTopRated()` 判断要不要渲染标题。
  */
-
-const RATING_COLOR = (r: number) =>
-  r >= 8
-    ? "var(--fm-rate-8)"
-    : r >= 7
-      ? "var(--fm-rate-7)"
-      : r >= 6
-        ? "var(--fm-rate-6)"
-        : "var(--fm-rate-5)";
 
 /** 过滤掉缺 id/name/value 的条目，按评分降序，最多取 5 人。 */
 export function pickTopRated(
@@ -45,26 +37,22 @@ export function TopRated({ players }: { players: TeamTopPlayer[] }) {
   if (!players.length) return null;
 
   return (
-    <div className="px-3 pb-1 pt-0.5">
-      <div
-        className="overflow-hidden rounded-[8px] border"
-        style={{ borderColor: "var(--fm-line)" }}
-      >
+    <div className="px-3 pb-1 pt-1">
+      <div className="overflow-hidden rounded-sm border border-line">
         {players.map((p) => (
           <Link
             key={p.id}
             href={`/players/${p.id}`}
-            className="hv-line flex h-[34px] items-center border-b px-2.5 last:border-0"
-            style={{ borderColor: "var(--fm-line-soft)" }}
+            className="hv-line fm-focus-inset flex min-h-row-dense items-center border-b border-line-soft px-3 last:border-0"
           >
-            <span data-zoom-inner className="flex h-full min-w-0 flex-1 items-center gap-2">
-            <PlayerAvatar id={p.id ?? 0} name={zhPlayer(p.name ?? "")} size={22} />
+            <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
+            <PlayerAvatar id={p.id ?? 0} name={zhPlayer(p.name ?? "")} size={24} />
             <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
               {zhPlayer(p.name ?? "")}
             </span>
             <span
-              className="grid h-[18px] min-w-[34px] shrink-0 place-items-center rounded-[4px] px-1 fs-14 font-semibold tabular-nums text-[var(--fm-rate-ink)]"
-              style={{ background: RATING_COLOR(p.value ?? 0) }}
+              className="grid h-5 min-w-9 shrink-0 place-items-center rounded-sm px-1 fs-14 font-semibold tabular-nums text-[var(--fm-rate-ink)]"
+              style={{ background: ratingBg(p.value ?? 0) }}
             >
               {(p.value ?? 0).toFixed(2)}
             </span>

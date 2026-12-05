@@ -12,8 +12,10 @@
   --lb-grass-line: rgba(255, 255, 255, 0.92);
   --lb-stripe: rgba(0, 0, 0, 0.035);
   --lb-node-size: clamp(34px, 4.8vw, 46px);
-  /* 选中节点（蓝底）上的号码颜色：浅色主题白字，深色主题深字 */
-  --lb-node-ink: #ffffff;
+  /* 选中节点（蓝底）上的号码颜色：跟随全局「实心强调色上的文字」令牌（浅色白字 / 深色深字） */
+  --lb-node-ink: var(--fm-on-accent);
+  /* 球门里的半透明网面 */
+  --lb-goal-fill: rgba(255, 255, 255, 0.16);
 }
 
 .dark .lb-pitch {
@@ -21,7 +23,6 @@
   --lb-grass-2: #183526;
   --lb-grass-line: rgba(255, 255, 255, 0.78);
   --lb-stripe: rgba(255, 255, 255, 0.03);
-  --lb-node-ink: #0f131a;
 }
 
 /* ── 位置节点 ─────────────────────────────────────────────────── */
@@ -33,23 +34,23 @@
 .lb-node-name {
   position: absolute;
   left: 50%;
-  top: calc(100% + 3px);
+  top: calc(100% + 4px);
   transform: translateX(-50%);
   z-index: 1;
   /* 绝对定位元素在 flex 圆钮内是 shrink-to-fit（可用宽度只有半个圆），
      不显式给宽度会被压成 20px 一列、每个汉字单独换行——必须 width:max-content。 */
   width: max-content;
   max-width: none;
-  padding: 1px 5px;
+  padding: 0 4px;
   border: 1px solid color-mix(in srgb, var(--fm-line) 72%, transparent);
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: var(--fm-card);
   background: color-mix(in srgb, var(--fm-card) 84%, transparent);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   color: var(--fm-ink);
   font-size: var(--fs-12);
-  line-height: 1.15;
+  line-height: 16px;
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
@@ -73,8 +74,9 @@
   .lb-node-name {
     top: calc(100% + 2px);
     max-width: none;
-    padding: 0 3px;
-    font-size: var(--fs-10);
+    padding: 0 4px;
+    /* 名字是唯一信息，最小 12px（HIG H7）；行高收紧，5 人一列时（间距 ≈45px）不压到下一个节点 */
+    font-size: var(--fs-12);
     line-height: 1.1;
   }
 }
@@ -83,7 +85,7 @@
 .lb-select-panel {
   overflow: hidden;
   border: 1px solid var(--fm-line);
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   background: var(--fm-card);
-  box-shadow: var(--fm-shadow-lg);
+  box-shadow: var(--sh-3);
 }

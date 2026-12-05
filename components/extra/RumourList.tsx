@@ -8,6 +8,7 @@ import { zhPlayer } from "@/lib/zhPlayers";
 import { zhTeam } from "@/lib/zhNames";
 import { Avatar } from "./Avatar";
 import { SearchInput } from "@/components/ui/SearchInput";
+import { EmptyState } from "@/components/ui/States";
 
 export interface RumourRow {
   name: string;
@@ -70,45 +71,39 @@ export function RumourList({ rows }: { rows: RumourRow[] }) {
 
   if (rows.length === 0) {
     return (
-      <div className="fm-fade px-6 py-14 text-center">
-        <div
-          className="mx-auto grid h-12 w-12 place-items-center rounded-full"
-          style={{ background: "var(--fm-hover)" }}
-        >
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
+      <EmptyState
+        className="fm-fade"
+        icon={
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path
               d="M4 7h11l-2.4-2.4M4 7v10h11"
-              stroke="var(--fm-ink-4)"
+              stroke="currentColor"
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
             <path
               d="M20 17H9l2.4 2.4M20 17V7H9"
-              stroke="var(--fm-ink-4)"
+              stroke="currentColor"
               strokeWidth="1.6"
               strokeLinecap="round"
               strokeLinejoin="round"
             />
           </svg>
-        </div>
-        <p className="mt-3 fs-16 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-          今日暂无转会传闻
-        </p>
-        <p
-          className="mx-auto mt-1 max-w-[300px] fs-14 leading-relaxed"
-          style={{ color: "var(--fm-ink-4)" }}
-        >
-          上游每日汇总一次传闻，通常在 UTC 0 点后更新；已官宣的转会仍可查看。
-        </p>
-        <Link
-          href="/transfers"
-          className="mt-4 inline-block rounded-full px-4 py-1.5 fs-14 font-semibold"
-          style={{ background: "var(--color-brand)", color: "var(--fm-on-ink)" }}
-        >
-          查看转会记录
-        </Link>
-      </div>
+        }
+        title="今日暂无转会传闻"
+        hint="上游每日汇总一次传闻，通常在 UTC 0 点后更新；已官宣的转会仍可查看。"
+        action={
+          /* 层外的 a { color: inherit } 会盖过 text-* 工具类，所以颜色写在 style 上 */
+          <Link
+            href="/transfers"
+            className="fm-press fm-hit-y inline-flex rounded-md px-4 py-2 fs-14 font-semibold"
+            style={{ background: "var(--fm-ink)", color: "var(--fm-on-ink)" }}
+          >
+            查看转会记录
+          </Link>
+        }
+      />
     );
   }
 
@@ -121,23 +116,23 @@ export function RumourList({ rows }: { rows: RumourRow[] }) {
           placeholder="搜索球员 / 俱乐部"
           ariaLabel="搜索球员或俱乐部"
         />
-        {q.trim() ? (
-          <p className="mt-1.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            筛选出 {filtered.length} / {rows.length} 条
-          </p>
-        ) : null}
+        <div aria-live="polite" aria-atomic="true">
+          {q.trim() ? (
+            <p className="mt-2 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+              筛选出 {filtered.length} / {rows.length} 条
+            </p>
+          ) : null}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
-        <p className="px-4 py-14 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-          没有匹配「{q.trim()}」的传闻
-        </p>
+        <EmptyState compact className="py-14" title={`没有匹配「${q.trim()}」的传闻`} />
       ) : (
         filtered.map((r, i) => (
           <Link
             key={`${r.playerId}-${i}`}
             href={`/players/${r.playerId}`}
-            className="flex items-center gap-2.5 border-b px-4 py-2.5 transition-colors last:border-0 hover:bg-[var(--fm-hover)] hv"
+            className="hv fm-focus-inset flex min-h-row items-center gap-3 border-b px-4 py-2 transition-colors last:border-0 hover:bg-hover"
             style={{ borderColor: "var(--fm-line-soft)" }}
           >
             <Avatar
@@ -147,11 +142,11 @@ export function RumourList({ rows }: { rows: RumourRow[] }) {
             />
 
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-2">
                 <span className="truncate fs-14 font-semibold">{zhPlayer(r.name)}</span>
                 {r.position?.label ? (
                   <span
-                    className="of-garnet-chip shrink-0 rounded-[3px] px-1 fs-14 font-semibold"
+                    className="of-garnet-chip shrink-0 rounded-sm px-1 fs-14 font-semibold"
                   >
                     {zhPosition(r.position.label)}
                   </span>
@@ -159,30 +154,30 @@ export function RumourList({ rows }: { rows: RumourRow[] }) {
               </div>
 
               <div
-                className="mt-0.5 flex items-center gap-1 fs-14"
+                className="mt-1 flex items-center gap-1 fs-14"
                 style={{ color: "var(--fm-ink-3)" }}
               >
                 {r.fromClubId ? (
                   <Avatar
                     src={teamLogo(r.fromClubId)}
                     name={r.fromClub ? zhTeam(r.fromClub) : "?"}
-                    size={13}
+                    size={16}
                     shape="square"
                   />
                 ) : null}
-                <span className="max-w-[92px] truncate">{r.fromClub ? zhTeam(r.fromClub) : "未知球队"}</span>
-                <span className="shrink-0" style={{ color: "var(--fm-ink-4)" }}>
+                <span className="max-w-23 truncate">{r.fromClub ? zhTeam(r.fromClub) : "未知球队"}</span>
+                <span className="shrink-0" style={{ color: "var(--fm-ink-3)" }}>
                   →
                 </span>
                 {r.toClubId ? (
                   <Avatar
                     src={teamLogo(r.toClubId)}
                     name={r.toClub ? zhTeam(r.toClub) : "?"}
-                    size={13}
+                    size={16}
                     shape="square"
                   />
                 ) : null}
-                <span className="max-w-[92px] truncate">{r.toClub ? zhTeam(r.toClub) : "未知球队"}</span>
+                <span className="max-w-23 truncate">{r.toClub ? zhTeam(r.toClub) : "未知球队"}</span>
               </div>
             </div>
 
@@ -193,7 +188,7 @@ export function RumourList({ rows }: { rows: RumourRow[] }) {
               >
                 {feeLabel(r)}
               </div>
-              <div className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
+              <div className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-3)" }}>
                 {dateLabel(r.transferDate)}
               </div>
             </div>

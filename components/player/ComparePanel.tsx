@@ -180,50 +180,36 @@ function PlayerCard({ p }: { p: PlayerDataExt }) {
   const age = ageText(p);
   const season = leagueSeasonText(p);
 
+  // 390 档两张卡并排，每张只有约 160px 宽：头像与名字同一行，球队 / 位置 / 赛季三行
+  // 改为跨满整张卡片（内层 div 用 contents 把子项交给外层网格），避免三行全被截断；
+  // sm 及以上恢复头像在左、文字在右。
   return (
     <div
-      className="flex min-w-0 items-center gap-2 rounded-[10px] border px-2.5 py-2.5"
-      style={{ borderColor: "var(--fm-line)", background: "var(--fm-surface-2)" }}
+      className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 rounded-md border border-line bg-surface-2 p-3 sm:flex sm:gap-2"
       data-p8="compare-player-card"
     >
       <PlayerAvatar id={p.id} name={name} size={42} />
-      <div className="min-w-0 flex-1">
-        <Link
-          href={`/players/${p.id}`}
-          className="block truncate fs-14 font-semibold leading-tight"
-          style={{ color: "var(--fm-ink)" }}
-        >
-          {name}
+      <div className="max-sm:contents sm:min-w-0 sm:flex-1">
+        {/* 命中区纵向扩到 44（fm-hit-y）；截断放在内层，避免 overflow 裁掉扩展的伪元素 */}
+        <Link href={`/players/${p.id}`} className="fm-hit-y block fs-14 font-semibold text-ink">
+          <span className="block truncate">{name}</span>
         </Link>
-        <div
-          className="mt-1 flex min-w-0 items-center gap-1 fs-14"
-          style={{ color: "var(--fm-ink-3)" }}
-        >
+        <div className="mt-1 flex min-w-0 items-center gap-1 fs-14 text-ink-3 max-sm:col-span-2">
           {teamId ? (
             <img
               src={teamLogo(teamId)}
               alt=""
-              width={13}
-              height={13}
-              className="h-[13px] w-[13px] shrink-0 object-contain"
+              width={16}
+              height={16}
+              className="size-4 shrink-0 object-contain"
             />
           ) : null}
           <span className="truncate">{teamName || "—"}</span>
         </div>
-        <p
-          className="mt-0.5 truncate fs-14 leading-snug"
-          style={{ color: "var(--fm-ink-4)" }}
-        >
+        <p className="mt-1 truncate fs-14 text-ink-4 max-sm:col-span-2">
           {[position, age].filter(Boolean).join(" · ") || "—"}
         </p>
-        {season ? (
-          <p
-            className="truncate fs-14 leading-snug"
-            style={{ color: "var(--fm-ink-4)" }}
-          >
-            {season}
-          </p>
-        ) : null}
+        {season ? <p className="truncate fs-14 text-ink-4 max-sm:col-span-2">{season}</p> : null}
       </div>
     </div>
   );
@@ -244,40 +230,29 @@ function CompareTable({ groups, left, right }: {
   return (
     <div data-p8="compare-table">
       {/* 列头：再写一次名字，长表格滚动到下面也能分清左右 */}
-      <div
-        className="mt-2 grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-2 border-y px-3 py-2"
-        style={{ borderColor: "var(--fm-line)", background: "var(--fm-surface-2)" }}
-      >
-        <span className="truncate text-right fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-          {leftName}
-        </span>
-        <span
-          className="text-center fs-14 font-semibold uppercase tracking-wide"
-          style={{ color: "var(--fm-ink-4)" }}
-        >
+      <div className="mt-2 grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-2 border-y border-line bg-surface-2 px-3 py-2">
+        <span className="truncate text-right fs-14 font-semibold text-ink-2">{leftName}</span>
+        <span className="text-center fs-14 font-semibold uppercase tracking-wide text-ink-4">
           对比
         </span>
-        <span className="truncate fs-14 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-          {rightName}
-        </span>
+        <span className="truncate fs-14 font-semibold text-ink-2">{rightName}</span>
       </div>
 
       {leftSeason && rightSeason && leftSeason !== rightSeason ? (
-        <p className="px-3 pt-1.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+        <p className="px-3 pt-2 fs-14 text-ink-4">
           两人统计赛季不同（{leftSeason} / {rightSeason}），数值仅供参照。
         </p>
       ) : null}
 
       {groups.map((g) => (
         <section key={g.key} data-p8="compare-group">
-          <div className="flex items-center gap-2 px-3 pb-1 pt-3">
-            <span
-              className="shrink-0 fs-14 font-semibold uppercase tracking-wide"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
+          {/* 组头：两侧写上球员名（与数值同色），不只靠蓝/酒红区分左右（HIG H10） */}
+          <div className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-2 px-3 pb-1 pt-3">
+            <span className="truncate text-right fs-12 font-semibold text-brand-text">{leftName}</span>
+            <span className="truncate text-center fs-14 font-semibold uppercase tracking-wide text-ink-4">
               {g.title}
             </span>
-            <span className="h-px flex-1" style={{ background: "var(--fm-line-soft)" }} />
+            <span className="truncate fs-12 font-semibold text-[var(--fm-red-text)]">{rightName}</span>
           </div>
           {g.rows.map((row) => {
             const better = betterSide(row);
@@ -290,67 +265,70 @@ function CompareTable({ groups, left, right }: {
               na !== null && nb !== null && na + nb > 0
                 ? Math.min(0.94, Math.max(0.06, na / (na + nb)))
                 : null;
+            // 「—」默认 ink-4；整行悬停（hv-line 换 hover 底）时切到 ink-3，保持 ≥4.5:1
+            const tone = (side: "a" | "b", text: string) =>
+              better === side
+                ? side === "a"
+                  ? "text-brand-text"
+                  : "text-[var(--fm-red-text)]"
+                : text === "—"
+                  ? "text-ink-4 group-hover:text-ink-3"
+                  : "text-ink";
+            // 更优一侧在外缘加同色圆点，并给读屏写「更优」：形状 + 文字，不只靠颜色
+            const cell = (side: "a" | "b", text: string) => {
+              const best = better === side;
+              const dot = best ? (
+                <span
+                  aria-hidden
+                  className="size-2 shrink-0 rounded-full"
+                  style={{ background: side === "a" ? "var(--fm-accent)" : "var(--fm-red)" }}
+                />
+              ) : null;
+              return (
+                <span
+                  className={`flex min-w-0 items-center gap-1 ${side === "a" ? "justify-end" : "justify-start"}`}
+                >
+                  {side === "a" ? dot : null}
+                  <span
+                    className={`min-w-0 truncate fs-14 font-semibold tabular-nums ${side === "a" ? "text-right" : "text-left"} ${tone(side, text)}`}
+                  >
+                    {text}
+                    {best ? <span className="sr-only">（更优）</span> : null}
+                  </span>
+                  {side === "b" ? dot : null}
+                </span>
+              );
+            };
             return (
               <div
                 key={row.key}
-                className="hv-line relative mx-1.5 my-0.5 rounded-[5px] border-b px-1.5 py-[5px] last:border-b-0"
-                style={{ borderColor: "var(--fm-line-soft)" }}
+                className="group hv-line relative mx-1 rounded-sm border-b border-line-soft px-2 py-2 last:border-b-0"
                 data-p8="compare-row"
               >
                 <span
                   data-zoom-inner
                   className="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)] items-center gap-2"
                 >
-                  <span
-                    className="min-w-0 truncate text-right fs-14 font-semibold tabular-nums"
-                    style={{
-                      color:
-                        better === "a"
-                          ? "var(--blue)"
-                          : a === "—"
-                            ? "var(--fm-ink-4)"
-                            : "var(--fm-ink)",
-                    }}
-                  >
-                    {a}
-                  </span>
+                  {cell("a", a)}
                   <span className="min-w-0">
-                    <span
-                      className="block truncate text-center fs-14 font-semibold"
-                      style={{ color: "var(--fm-ink-3)" }}
-                    >
+                    <span className="block truncate text-center fs-14 font-semibold text-ink-3">
                       {row.title}
                     </span>
                     {barA !== null && (
                       <span
-                        className="mt-1 flex h-[4px] w-full overflow-hidden rounded-full"
-                        style={{ background: "var(--fm-line-soft)" }}
+                        aria-hidden
+                        className="mt-1 flex h-1 w-full overflow-hidden rounded-full bg-line-soft"
                         data-p8="compare-bar"
                       >
                         <span
                           className="h-full"
-                          style={{ width: `${barA * 100}%`, background: "var(--blue)" }}
+                          style={{ width: `${barA * 100}%`, background: "var(--fm-accent)" }}
                         />
-                        <span
-                          className="h-full flex-1"
-                          style={{ background: "var(--garnet)" }}
-                        />
+                        <span className="h-full flex-1" style={{ background: "var(--fm-red)" }} />
                       </span>
                     )}
                   </span>
-                  <span
-                    className="min-w-0 truncate text-left fs-14 font-semibold tabular-nums"
-                    style={{
-                      color:
-                        better === "b"
-                          ? "var(--garnet)"
-                          : b === "—"
-                            ? "var(--fm-ink-4)"
-                            : "var(--fm-ink)",
-                    }}
-                  >
-                    {b}
-                  </span>
+                  {cell("b", b)}
                 </span>
               </div>
             );
@@ -358,8 +336,19 @@ function CompareTable({ groups, left, right }: {
         </section>
       ))}
 
-      <p className="px-4 pb-1 pt-3 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
-        蓝色为左侧更优、酒红为右侧更优；中间对比条按两侧数值占比绘制。红黄牌、犯规、失误与失球类指标按数值更低为更优。
+      <p className="px-4 pb-1 pt-3 text-center fs-14 text-ink-4">
+        <span
+          aria-hidden
+          className="mr-1 inline-block size-2 rounded-full align-middle"
+          style={{ background: "var(--fm-accent)" }}
+        />
+        蓝色为左侧（{leftName}）更优、
+        <span
+          aria-hidden
+          className="mr-1 inline-block size-2 rounded-full align-middle"
+          style={{ background: "var(--fm-red)" }}
+        />
+        酒红为右侧（{rightName}）更优，更优一侧带圆点；中间对比条按两侧数值占比绘制。红黄牌、犯规、失误与失球类指标按数值更低为更优。
       </p>
     </div>
   );

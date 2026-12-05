@@ -7,6 +7,7 @@ import {
   PageShell,
   SectionLabel,
 } from "@/components/extra/Shell";
+import { EmptyState } from "@/components/ui/States";
 import { zhCountryOrCode } from "@/lib/zhCountries";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
 import { zhCity, zhStadium } from "@/lib/zhPlaces";
@@ -70,35 +71,23 @@ function MatchRow({ row }: { row: VenueMatchRow }) {
   return (
     <Link
       href={`/match/${row.id}`}
-      className="block px-4 py-[7px] transition-colors hover:bg-[var(--fm-hover)] hv"
+      className="group hv fm-focus-inset block px-4 py-2 transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
     >
-      <div
-        className="flex items-center gap-2 fs-14 tabular-nums"
-        style={{ color: "var(--fm-ink-4)" }}
-      >
-        <span className="w-[86px] shrink-0 font-semibold">{kickoffText(row.utc_time)}</span>
+      {/* 次级文字在悬停底上换 ink-3，保持 4.5:1 */}
+      <div className="flex items-center gap-2 fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
+        <span className="w-22 shrink-0 font-semibold">{kickoffText(row.utc_time)}</span>
         <span className="truncate">{league || "—"}</span>
       </div>
-      <div className="mt-0.5 flex items-center gap-2">
+      <div className="mt-1 flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate fs-14 font-semibold text-ink-2">{home}</span>
         <span
-          className="min-w-0 flex-1 truncate fs-14 font-semibold"
-          style={{ color: "var(--fm-ink-2)" }}
-        >
-          {home}
-        </span>
-        <span
-          className="shrink-0 fs-14 font-semibold tabular-nums"
-          style={{
-            color: isFinished(row) ? "var(--fm-ink)" : "var(--fm-ink-4)",
-            fontSize: isFinished(row) ? undefined : "var(--fs-12)",
-          }}
+          className={`shrink-0 font-semibold tabular-nums ${
+            isFinished(row) ? "fs-14 text-ink" : "fs-12 text-ink-4 group-hover:text-ink-3"
+          }`}
         >
           {scoreText(row)}
         </span>
-        <span
-          className="min-w-0 flex-1 truncate text-right fs-14 font-semibold"
-          style={{ color: "var(--fm-ink-2)" }}
-        >
+        <span className="min-w-0 flex-1 truncate text-right fs-14 font-semibold text-ink-2">
           {away}
         </span>
       </div>
@@ -107,11 +96,7 @@ function MatchRow({ row }: { row: VenueMatchRow }) {
 }
 
 function EmptyRow({ text }: { text: string }) {
-  return (
-    <p className="px-4 py-3 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-      {text}
-    </p>
-  );
+  return <EmptyState compact title={text} />;
 }
 
 export async function generateMetadata({
@@ -173,10 +158,7 @@ export default async function StadiumPage({
         sub={[city, country].filter(Boolean).join(" · ") || "球场档案"}
         aside={
           typeof venue.capacity === "number" && venue.capacity > 0 ? (
-            <span
-              className="fs-14 font-semibold tabular-nums"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
+            <span className="fs-14 font-semibold tabular-nums text-ink-4">
               {venue.capacity.toLocaleString("en-US")} 人
             </span>
           ) : undefined
@@ -184,25 +166,14 @@ export default async function StadiumPage({
       />
 
       {infoCells.length > 0 ? (
-        <div className="grid grid-cols-2 gap-1.5 px-4 pb-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-2 px-4 pb-3 sm:grid-cols-4">
           {infoCells.map((cell) => (
-            <div
-              key={cell.label}
-              className="min-w-0 rounded-[8px] px-3 py-2"
-              style={{ background: "var(--fm-hover)" }}
-            >
-              <div
-                className="fs-14 font-semibold uppercase tracking-wide"
-                style={{ color: "var(--fm-ink-4)" }}
-              >
+            <div key={cell.label} className="min-w-0 rounded-sm bg-hover px-3 py-2">
+              {/* 标签压在 hover 底上：ink-4 只有 4.39:1，换 ink-3 */}
+              <div className="fs-14 font-semibold uppercase tracking-wide text-ink-3">
                 {cell.label}
               </div>
-              <div
-                className="mt-0.5 fs-14 font-semibold leading-snug"
-                style={{ color: "var(--fm-ink-2)" }}
-              >
-                {cell.value}
-              </div>
+              <div className="mt-1 fs-14 font-semibold text-ink-2">{cell.value}</div>
             </div>
           ))}
         </div>
@@ -220,18 +191,12 @@ export default async function StadiumPage({
               <Link
                 key={team.id}
                 href={`/teams/${team.id}`}
-                className="flex items-center justify-between gap-2 px-4 py-[7px] transition-colors hover:bg-[var(--fm-hover)] hv"
+                className="group hv fm-focus-inset flex min-h-row items-center justify-between gap-2 px-4 transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
               >
-                <span
-                  className="min-w-0 truncate fs-14 font-semibold"
-                  style={{ color: "var(--fm-ink-2)" }}
-                >
+                <span className="min-w-0 truncate fs-14 font-semibold text-ink-2">
                   {zhTeam(team.zh_name ?? team.name) || team.name}
                 </span>
-                <span
-                  className="shrink-0 fs-14 font-semibold tabular-nums"
-                  style={{ color: "var(--fm-ink-4)" }}
-                >
+                <span className="shrink-0 fs-14 font-semibold tabular-nums text-ink-4 group-hover:text-ink-3">
                   {team.games} 场
                 </span>
               </Link>

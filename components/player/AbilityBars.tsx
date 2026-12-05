@@ -85,7 +85,7 @@ export function AbilityBars({
         <section data-p8="ability-bars">
           <SectionTitle
             right={
-              <span className="fs-14 tabular-nums" style={{ color: "var(--fm-ink-4)" }}>
+              <span className="fs-14 tabular-nums text-ink-4">
                 同位置百分位
               </span>
             }
@@ -94,33 +94,24 @@ export function AbilityBars({
           </SectionTitle>
           <ul className="px-4 pb-3">
             {abilities.map((a) => (
-              <li key={a.key} data-p8="ability-bar" className="py-[5px]">
+              <li key={a.key} data-p8="ability-bar" className="py-1">
                 <div className="flex items-baseline justify-between gap-2">
-                  <span
-                    className="fs-14 font-semibold"
-                    style={{ color: "var(--fm-ink-2)" }}
-                  >
-                    {a.label}
-                  </span>
-                  <span
-                    className="shrink-0 fs-14 tabular-nums"
-                    style={{ color: "var(--fm-ink-3)" }}
-                  >
+                  <span className="fs-14 font-semibold text-ink-2">{a.label}</span>
+                  <span className="shrink-0 fs-14 tabular-nums text-ink-3">
                     {Math.round(a.score)}
                   </span>
                 </div>
+                {/* 轨道用发丝线浅色（之前是 ink-4，主蓝填充与轨道只差 1.2:1，几乎分不出长度） */}
                 <div
-                  className="mt-1 overflow-hidden"
-                  style={{ height: 4, borderRadius: 2, background: "var(--fm-ink-4)" }}
+                  className="mt-1 h-1 overflow-hidden rounded-full bg-line-soft"
                   role="img"
                   aria-label={`${a.label} ${Math.round(a.score)} 百分位`}
                 >
                   <div
+                    className="h-full rounded-full"
                     style={{
                       width: `${a.score}%`,
-                      height: "100%",
-                      borderRadius: 2,
-                      background: "var(--color-brand)",
+                      background: "var(--fm-accent)",
                       // 低分条淡一些，避免与高分同样抢眼
                       opacity: a.score < 25 ? 0.45 : 1,
                     }}
@@ -143,14 +134,14 @@ export function AbilityBars({
         >
           <SectionTitle
             right={
-              <span className="shrink-0 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+              <span className="shrink-0 fs-14 text-ink-4">
                 {traitScopeLabel(traits?.key ?? "")}
               </span>
             }
           >
             球员特性
           </SectionTitle>
-          <ul className="flex flex-wrap gap-1.5 px-4 pb-3">
+          <ul className="flex flex-wrap gap-2 px-4 pb-3">
             {traitItems.map((it) => {
               const pct = Math.round(Math.max(0, Math.min(1, it.value as number)) * 100);
               const strong = pct >= 70;
@@ -159,24 +150,21 @@ export function AbilityBars({
                 <li
                   key={it.key ?? it.title}
                   data-p8="trait"
-                  className="flex items-center gap-1.5 rounded-full px-[9px] py-[3px]"
+                  className="flex items-center gap-1 rounded-full border bg-hover px-2 py-1"
                   style={{
-                    background: "var(--fm-hover)",
-                    // 强项用品牌色描边突出，弱项压暗，中间项保持中性
-                    border: `1px solid ${strong ? "var(--color-brand)" : "transparent"}`,
-                    opacity: weak ? 0.6 : 1,
+                    // 强项用品牌色描边突出，弱项用弱一级的文字色（不再整体降透明度：
+                    // 透明度会把文字压到 3:1 以下），中间项保持中性
+                    borderColor: strong ? "var(--fm-accent)" : "transparent",
                   }}
                   title={`${traitLabel(it.key ?? "", it.title)}：同位置第 ${pct} 百分位`}
                 >
                   <span
-                    className="fs-14 font-semibold"
-                    style={{ color: "var(--fm-ink-2)" }}
+                    className={`fs-14 ${weak ? "font-medium text-ink-3" : "font-semibold text-ink-2"}`}
                   >
                     {traitLabel(it.key ?? "", it.title)}
                   </span>
                   <span
-                    className="fs-14 font-semibold tabular-nums"
-                    style={{ color: strong ? "var(--color-brand)" : "var(--fm-ink-4)" }}
+                    className={`fs-14 font-semibold tabular-nums ${strong ? "text-brand-text" : "text-ink-3"}`}
                   >
                     {pct}
                   </span>

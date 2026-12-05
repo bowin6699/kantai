@@ -11,13 +11,13 @@ export function LocalMatch({ matchId }: { matchId: number }) {
   const m = getMatch(matchId);
   if (!m) {
     return (
-      <div className="mx-auto w-full max-w-[760px] px-4 py-8 text-center">
+      <div className="mx-auto w-full max-w-[760px] px-gutter py-8 text-center">
         <p className="fs-16" style={{ color: "var(--fm-ink-3)" }}>
           这场比赛暂时取不到数据，请稍后再试。
         </p>
         <Link
           href="/"
-          className="mt-4 inline-block fs-14 underline underline-offset-2"
+          className="mt-4 inline-flex min-h-hit items-center rounded-sm px-2 fs-14 underline underline-offset-2"
           style={{ color: "var(--link)" }}
         >
           返回赛程
@@ -52,13 +52,13 @@ export function LocalMatch({ matchId }: { matchId: number }) {
     : "";
 
   return (
-    <div className="mx-auto w-full max-w-[760px] px-4 py-6">
+    <div className="mx-auto w-full max-w-[760px] px-gutter py-6">
       <div
-        className="rounded-[12px] border p-5"
+        className="rounded-lg border p-5"
         style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
       >
         <div
-          className="mb-4 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 fs-14"
+          className="mb-4 inline-flex items-center gap-2 rounded-full px-3 py-1 fs-14"
           style={{ background: "var(--fm-surface-2)", color: "var(--fm-ink-3)" }}
         >
           本地镜像 · 数据截至 {formatLocalMirrorUpdatedAt(m.updated_at)}
@@ -72,7 +72,7 @@ export function LocalMatch({ matchId }: { matchId: number }) {
         <div className="flex items-center justify-between gap-3">
           <div className="flex-1 text-right">
             {home ? (
-              <Link href={`/teams/${home.id}/overview`} className="fs-16 font-semibold hover:underline">
+              <Link href={`/teams/${home.id}/overview`} className="fm-hit-y fs-16 font-semibold hover:underline">
                 {zhTeam(home.name)}
               </Link>
             ) : (
@@ -82,7 +82,7 @@ export function LocalMatch({ matchId }: { matchId: number }) {
           <div className="shrink-0 fs-20 font-semibold tabular-nums">{score}</div>
           <div className="flex-1">
             {away ? (
-              <Link href={`/teams/${away.id}/overview`} className="fs-16 font-semibold hover:underline">
+              <Link href={`/teams/${away.id}/overview`} className="fm-hit-y fs-16 font-semibold hover:underline">
                 {zhTeam(away.name)}
               </Link>
             ) : (
@@ -98,7 +98,7 @@ export function LocalMatch({ matchId }: { matchId: number }) {
         ) : null}
 
         {events.length > 0 ? (
-          <ul className="mt-5 space-y-1.5 border-t pt-4" style={{ borderColor: "var(--fm-line-soft)" }}>
+          <ul className="mt-5 space-y-2 border-t pt-4" style={{ borderColor: "var(--fm-line-soft)" }}>
             {events.map((e, i) => (
               <li
                 key={`${i}-${e.minute}-${e.type}`}
@@ -116,7 +116,7 @@ export function LocalMatch({ matchId }: { matchId: number }) {
           </ul>
         ) : null}
 
-        <p className="mt-5 text-center fs-14 leading-relaxed" style={{ color: "var(--fm-ink-4)" }}>
+        <p className="mt-5 text-center fs-14" style={{ color: "var(--fm-ink-4)" }}>
           主数据源暂时不可用，本页展示本地镜像的比分与事件。阵容、实时数据稍后恢复。
         </p>
       </div>

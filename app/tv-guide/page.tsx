@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import { Tv } from "lucide-react";
 
 import { hhmm } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -25,6 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EmptyState, SkeletonRows } from "@/components/ui/States";
 
 /**
  * 上游 `data/tvguide` 用的国家码是 ISO 3166-1 alpha-2（CN/US/GB/ES…），
@@ -89,6 +91,7 @@ function dayLabel(key: string, lang: string): string {
 
 export default function TvGuidePage() {
   const { t, lang } = useI18n();
+  const dayIdBase = useId();
   const [country, setCountry] = useState("CN");
   const [data, setData] = useState<TvData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -141,20 +144,23 @@ export default function TvGuidePage() {
   const code = tvRegion(country);
 
   return (
-    <div className="mx-auto w-full max-w-[1760px] px-3 md:mt-4 md:px-5">
-      <div
-        className="fm-glass overflow-clip md:rounded-[10px]"
-      >
-        <div className="px-5 pb-2 pt-3.5">
+    <div className="fm-page md:mt-4">
+      <div className="fm-glass overflow-clip">
+        <div className="px-5 pt-3">
           <h1 className="fs-16 font-semibold">{t("tvGuide")}</h1>
-          <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
+          <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-4)" }}>
             {lang === "zh"
               ? `${code?.zh ?? country} · 按日期与联赛分组的电视/网络转播`
               : `${code?.en ?? country} · TV & streaming by date`}
           </p>
         </div>
 
-        <div className="fm-no-scrollbar flex items-center gap-1.5 overflow-x-auto px-5 pb-3">
+        {/* 横向滚动容器会裁掉伪元素外扩：上下留 8px，32px 高的地区按钮命中区才能撑到 44 */}
+        <div
+          role="group"
+          aria-label={lang === "zh" ? "选择地区" : "Choose region"}
+          className="fm-no-scrollbar flex items-center gap-2 overflow-x-auto px-5 pb-3 pt-2"
+        >
           {TV_QUICK_CODES.map((c) => {
             const r = tvRegion(c);
             if (!r) return null;
@@ -167,10 +173,10 @@ export default function TvGuidePage() {
                   setData(null);
                 }}
                 aria-pressed={country === c}
-                className="shrink-0 rounded-full px-3 py-1 fs-14 font-semibold transition-colors"
+                className="fm-hit inline-flex h-8 shrink-0 items-center rounded-full px-3 fs-14 font-semibold transition-colors"
                 style={{
                   background: country === c ? "var(--color-brand)" : "var(--fm-hover)",
-                  color: country === c ? "var(--fm-on-ink)" : "var(--fm-ink-3)",
+                  color: country === c ? "var(--fm-on-accent)" : "var(--fm-ink-3)",
                 }}
               >
                 {lang === "zh" ? r.zh : r.en}
@@ -185,10 +191,16 @@ export default function TvGuidePage() {
             }}
           >
             <SelectTrigger
-              className="h-7 shrink-0 gap-1.5 rounded-full border-0 px-3 fs-14 font-semibold shadow-none"
+              size="sm"
+              // combobox 的名称不取内部文字，读屏只会读「组合框」：用与可见文字一致的 aria-label
+              aria-label={
+                (lang === "zh" ? "更多地区" : "More regions") +
+                (!TV_QUICK_CODES.includes(country) ? ` · ${tvRegionName(country, lang)}` : "")
+              }
+              className="fm-hit shrink-0 gap-1 rounded-full border-0 px-3 fs-14 font-semibold shadow-none [&_svg]:text-current!"
               style={{
                 background: TV_QUICK_CODES.includes(country) ? "var(--fm-hover)" : "var(--color-brand)",
-                color: TV_QUICK_CODES.includes(country) ? "var(--fm-ink-3)" : "var(--fm-on-ink)",
+                color: TV_QUICK_CODES.includes(country) ? "var(--fm-ink-3)" : "var(--fm-on-accent)",
               }}
             >
               <SelectValue>
@@ -212,34 +224,33 @@ export default function TvGuidePage() {
         </div>
 
         {loading ? (
-          <div className="px-5 pb-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="fm-skeleton my-2 h-4 w-2/3" />
-            ))}
-          </div>
+          <SkeletonRows
+            rows={6}
+            height={16}
+            avatar={false}
+            label={lang === "zh" ? "加载中" : "Loading"}
+            className="px-5"
+          />
         ) : total === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-5 py-16">
-            <span className="fs-20 opacity-50">📺</span>
-            <p className="fs-16 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-              {lang === "zh" ? "该地区暂无转播信息" : "No broadcast info for this region"}
-            </p>
-            <p
-              className="max-w-[320px] text-center fs-14 leading-relaxed"
-              style={{ color: "var(--fm-ink-4)" }}
-            >
-              {lang === "zh"
+          <EmptyState
+            icon={<Tv className="size-4" aria-hidden />}
+            className="py-16"
+            title={lang === "zh" ? "该地区暂无转播信息" : "No broadcast info for this region"}
+            hint={
+              lang === "zh"
                 ? "上游对该地区的转播授权数据为空，换一个国家/地区看看。"
-                : "Upstream has no rights data for this region; try another country."}
-            </p>
-          </div>
+                : "Upstream has no rights data for this region; try another country."
+            }
+          />
         ) : (
           <div className="fm-fade pb-2">
-            {Object.entries(data ?? {}).map(([date, leagues]) => {
+            {Object.entries(data ?? {}).map(([date, leagues], di) => {
               if (!Array.isArray(leagues) || leagues.length === 0) return null;
               return (
-                <section key={date}>
+                <section key={date} aria-labelledby={`${dayIdBase}-d${di}`}>
                   <h2
-                    className="sticky top-0 z-10 px-5 pb-1.5 pt-3 fs-16 font-semibold"
+                    id={`${dayIdBase}-d${di}`}
+                    className="sticky top-0 z-10 px-5 pb-2 pt-3 fs-16 font-semibold"
                     style={{ background: "var(--fm-card)", color: "var(--fm-ink-4)" }}
                   >
                     {dayLabel(date, lang)}
@@ -252,7 +263,7 @@ export default function TvGuidePage() {
                     return (
                       <div key={`${date}-${lg.leagueId ?? li}`} className="pb-1">
                         <div
-                          className="px-5 pb-1 pt-1.5 fs-14 font-semibold"
+                          className="px-5 pb-1 pt-2 fs-14 font-semibold"
                           style={{ color: "var(--fm-ink-3)" }}
                         >
                           {zhLeague(lg.leagueName ?? "", lang)}
@@ -266,18 +277,18 @@ export default function TvGuidePage() {
                           <Link
                             key={String(m.id)}
                             href={`/match/${m.id}`}
-                            className="hv-line flex items-center px-5 py-[7px]"
+                            className="hv-line fm-focus-inset flex min-h-row items-center px-5 py-1"
                           >
                             <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
                               <span
                                 className="w-10 shrink-0 fs-14 font-semibold tabular-nums"
-                                style={{ color: "var(--fm-ink-4)" }}
+                                style={{ color: "var(--fm-ink-3)" }}
                               >
                                 {hhmm(m.utcTime)}
                               </span>
                               <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
                                 {zhTeam(m.home?.name ?? "", lang)}
-                                <span className="mx-1 font-normal" style={{ color: "var(--fm-ink-4)" }}>
+                                <span className="mx-1 font-normal" style={{ color: "var(--fm-ink-3)" }}>
                                   vs
                                 </span>
                                 {zhTeam(m.away?.name ?? "", lang)}
@@ -286,7 +297,7 @@ export default function TvGuidePage() {
                                 {(m.channels ?? []).slice(0, 3).map((c, ci) => (
                                   <span
                                     key={`${c.name}-${ci}`}
-                                    className="rounded-full px-2 py-[2px] fs-14 font-semibold"
+                                    className="inline-flex h-6 items-center rounded-full px-2 fs-14 font-semibold"
                                     style={{ background: "var(--fm-hover)", color: "var(--fm-ink-2)" }}
                                   >
                                     {zhChannel(c.name, lang)}
@@ -294,8 +305,8 @@ export default function TvGuidePage() {
                                 ))}
                                 {m.isLive ? (
                                   <span
-                                    className="rounded-full px-2 py-[2px] fs-14 font-semibold"
-                                    style={{ background: "var(--color-live)", color: "#fff" }}
+                                    className="inline-flex h-6 items-center rounded-full px-2 fs-14 font-semibold"
+                                    style={{ background: "var(--color-live)", color: "var(--fm-on-solid)" }}
                                   >
                                     LIVE
                                   </span>

@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { fm, scrapeNextData, teamLogo, playerImage, UA } from "@/lib/fotmob";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { zhTeam } from "@/lib/zhNames";
 import { Avatar } from "@/components/extra/Avatar";
 import { Code, Notice, PageHead, PageShell, SectionLabel } from "@/components/extra/Shell";
+import { ratingBg } from "@/components/team/rating";
+import { EmptyState } from "@/components/ui/States";
 
 export const metadata: Metadata = {
   title: "最佳球员 — 赛季场均评分榜",
@@ -102,18 +105,17 @@ function EntryCards() {
         <Link
           key={c.title}
           href={c.href}
-          className="block rounded-[10px] border px-3 py-2.5 transition-opacity hover:opacity-75 hv"
-          style={{ borderColor: "var(--fm-line)" }}
+          className="group block rounded-md border border-line px-3 py-3 transition-colors hover:bg-hover hv"
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <span className="fs-14 font-semibold">{c.title}</span>
-            <span className="fs-14 leading-none" style={{ color: "var(--fm-ink-4)" }}>
-              ›
-            </span>
+            <ChevronRight
+              aria-hidden
+              className="size-4 shrink-0 text-ink-4 group-hover:text-ink-3"
+              strokeWidth={2.25}
+            />
           </div>
-          <p className="mt-0.5 fs-14" style={{ color: "var(--fm-ink-4)" }}>
-            {c.desc}
-          </p>
+          <p className="fs-14 text-ink-4 group-hover:text-ink-3">{c.desc}</p>
         </Link>
       ))}
     </div>
@@ -153,10 +155,7 @@ export default async function BestRatedPage() {
             : "上游未提供综合评分榜"
         }
         aside={
-          <span
-            className="rounded-full px-2 py-[3px] fs-14 font-semibold tabular-nums"
-            style={{ background: "var(--fm-hover)", color: "var(--fm-ink-3)" }}
-          >
+          <span className="rounded-full bg-hover px-2 py-1 fs-14 font-semibold tabular-nums text-ink-3">
             {rows.length ? `前 ${rows.length}` : "降级"}
           </span>
         }
@@ -166,7 +165,7 @@ export default async function BestRatedPage() {
         FotMob 的「全站最佳球员」榜单依赖其内部接口按需生成，该接口已下线，
         榜单页本身只下发联赛列表
         {upstreamLeagues ? `（${upstreamLeagues} 项男足赛事）` : ""}。因此这里展示的是可稳定获取的
-        <b style={{ color: "var(--fm-ink-2)" }}>英超当前赛季真实评分榜</b>
+        <b className="text-ink-2">英超当前赛季真实评分榜</b>
         ，完整榜单请走下方入口。
       </Notice>
 
@@ -182,31 +181,25 @@ export default async function BestRatedPage() {
                 <Link
                   key={`${id}-${i}`}
                   href={id ? `/players/${id}` : `/leagues/${LEAGUE_ID}/stats`}
-                  className="flex items-center gap-2.5 border-b px-4 py-[7px] transition-opacity last:border-0 hover:opacity-75 hv"
-                  style={{ borderColor: "var(--fm-line-soft)" }}
+                  className="group fm-focus-inset flex min-h-row items-center gap-3 border-b border-line-soft px-4 py-2 transition-colors last:border-0 hover:bg-hover hv"
                 >
                   <span
-                    className="w-4 shrink-0 text-center fs-14 font-semibold tabular-nums"
-                    style={{
-                      color:
-                        rank === 1
-                          ? "var(--gold)"
-                          : rank === 2
-                            ? "var(--garnet)"
-                            : rank === 3
-                              ? "var(--blue)"
-                              : "var(--fm-ink-4)",
-                    }}
+                    className={`w-5 shrink-0 text-center fs-14 font-semibold tabular-nums ${
+                      rank === 1
+                        ? "text-gold-ink"
+                        : rank === 2
+                          ? "text-[var(--fm-red-text)]"
+                          : rank === 3
+                            ? "text-brand-text"
+                            : "text-ink-4 group-hover:text-ink-3"
+                    }`}
                   >
                     {rank}
                   </span>
                   <Avatar src={id ? playerImage(id) : null} name={name} size={26} />
                   <div className="min-w-0 flex-1">
                     <div className="truncate fs-14 font-semibold">{name}</div>
-                    <div
-                      className="mt-0.5 flex items-center gap-1 fs-14"
-                      style={{ color: "var(--fm-ink-4)" }}
-                    >
+                    <div className="flex items-center gap-1 fs-14 text-ink-4 group-hover:text-ink-3">
                       {r.TeamId ? (
                         <Avatar
                           src={teamLogo(r.TeamId)}
@@ -218,22 +211,20 @@ export default async function BestRatedPage() {
                       <span className="truncate">{r.TeamName ? zhTeam(r.TeamName) : "—"}</span>
                     </div>
                   </div>
-                  <div className="shrink-0 text-right">
+                  <div className="flex shrink-0 flex-col items-end">
                     <div
-                      className="fs-14 font-semibold tabular-nums"
+                      className="grid h-6 min-w-10 place-items-center rounded-sm px-1 fs-14 font-semibold tabular-nums"
                       style={{
-                        color:
-                          (r.StatValue ?? 0) >= 7.5
-                            ? "var(--color-brand)"
-                            : "var(--fm-ink)",
+                        background:
+                          typeof r.StatValue === "number" && r.StatValue > 0
+                            ? ratingBg(r.StatValue)
+                            : "var(--fm-rate-none)",
+                        color: "var(--fm-rate-ink)",
                       }}
                     >
                       {ratingText(r.StatValue)}
                     </div>
-                    <div
-                      className="fs-14 tabular-nums"
-                      style={{ color: "var(--fm-ink-4)" }}
-                    >
+                    <div className="fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
                       {r.MatchesPlayed ? `${r.MatchesPlayed} 场` : "—"}
                       {r.MinutesPlayed ? ` · ${r.MinutesPlayed}′` : ""}
                     </div>
@@ -244,17 +235,10 @@ export default async function BestRatedPage() {
           </div>
         </>
       ) : (
-        <div className="px-6 pb-2 pt-6 text-center">
-          <p className="fs-16 font-semibold" style={{ color: "var(--fm-ink-2)" }}>
-            上游未提供最佳球员数据
-          </p>
-          <p
-            className="mx-auto mt-1 max-w-[340px] fs-14 leading-relaxed"
-            style={{ color: "var(--fm-ink-4)" }}
-          >
-            评分榜接口与页面数据均无法获取，本页不做推测展示。可以从下面的联赛数据入口查看球员统计。
-          </p>
-        </div>
+        <EmptyState
+          title="上游未提供最佳球员数据"
+          hint="评分榜接口与页面数据均无法获取，本页不做推测展示。可以从下面的联赛数据入口查看球员统计。"
+        />
       )}
 
       <SectionLabel>替代入口</SectionLabel>

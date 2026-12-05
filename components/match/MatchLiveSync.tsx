@@ -338,8 +338,8 @@ export function MatchLiveSync({
     >
       <span
         aria-hidden
-        className="fm-pulse inline-block h-[7px] w-[7px] shrink-0 rounded-full"
-        style={{ background: "var(--color-live)" }}
+        className="fm-pulse inline-block size-2 shrink-0 rounded-full"
+        style={{ background: "var(--fm-live)" }}
       />
       <span className="fs-12">
         {lang === "en"

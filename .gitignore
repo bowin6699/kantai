@@ -46,3 +46,6 @@ next-env.d.ts
 
 # QA 截图工具（Electron）自动写的运行日志
 logs/
+
+# local design preview artifacts (not part of repo)
+/design-preview/

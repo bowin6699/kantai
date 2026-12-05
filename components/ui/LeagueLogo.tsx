@@ -16,8 +16,8 @@ import { leagueLogo } from "@/lib/fotmob";
  *    全部联赛等）保持原来的透明占位，不会突然出现裂图。
  * 3. SSR 阶段就失败的 `<img>` 到 hydration 时 error 事件已经过去，React 再挂
  *    `onError` 也等不到 → 挂载后用 ref 检查 `complete && naturalWidth === 0` 补一刀。
- * 4. 兜底占位：中性品牌圆底 + 极简足球线框（亮 #E8EEF5 / #647084，暗
- *    #222C3B / #8E9BAE），外框尺寸严格等于 `size`，圆底，绝不出现白圆圈/空框。
+ * 4. 兜底占位：中性圆底 + 极简足球线框（--fm-hover 底 / --fm-ink-3 线，随主题切换），
+ *    外框尺寸严格等于 `size`，圆底，绝不出现白圆圈/空框。
  * 5. 失败态按 `id` 重置：切联赛 / 翻页后重新尝试真实图片，一次偶发失败不会把
  *    同一位置的图标永久钉在占位态。
  */
@@ -102,7 +102,7 @@ export function LeagueLogo({
         data-league-logo-fallback=""
         role="img"
         aria-label={name ? `${name} 联赛图标占位` : "联赛图标占位"}
-        className={`inline-grid shrink-0 place-items-center rounded-full bg-[#E8EEF5] text-[#647084] dark:bg-[#222C3B] dark:text-[#8E9BAE] ${className ?? ""}`}
+        className={`inline-grid shrink-0 place-items-center rounded-full bg-hover text-ink-3 ${className ?? ""}`}
         style={{ width: size, height: size }}
       >
         <svg

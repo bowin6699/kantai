@@ -18,6 +18,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
+import { ratingBg } from "@/components/team/rating";
 import { playerImage } from "@/lib/fotmob";
 import type { Lang } from "@/lib/i18n";
 import { useI18n } from "@/lib/i18n";
@@ -121,31 +122,18 @@ const CENTER_Y = FH / 2;
 
 /* ───────────────────────────── 评分 / 位置 ───────────────────────────── */
 
-/** 评分档位：<6 红、6 琥珀、7 中性、8 冷绿、9+ 墨绿，对应令牌 --rate-1..--rate-5。 */
-function rateTier(rating: number | null | undefined): number | null {
-  if (rating === null || rating === undefined || !Number.isFinite(rating)) return null;
-  if (rating < 6) return 1;
-  if (rating < 7) return 2;
-  if (rating < 8) return 3;
-  if (rating < 9) return 4;
-  return 5;
-}
+/** 评分块底色统一用 components/team/rating.ts 的 ratingBg()（≥8 / ≥7 / ≥6 / <6 → --fm-rate-8/7/6/5），
+ *  字色 --fm-rate-ink（lineupPitch.css），与替补席、本场最佳、球队页同一套色阶
+ *  （此前球场按 5 档映射到 4 个令牌，<6 与 6 同为红色，且同一名球员在球场和列表里颜色不一致）。 */
+const hasRating = (rating: number | null | undefined): rating is number =>
+  rating !== null && rating !== undefined && Number.isFinite(rating);
 
-const rateColor = (tier: number) =>
-  tier >= 5
-    ? "var(--fm-rate-8)"
-    : tier === 4
-      ? "var(--fm-rate-7)"
-      : tier === 3
-        ? "var(--fm-rate-6)"
-        : "var(--fm-rate-5)";
-
-const RATE_LEGEND: { tier: number; label: string }[] = [
-  { tier: 1, label: "<6" },
-  { tier: 2, label: "6" },
-  { tier: 3, label: "7" },
-  { tier: 4, label: "8" },
-  { tier: 5, label: "9+" },
+/** 图例每档取一个代表分数交给 ratingBg()，保证图例和评分块永远同色 */
+const RATE_LEGEND: { sample: number; label: string }[] = [
+  { sample: 5.5, label: "<6" },
+  { sample: 6.5, label: "6" },
+  { sample: 7.5, label: "7" },
+  { sample: 8.5, label: "8+" },
 ];
 
 /* 上游只给数字 positionId，没有位置缩写。这张表由多场比赛的实际阵容归纳而来
@@ -510,10 +498,15 @@ function PlayerNode({
       ? fullName.split("·").filter(Boolean).pop() || fullName
       : fullName;
   const rating = player.performance?.rating ?? null;
-  const tier = rateTier(rating);
   const position = positionLabel(player.positionId, lang);
 
-  const ariaLabel = [label, position, player.shirtNumber ? `#${player.shirtNumber}` : null]
+  // aria-label 会覆盖按钮内文字，评分要单独写进去，否则读屏听不到
+  const ariaLabel = [
+    label,
+    position,
+    player.shirtNumber ? `#${player.shirtNumber}` : null,
+    hasRating(rating) ? `${lang === "zh" ? "评分" : "rating"} ${rating.toFixed(1)}` : null,
+  ]
     .filter(Boolean)
     .join(" ");
 
@@ -564,8 +557,8 @@ function PlayerNode({
             />
           )}
         </span>
-        {rating !== null && tier !== null && (
-          <span className={`${s.rating} num`} style={{ color: rateColor(tier) }}>
+        {hasRating(rating) && (
+          <span className={`${s.rating} num`} style={{ background: ratingBg(rating) }}>
             {rating.toFixed(1)}
           </span>
         )}
@@ -696,7 +689,6 @@ export function LineupPitch({
   };
 
   const cardRating = cardPlayer?.player.performance?.rating ?? null;
-  const cardTier = rateTier(cardRating);
   const cardPosition = cardPlayer ? positionLabel(cardPlayer.player.positionId, lang) : null;
   const cardEvents = cardPlayer ? tallyEvents(cardPlayer.player) : { goals: 0, assists: 0 };
 
@@ -739,8 +731,8 @@ export function LineupPitch({
             <div ref={cardRef} key={cardPlayer.key} className={s.card} data-open={open ? "true" : "false"}>
               <div className={s.cardHead}>
                 <span className={s.cardName}>{zhPlayer(cardPlayer.player.name, lang)}</span>
-                {cardRating !== null && cardTier !== null && (
-                  <span className={`${s.cardRating} num`} style={{ color: rateColor(cardTier) }}>
+                {hasRating(cardRating) && (
+                  <span className={`${s.cardRating} num`} style={{ background: ratingBg(cardRating) }}>
                     {cardRating.toFixed(1)}
                   </span>
                 )}
@@ -772,14 +764,14 @@ export function LineupPitch({
         })()}
       </div>
 
-      {/* 评分图例：颜色只有 --rate-* 一套，深浅主题自动跟随 */}
+      {/* 评分图例：颜色只有 --fm-rate-* 一套（经 ratingBg()），深浅主题自动跟随 */}
       <div className={s.legend}>
         <span className={s.legendTitle}>{t("rating")}</span>
         {RATE_LEGEND.map((item) => (
-          <span key={item.tier} className={s.legendItem}>
+          <span key={item.label} className={s.legendItem}>
             <span
               className={s.legendDot}
-              style={{ backgroundColor: rateColor(item.tier) }}
+              style={{ backgroundColor: ratingBg(item.sample) }}
               aria-hidden="true"
             />
             <span className={`${s.legendLabel} num`}>{item.label}</span>

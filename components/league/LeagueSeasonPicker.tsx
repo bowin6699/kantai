@@ -46,24 +46,24 @@ export function LeagueSeasonPicker({
 
   return (
     <Select value={selected} onValueChange={change}>
+      {/*
+        视觉高度沿用控件档 36（shadcn 默认尺寸的 36 高本来就压过了旧的 26px 定高），
+        fm-hit 只把命中区补到 44，不放大外观。底色/文字在深色下也要压过 shadcn 自带的半透明深色底。
+      */}
       <SelectTrigger
         aria-label="选择赛季"
-        className="h-[26px] shrink-0 gap-1 rounded-[6px] border px-2 py-0 fs-14 font-semibold tabular-nums"
-        style={{
-          borderColor: "var(--fm-line)",
-          background: "var(--fm-hover)",
-          color: "var(--fm-ink-2)",
-          opacity: pending ? 0.6 : 1,
-        }}
+        aria-busy={pending || undefined}
+        className={`fm-hit h-control shrink-0 gap-1 rounded-sm border-line bg-hover px-2 py-0 fs-14 font-semibold tabular-nums text-ink-2 dark:bg-hover dark:hover:bg-hover ${
+          pending ? "opacity-60" : ""
+        }`}
       >
-        <SelectValue />
+        {/* 显式传当前赛季文字：Radix 默认要等水合后才把选中项文字搬进来，
+            水合前（服务端 HTML）胶囊只剩箭头（HIG L6）。文字与选项一致，行为不变。 */}
+        <SelectValue>{selected}</SelectValue>
       </SelectTrigger>
-      <SelectContent
-        align="end"
-        className="rounded-[10px] border-[var(--fm-line)] bg-[var(--fm-card)] fs-14"
-      >
+      <SelectContent align="end" className="rounded-lg border-line bg-card fs-14">
         {options.map((s) => (
-          <SelectItem key={s} value={s} className="py-1.5 pr-6 fs-14 font-semibold">
+          <SelectItem key={s} value={s} className="min-h-row-dense py-2 pr-6 fs-14 font-semibold">
             {s}
           </SelectItem>
         ))}
@@ -75,14 +75,7 @@ export function LeagueSeasonPicker({
 /** 与选择器同尺寸的静态胶囊，作为 Suspense 兜底，避免 header 抖动。 */
 export function SeasonPillStatic({ label }: { label: string }) {
   return (
-    <span
-      className="inline-flex shrink-0 items-center rounded-[6px] border px-2 py-[3px] fs-14 font-semibold tabular-nums"
-      style={{
-        borderColor: "var(--fm-line)",
-        background: "var(--fm-hover)",
-        color: "var(--fm-ink-2)",
-      }}
-    >
+    <span className="inline-flex h-control shrink-0 items-center rounded-sm border border-line bg-hover px-2 fs-14 font-semibold tabular-nums text-ink-2">
       {label}
     </span>
   );

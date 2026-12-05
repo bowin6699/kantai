@@ -11,7 +11,7 @@ import { isMatchedHighlight, type HighlightResult } from "@/lib/highlights";
  * · `!isMatchedHighlight(data)` 或缺少可用的 `pageUrl` → 整块不渲染（不留空标题、不占空白）；
  * · 卡片主体是同目录的 `HighlightPlayer`：默认只渲染 16:9 封面 + 播放按钮，
  *   点击后才请求 `/api/highlights/stream` 并在原地换成 `<video>`，失败则原位降级；
- * · 来源标注放在卡片下方、右对齐，11px 弱化字，不抢视觉。
+ * · 来源标注放在卡片下方、右对齐，12px（fs-12）弱化字，不抢视觉。
  *
  * 视觉：冷雾钛白 + 巴萨蓝/石榴红点缀，颜色全部走 var(--fm-*) / var(--blue)，
  * 浅色/深色由主题令牌自动切换。

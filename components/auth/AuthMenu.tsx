@@ -177,34 +177,36 @@ export function AuthMenu() {
   };
 
   if (!ready) {
-    // 占位骨架与登录/头像按钮同宽，避免会话请求返回时挤压导航（1280–1440 常见）
-    return <div aria-hidden className="h-[34px] w-[44px] shrink-0 sm:w-[70px]" />;
+    // 占位与登录/头像按钮同尺寸（<1280 图标 36×36，≥1280 带文字 72×36），
+    // 避免会话请求返回时挤压导航
+    return <div aria-hidden className="size-9 shrink-0 xl:w-18" />;
   }
 
   if (!user) {
     return (
       <>
+        {/* <1280 只显示图标（与顶栏其他图标按钮同为 36×36 + fm-hit 44×44），≥1280 带「登录」文字 */}
         <button
+          type="button"
           onClick={() => {
             reset();
             setOpen(true);
           }}
-          aria-label="登录"
+          aria-label="登录或注册"
           title="登录 / 注册"
-          className="flex shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 fs-14 font-semibold transition-colors hover:bg-[var(--fm-hover)] min-w-[44px] sm:min-w-[68px]"
-          style={{ color: "var(--fm-ink-2)" }}
+          className="fm-hit inline-flex h-9 min-w-9 shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-md fs-14 font-semibold text-ink-2 transition-colors hover:bg-hover xl:rounded-full xl:px-3"
         >
-          <UserRound size={16} strokeWidth={2} />
-          <span className="hidden sm:inline">登录</span>
+          <UserRound aria-hidden size={16} strokeWidth={2} />
+          <span className="hidden xl:inline">登录</span>
         </button>
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogContent className="sm:max-w-[380px]">
             <DialogTitle className="flex items-center gap-2 fs-16 font-semibold">
-              <Mail size={17} strokeWidth={2.1} />
+              <Mail aria-hidden size={18} strokeWidth={2.1} />
               邮箱验证码登录
             </DialogTitle>
-            <DialogDescription className="fs-14 leading-relaxed">
+            <DialogDescription className="fs-14 text-ink-3">
               不用注册密码：输入邮箱 → 收 6 位验证码 → 登录。登录后关注的球队和联赛会同步到云端。
             </DialogDescription>
 
@@ -216,10 +218,8 @@ export function AuthMenu() {
                   if (!busy) void sendCode();
                 }}
               >
-                <div className="space-y-1.5">
-                  <Label htmlFor="auth-email" className="fs-14">
-                    邮箱
-                  </Label>
+                <div className="space-y-2">
+                  <Label htmlFor="auth-email">邮箱</Label>
                   <Input
                     id="auth-email"
                     type="email"
@@ -228,12 +228,30 @@ export function AuthMenu() {
                     placeholder="you@example.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-9"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "auth-error" : undefined}
+                    className="h-11"
                   />
                 </div>
-                {error && <p className="fs-14" style={{ color: "var(--fm-red-text)" }}>{error}</p>}
-                <Button type="submit" disabled={busy || !email.trim()} className="h-9 w-full">
-                  {busy ? <Loader2 size={16} className="animate-spin" /> : "发送验证码"}
+                {error && (
+                  <p id="auth-error" role="alert" className="fs-14 text-[var(--fm-red-text)]">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  disabled={busy || !email.trim()}
+                  aria-busy={busy || undefined}
+                  className="h-11 w-full"
+                >
+                  {busy ? (
+                    <>
+                      <Loader2 aria-hidden size={16} className="motion-safe:animate-spin" />
+                      <span className="sr-only">发送中</span>
+                    </>
+                  ) : (
+                    "发送验证码"
+                  )}
                 </Button>
               </form>
             ) : (
@@ -244,10 +262,8 @@ export function AuthMenu() {
                   if (!busy) void verify();
                 }}
               >
-                <div className="space-y-1.5">
-                  <Label htmlFor="auth-code" className="fs-14">
-                    验证码（已发至 {email.trim()}）
-                  </Label>
+                <div className="space-y-2">
+                  <Label htmlFor="auth-code">验证码（已发至 {email.trim()}）</Label>
                   <Input
                     id="auth-code"
                     ref={codeRef}
@@ -256,20 +272,41 @@ export function AuthMenu() {
                     placeholder="6 位数字"
                     value={code}
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    className="h-9 text-center fs-20 tracking-[0.4em]"
+                    aria-invalid={error ? true : undefined}
+                    aria-describedby={error ? "auth-error" : hint ? "auth-hint" : undefined}
+                    className="h-11 text-center fs-20 tracking-[0.4em] tabular-nums"
                   />
                 </div>
-                {hint && <p className="fs-14" style={{ color: "var(--fm-ink-3)" }}>{hint}</p>}
-                {error && <p className="fs-14" style={{ color: "var(--fm-red-text)" }}>{error}</p>}
-                <Button type="submit" disabled={busy || code.length !== 6} className="h-9 w-full">
-                  {busy ? <Loader2 size={16} className="animate-spin" /> : "登录"}
+                {hint && (
+                  <p id="auth-hint" role="status" className="fs-14 text-ink-3">
+                    {hint}
+                  </p>
+                )}
+                {error && (
+                  <p id="auth-error" role="alert" className="fs-14 text-[var(--fm-red-text)]">
+                    {error}
+                  </p>
+                )}
+                <Button
+                  type="submit"
+                  disabled={busy || code.length !== 6}
+                  aria-busy={busy || undefined}
+                  className="h-11 w-full"
+                >
+                  {busy ? (
+                    <>
+                      <Loader2 aria-hidden size={16} className="motion-safe:animate-spin" />
+                      <span className="sr-only">登录中</span>
+                    </>
+                  ) : (
+                    "登录"
+                  )}
                 </Button>
                 <button
                   type="button"
                   onClick={() => void sendCode()}
                   disabled={busy}
-                  className="w-full text-center fs-14 underline-offset-2 hover:underline disabled:opacity-50"
-                  style={{ color: "var(--fm-ink-3)" }}
+                  className="min-h-hit w-full rounded-md text-center fs-14 text-ink-3 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   没收到？重新发送
                 </button>
@@ -285,38 +322,40 @@ export function AuthMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
+        {/* 头像 36×36 与顶栏图标按钮同尺寸；品牌蓝底上的字用 --fm-on-accent */}
         <button
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full fs-14 font-semibold text-[var(--fm-on-ink)] transition-opacity hover:opacity-85"
-          style={{ background: "var(--color-brand)" }}
+          type="button"
+          aria-label={`账户：${user.email}`}
           title={user.email}
+          className="fm-hit flex size-9 shrink-0 items-center justify-center rounded-full bg-brand fs-14 font-semibold text-[var(--fm-on-accent)] transition-opacity hover:opacity-90"
         >
-          {initial}
+          <span aria-hidden>{initial}</span>
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[200px]">
-        <DropdownMenuLabel className="truncate fs-14" style={{ color: "var(--fm-ink-3)" }}>
+        <DropdownMenuLabel className="truncate text-ink-3">
           {user.email}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/favourites" className="cursor-pointer">
-            <Star size={14} strokeWidth={2} />
+            <Star aria-hidden size={16} strokeWidth={2} />
             我的关注
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings" className="cursor-pointer">
-            <Check size={14} strokeWidth={2} />
+            <Check aria-hidden size={16} strokeWidth={2} />
             账号与设置
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
+          variant="destructive"
           onClick={() => void logout()}
           className="cursor-pointer"
-          style={{ color: "var(--fm-red-text)" }}
         >
-          <LogOut size={14} strokeWidth={2} />
+          <LogOut aria-hidden size={16} strokeWidth={2} />
           退出登录
         </DropdownMenuItem>
       </DropdownMenuContent>

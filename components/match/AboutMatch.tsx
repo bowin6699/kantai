@@ -179,35 +179,47 @@ export function AboutMatch({
         关于比赛
       </SectionTitle>
 
-      <div className="grid grid-cols-1 gap-1.5 px-3 pb-3 sm:grid-cols-2">
-        {cells.map((c) => (
-          <div
-            key={c.label}
-            className="hv-card min-w-0 rounded-[8px] px-3 py-2"
-            style={{ background: "var(--fm-hover)" }}
-          >
+      <div className="grid grid-cols-1 gap-2 px-3 pb-3 sm:grid-cols-2">
+        {cells.map((c) => {
+          const body = (
             <div data-zoom-inner>
+              {/* 格子底是 --fm-hover：小标题用 ink-3（ink-4 在 hover 底上只有 4.39） */}
               <div
                 className="fs-14 font-semibold uppercase tracking-wide"
-                style={{ color: "var(--fm-ink-4)" }}
+                style={{ color: "var(--fm-ink-3)" }}
               >
                 {c.label}
               </div>
               <div
-                className="mt-0.5 fs-14 font-semibold leading-snug"
+                className={`mt-1 fs-14 font-semibold${
+                  c.href ? " underline-offset-2 group-hover:underline" : ""
+                }`}
                 style={{ color: "var(--fm-ink-2)" }}
               >
-                {c.href ? (
-                  <Link href={c.href} className="hover:underline">
-                    {c.value}
-                  </Link>
-                ) : (
-                  c.value
-                )}
+                {c.value}
               </div>
             </div>
-          </div>
-        ))}
+          );
+          // 有档案页的格子（球场 / 主裁判）整格可点：命中区随格子 ≥44，而不是 17px 高的一行字
+          return c.href ? (
+            <Link
+              key={c.label}
+              href={c.href}
+              className="hv-card group block min-w-0 rounded-sm px-3 py-2"
+              style={{ background: "var(--fm-hover)" }}
+            >
+              {body}
+            </Link>
+          ) : (
+            <div
+              key={c.label}
+              className="hv-card min-w-0 rounded-sm px-3 py-2"
+              style={{ background: "var(--fm-hover)" }}
+            >
+              {body}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

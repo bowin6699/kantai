@@ -28,8 +28,7 @@ export function ArticleImage({
     if (variant === "cover") return null;
     return (
       <div
-        className="my-6 aspect-[16/9] w-full rounded-[12px]"
-        style={{ background: "var(--fm-line-soft)" }}
+        className="my-6 aspect-video w-full rounded-lg bg-line-soft"
         aria-hidden="true"
       />
     );
@@ -40,7 +39,7 @@ export function ArticleImage({
       <img
         src={proxied}
         alt={alt}
-        className="mt-4 w-full rounded-[12px] object-cover"
+        className="mt-4 w-full rounded-lg object-cover"
         loading="lazy"
         onError={() => setFailed(true)}
       />
@@ -48,7 +47,7 @@ export function ArticleImage({
   }
 
   return (
-    <div className="my-6 aspect-[16/9] w-full overflow-hidden rounded-[12px]">
+    <div className="my-6 aspect-video w-full overflow-hidden rounded-lg">
       <img
         src={proxied}
         alt={alt}

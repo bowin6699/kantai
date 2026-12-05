@@ -41,7 +41,9 @@ export function DateStrip({
       0,
       el.offsetLeft - (box.clientWidth - el.offsetWidth) / 2,
     );
-    box.scrollTo({ left: target, behavior: "smooth" });
+    // 系统开了「减少动态效果」时直接跳到位（HIG L1）
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    box.scrollTo({ left: target, behavior: reduce ? "auto" : "smooth" });
   }, [date]);
 
   const shift = (n: number) => onDate(shiftDate(date, n));
@@ -63,15 +65,15 @@ export function DateStrip({
         }}
       />
 
-      {/* 箭头：固定 40×40 的点击区，放在滚动容器之外（绝对定位在卡片左右内边距上），
-          悬停只会放大/变色，不改变 position/尺寸，因此不会推动任何布局。 */}
+      {/* 箭头：视觉 40×40，fm-hit 把命中区补到 44×44（平板触屏）；放在滚动容器之外（绝对定位在卡片左右内边距上），
+          悬停只会放大/变色，不改变 position/尺寸，因此不会推动任何布局。
+          发丝线描边让白色圆钮在白色渐隐层 / 暗色底上都有轮廓（阴影在暗色里看不见）。 */}
       <div className="pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-10 items-center justify-center md:flex">
         <button
           type="button"
           onClick={() => shift(-1)}
-          aria-label="previous day"
-          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full"
-          style={{ background: "var(--fm-card)", color: "var(--fm-ink-3)", boxShadow: "0 1px 4px rgba(16,24,40,.10)" }}
+          aria-label={lang === "zh" ? "前一天" : "Previous day"}
+          className="fm-hit pointer-events-auto grid size-10 place-items-center rounded-full border border-line-soft bg-card text-ink-3 shadow-elev-1"
         >
           <Chevron dir="left" />
         </button>
@@ -80,9 +82,8 @@ export function DateStrip({
         <button
           type="button"
           onClick={() => shift(1)}
-          aria-label="next day"
-          className="pointer-events-auto grid h-10 w-10 place-items-center rounded-full"
-          style={{ background: "var(--fm-card)", color: "var(--fm-ink-3)", boxShadow: "0 1px 4px rgba(16,24,40,.10)" }}
+          aria-label={lang === "zh" ? "后一天" : "Next day"}
+          className="fm-hit pointer-events-auto grid size-10 place-items-center rounded-full border border-line-soft bg-card text-ink-3 shadow-elev-1"
         >
           <Chevron dir="right" />
         </button>
@@ -90,8 +91,7 @@ export function DateStrip({
 
       <div
         ref={scroller}
-        className="fm-no-scrollbar flex gap-1 overflow-x-auto overflow-y-hidden px-2 py-2 md:px-11"
-        style={{ scrollSnapType: "x mandatory", scrollPaddingInline: 8 }}
+        className="fm-no-scrollbar flex snap-x snap-mandatory scroll-px-2 gap-1 overflow-x-auto overflow-y-hidden px-2 py-2 md:px-11"
       >
         {days.map((d) => {
           const dt = new Date(
@@ -110,30 +110,29 @@ export function DateStrip({
                 : weekdayShort(dt, lang);
 
           return (
+            // 选中格：主蓝实底 + on-accent 实色字（不加透明度：白字 92%/85% 在主蓝上只有 3.95/4.33）。
+            // 未选中：星期 ink-3、月份 ink-4（不再用 ink-2 叠透明度，那样月份只有 3.12）。
+            // py-1 + gap-1 与原 py-1.5 + gap-0.5 总高相同（4px 网格），格子尺寸不变。
             <button
               key={d}
+              type="button"
               data-active={on}
+              aria-pressed={on}
+              aria-current={isToday ? "date" : undefined}
               onClick={() => onDate(d)}
-              className="flex shrink-0 basis-[calc((100%-1.5rem)/7)] flex-col items-center gap-0.5 rounded-[10px] px-1 py-1.5 transition-all md:basis-auto md:min-w-0 md:flex-1"
-              style={{
-                scrollSnapAlign: "center",
-                background: on ? "var(--color-brand)" : "transparent",
-                color: on ? "var(--fm-on-accent)" : "var(--fm-ink-2)",
-              }}
+              className={`flex shrink-0 basis-[calc((100%-1.5rem)/7)] snap-center flex-col items-center gap-1 rounded-md px-1 py-1 transition-colors md:basis-auto md:min-w-0 md:flex-1 ${
+                on
+                  ? "bg-brand text-[var(--fm-on-accent)]"
+                  : "text-ink-2"
+              }`}
             >
-              <span
-                className="fs-14 font-semibold"
-                style={{ opacity: on ? 0.92 : 0.72 }}
-              >
+              <span className={`fs-14 font-semibold ${on ? "" : "text-ink-3"}`}>
                 {label}
               </span>
-              <span className="fs-20 font-semibold tabular-nums leading-tight">
+              <span className="fs-20 font-semibold tabular-nums">
                 {dt.getDate()}
               </span>
-              <span
-                className="fs-14 font-medium"
-                style={{ opacity: on ? 0.85 : 0.55 }}
-              >
+              <span className={`fs-14 font-medium ${on ? "" : "text-ink-4"}`}>
                 {/* 这一行只显示**月份**：上面的大数字已经是「日」。
                     原来是 `monthDay().replace(/\d+日?/,"")`，对 `11月11日`
                     只会删掉开头的数字，留下 `月11日`，渲染成「11 / 月11日」。
@@ -150,7 +149,7 @@ export function DateStrip({
 
 function Chevron({ dir }: { dir: "left" | "right" }) {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={dir === "left" ? "M15 6l-6 6 6 6" : "M9 6l6 6-6 6"} />
     </svg>
   );
