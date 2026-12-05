@@ -85,7 +85,7 @@ function KeyStats({ p }: { p: PlayerDataExt }) {
 
   return (
     <section data-p8="key-stats">
-      <SectionTitle>{title || "关键数据"}</SectionTitle>
+      <SectionTitle src="KEY">{title || "关键数据"}</SectionTitle>
       <div className="grid grid-cols-4 gap-y-3 px-4 pb-3 pt-1">
         {cells.map((c) => (
           <div key={c.id} data-p8-item>
@@ -132,7 +132,7 @@ function Positions({ p }: { p: PlayerDataExt }) {
 
   return (
     <section data-p8="positions">
-      <SectionTitle>位置分布</SectionTitle>
+      <SectionTitle src="POS">位置分布</SectionTitle>
       <div className="space-y-2 px-4 pb-3 pt-1">
         {rows.map((r) => (
           <div key={r.label} data-p8-item className="flex items-center gap-2">
@@ -261,7 +261,7 @@ function Traits({ p }: { p: PlayerDataExt }) {
 
   return (
     <section>
-      <SectionTitle>
+      <SectionTitle src="TRT">
         技术特点
         <span className="ml-2 font-normal text-ink-4">
           与同位置球员对比
@@ -300,7 +300,7 @@ export function OverviewPanel({ p, playerId }: { p: PlayerDataExt; playerId: str
         <InjuryBar p={p} />
         <MvSpark p={p} playerId={playerId} />
         <section>
-          <SectionTitle>近期比赛</SectionTitle>
+          <SectionTitle src="LOG">近期比赛</SectionTitle>
           {recent.length === 0 ? (
             <EmptyState compact title="暂无比赛记录" />
           ) : (

@@ -50,6 +50,7 @@ export function MatchesPanel({ matches }: { matches: RecentMatch[] }) {
   return (
     <div data-p8="matches">
       <SectionTitle
+        src="LOG"
         right={
           <span data-p8="match-count" className="shrink-0 fs-14 tabular-nums text-ink-4">
             {shown.length} 场

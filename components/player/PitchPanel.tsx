@@ -351,6 +351,7 @@ export function PitchPanel({
   return (
     <div data-p8="pitch">
       <SectionTitle
+        src={view === "heat" ? "HEAT" : "MAP"}
         right={
           <div
             role="group"

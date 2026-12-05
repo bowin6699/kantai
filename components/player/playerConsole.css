@@ -1,0 +1,576 @@
+/* ==========================================================================
+   看台 THE STAND · 方向 B「控制台」— 球员页结构层（2026-12-06）
+   - 只服务 app/players/[id]/[[...tab]]/page.tsx 与 components/player/*；
+     类名前缀 pcb-（player console B）。
+   - 颜色一律取 B 令牌（--b-*）或已由 app/b-console.css 映射的语义令牌（--fm-*），
+     本文件不新增任何硬编码色值；删掉本文件 + 页面上的 pcb- 类即可回滚。
+   - 结构对照 B-SPEC 10.3 / 10.6：实体页头 .chan（方形机位 / 源码 kick /
+     名字 / KPI 计数 / 资料 kv）→ 编号页签 .tabs → 方角板块（.tile-h 源码小标 +
+     内容）。svg 内部几何与配色（射门图 / 热区 / 身价曲线）一律不碰：
+     G2-a 对比度、G3 射门几何、E5 悬停都按原实现校验。
+   ========================================================================== */
+
+.pcb {
+  /* 等宽字族（B 的队码/号码/比分都用等宽），只定义字族，不含色值 */
+  --pcb-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  overflow-x: clip; /* 390 零横向溢出；clip 不创建滚动容器，sticky 不受影响 */
+}
+
+.pcb .num,
+.pcb-mono {
+  font-family: var(--pcb-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 等宽数字：页面里所有 tabular-nums 数字改等宽字族（B 的读数一律等宽对齐） */
+.pcb .tabular-nums {
+  font-family: var(--pcb-mono);
+}
+
+/* 方角：B 全站 --radius: 0（头像/队徽方形裁切、进度条/药丸改直角） */
+.pcb :is(.rounded-full, .rounded-md, .rounded-lg, .rounded-sm) {
+  border-radius: 0;
+}
+
+/* --------------------------------------------------------------------------
+   1. 实体页头（B .chan.dp-chan）
+   -------------------------------------------------------------------------- */
+
+.pcb-chan {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 14px;
+  padding: 16px 14px 0;
+  background: var(--b-screen);
+  border: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line-2);
+}
+
+/* 方形机位：头像（或首字母回退）裁成 96 方块，移动端 64 */
+.pcb-id {
+  width: 96px;
+  height: 96px;
+  align-self: start;
+  overflow: hidden;
+  background: var(--b-surface-2);
+  border: 1px solid var(--b-line);
+}
+.pcb-id > img,
+.pcb-id > span {
+  width: 100% !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+}
+
+.pcb-chan-main {
+  min-width: 0;
+  align-self: center;
+}
+
+/* 信源码行：等宽大写小标（B .kick） */
+.pcb-kick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--pcb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+  white-space: nowrap;
+}
+.pcb-kick > b {
+  font-weight: 800;
+  color: var(--b-accent);
+}
+.pcb-cap {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+  font-family: var(--pcb-mono);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.pcb-h1 {
+  margin-top: 6px;
+  min-width: 0;
+  font-size: 26px;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcb-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 7px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--b-text-3);
+}
+.pcb-meta-logo {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.pcb-meta-team {
+  min-width: 0;
+  color: var(--b-text-2);
+  text-decoration: none;
+}
+a.pcb-meta-team:hover {
+  color: var(--b-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pcb-meta-dot {
+  flex: 0 0 auto;
+  color: var(--b-text-4);
+}
+
+/* 对比入口：方角描边小按钮（B 的 ghost 按钮） */
+.pcb-cmp {
+  flex: 0 0 auto;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--b-line-2);
+  background: transparent;
+  color: var(--b-text-2);
+  font-family: var(--pcb-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pcb-cmp:hover {
+  border-color: var(--b-accent);
+  color: var(--b-accent);
+}
+
+/* KPI 行：B 的计数屏（等宽大数 + 等宽小标） */
+.pcb-side {
+  grid-column: 1 / -1;
+  display: flex;
+  margin-top: 14px;
+  border-top: 1px solid var(--b-line);
+}
+.pcb-bn {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 9px 10px 10px;
+  border-right: 1px solid var(--b-line);
+}
+.pcb-bn:first-child {
+  padding-left: 0;
+}
+.pcb-bn:last-child {
+  border-right: 0;
+}
+.pcb-bn-k {
+  display: block;
+  font-family: var(--pcb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcb-bn-v {
+  display: block;
+  margin-top: 5px;
+  font-family: var(--pcb-mono);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+/* 资料 kv：等宽小标 + 等宽数值 */
+.pcb-kv {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 14px;
+  margin-top: 12px;
+  border-top: 1px solid var(--b-line);
+}
+.pcb-kv-row {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--b-line);
+  min-width: 0;
+}
+.pcb-kv-row > dt {
+  font-family: var(--pcb-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pcb-kv-row > dd {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 本地存档提示条 */
+.pcb-arch {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 7px 10px;
+  background: var(--b-surface-2);
+  border: 1px solid var(--b-warn);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--b-text-2);
+}
+.pcb-arch > b {
+  flex: 0 0 auto;
+  font-family: var(--pcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--b-warn);
+}
+
+/* --------------------------------------------------------------------------
+   2. 页签（B .tabs）：编码 + 文案 + 3px 内阴影下划线
+   -------------------------------------------------------------------------- */
+
+.pcb-tabs {
+  background: var(--b-surface);
+  border-color: var(--b-line);
+}
+.pcb-tab {
+  gap: 7px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--b-text-3);
+}
+.pcb-tab:hover {
+  color: var(--b-text);
+  box-shadow: inset 0 -3px 0 var(--b-line-2);
+}
+.pcb-tab[data-active="true"],
+.pcb-tab[data-active="true"]:hover {
+  color: var(--b-text);
+  box-shadow: inset 0 -3px 0 var(--b-accent-fill);
+}
+.pcb-tab-i {
+  font-family: var(--pcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--b-text-4);
+}
+.pcb-tab[data-active="true"] .pcb-tab-i {
+  color: var(--b-accent);
+}
+
+/* --------------------------------------------------------------------------
+   3. 内容区与方角板块（B .tile / .tile-h）
+   -------------------------------------------------------------------------- */
+
+.pcb-body {
+  background: var(--b-surface);
+  border-top: 0;
+}
+.pcb-seam {
+  border-top: 1px solid var(--b-line);
+}
+
+/* 板块标题条：左侧源码格 + 标题 + 右侧控件 */
+.pcb-tileh {
+  display: flex;
+  align-items: stretch;
+  min-height: 40px;
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+}
+.pcb-src {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  min-width: 56px;
+  padding: 0 9px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--pcb-mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--b-accent);
+}
+.pcb-tileh-t {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  color: var(--b-text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pcb-tileh-r {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding: 0 8px 0 6px;
+  flex: 0 0 auto;
+}
+
+/* 板块之间的 1px 接缝（Stack 已用内联 borderTop 打线，这里只管底色） */
+.pcb-body section {
+  background: var(--b-surface);
+}
+
+/* --------------------------------------------------------------------------
+   4. 控件：chip / 分段控件 / 展开按钮（方角 + 等宽）
+   -------------------------------------------------------------------------- */
+
+.pcb .pcb-chip {
+  border-radius: 0;
+  border: 1px solid var(--b-line);
+  background: transparent;
+  color: var(--b-text-3);
+  font-variant-numeric: tabular-nums;
+}
+.pcb .pcb-chip:hover {
+  border-color: var(--b-line-2);
+  color: var(--b-text);
+  background: var(--fm-hover);
+}
+.pcb .pcb-chip[aria-pressed="true"] {
+  background: var(--b-inv);
+  border-color: var(--b-inv);
+  color: var(--b-inv-text);
+}
+
+.pcb .pcb-seg-group {
+  gap: 2px;
+  border-radius: 0;
+  background: var(--b-surface-2);
+  border: 1px solid var(--b-line);
+}
+.pcb .pcb-seg {
+  border-radius: 0;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* 「显示全部 N 场」：B 的 ghost 按钮，方角描边 */
+.pcb [data-p8="expand"] {
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid var(--b-line-2);
+  color: var(--b-text-2);
+  letter-spacing: 0.02em;
+}
+.pcb [data-p8="expand"]:hover {
+  border-color: var(--b-accent);
+  color: var(--b-accent);
+  background: var(--b-accent-tint);
+}
+
+/* 「全部 N 场比赛 →」类跳转：等宽小标 + 提示色 */
+.pcb .t-more,
+.pcb [data-p8="mv-spark"] span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   5. 行（比赛 / 赛季 / 履历）：发丝线 + 悬停底色 + 等宽数字
+   -------------------------------------------------------------------------- */
+
+.pcb [data-p8="match-row"],
+.pcb [data-p8="season-row"],
+.pcb [data-p8="tour-row"] {
+  border-color: var(--b-line);
+}
+.pcb [data-p8="match-row"]:hover,
+.pcb [data-p8="season-row"]:hover {
+  background: var(--fm-hover);
+}
+.pcb [data-p8="season-row"] {
+  letter-spacing: 0.01em;
+}
+.pcb [data-p8="season-row"] img,
+.pcb [data-p8="tour-row"] img {
+  border-radius: 0;
+}
+
+/* 赛季/履历/奖杯行里的细线行高（B 行高 36，移动 44） */
+.pcb-body [data-p8="career"] .min-h-8 {
+  min-height: 36px;
+}
+
+/* --------------------------------------------------------------------------
+   6. 图表区块外壳（不触碰 svg 内部几何与配色）
+   -------------------------------------------------------------------------- */
+
+.pcb [data-p8="pitch"] {
+  background: var(--b-surface);
+}
+/* 射门类型筛选行、赛事筛选行：B 用方角 chip + 等距 */
+.pcb [data-p8="pitch"] .fm-no-scrollbar,
+.pcb [data-p8="league-filter"] {
+  scrollbar-width: none;
+}
+.pcb [data-p8="pitch"] .fm-no-scrollbar::-webkit-scrollbar,
+.pcb [data-p8="league-filter"]::-webkit-scrollbar {
+  display: none;
+}
+
+/* 统计条：轨道与填充保持原令牌（对比度由 --fm-accent/--fm-line-soft 决定） */
+.pcb [data-p8="stat-bar"] + [data-p8="stat-bar"] {
+  border-top: 1px solid var(--b-line);
+}
+
+/* --------------------------------------------------------------------------
+   7. 断点：≥768 放大页头与 kv 列数
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 768px) {
+  .pcb-chan {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 20px;
+    padding: 20px 18px 0;
+  }
+  .pcb-h1 {
+    font-size: 34px;
+  }
+  .pcb-bn-v {
+    font-size: 26px;
+  }
+  .pcb-kv {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 18px;
+  }
+  .pcb-body {
+    border-inline: 1px solid var(--b-line);
+    border-bottom: 1px solid var(--b-line);
+  }
+}
+
+@media (min-width: 1100px) {
+  .pcb-h1 {
+    font-size: 40px;
+  }
+  .pcb-bn-v {
+    font-size: 30px;
+  }
+}
+
+@media (max-width: 767px) {
+  .pcb-id {
+    width: 64px;
+    height: 64px;
+  }
+  .pcb-tab {
+    gap: 5px;
+  }
+  .pcb-tileh {
+    min-height: 38px;
+  }
+  .pcb-src {
+    min-width: 46px;
+    padding: 0 7px;
+  }
+  .pcb-tileh-t {
+    padding: 0 9px;
+  }
+}
+
+/* 数据页口径条（StatsPanel 顶部：赛季 · 联赛 + 总计 / 每 90 分钟）—— 与板块标题条同构 */
+.pcb-stath {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+}
+.pcb-stath > .pcb-src {
+  align-self: stretch;
+  border-right: 1px solid var(--b-line);
+}
+.pcb-stath-t {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 0;
+}
+.pcb-stath > .pcb-seg-group {
+  margin-left: auto;
+  margin-right: 8px;
+}
+@media (max-width: 767px) {
+  .pcb-stath {
+    min-height: 38px;
+  }
+  .pcb-stath-t {
+    padding: 5px 0;
+  }
+}
+
+/* 390：口径条的说明行放不下就收起来（数据本身不含这条提示），保持 40 高单行 */
+@media (max-width: 639px) {
+  .pcb-stath-t > p:last-child {
+    display: none;
+  }
+  .pcb-stath {
+    min-height: 40px;
+  }
+  .pcb-stath > .pcb-src {
+    min-width: 40px;
+  }
+}

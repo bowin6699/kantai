@@ -84,6 +84,7 @@ export function AbilityBars({
       {abilities.length > 0 ? (
         <section data-p8="ability-bars">
           <SectionTitle
+            src="PCT"
             right={
               <span className="fs-14 tabular-nums text-ink-4">
                 同位置百分位
@@ -133,6 +134,7 @@ export function AbilityBars({
           }
         >
           <SectionTitle
+            src="TRT"
             right={
               <span className="shrink-0 fs-14 text-ink-4">
                 {traitScopeLabel(traits?.key ?? "")}

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
+import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fm, teamLogo } from "@/lib/fotmob";
 import { fmCached } from "@/lib/entityData";
 import { buildTeamSummaryContext } from "@/lib/summaryContext";
 import { TabsBar } from "@/components/match/TabsBar";
-import { TeamFixtures, SquadList, FormPills } from "@/components/team/TeamPanels";
+import { TeamFixtures, SquadList } from "@/components/team/TeamPanels";
 import { TeamStatsPanel } from "@/components/team/TeamStatsPanel";
 import { TeamTransfersPanel } from "@/components/team/TeamTransfersPanel";
 import { MiniTable, pickTableBlock } from "@/components/team/MiniTable";
@@ -18,16 +18,18 @@ import {
 } from "@/components/team/TeamInfoPanels";
 import { TopRated, pickTopRated } from "@/components/team/TopRated";
 import { PlayerAvatar } from "@/components/team/PlayerAvatar";
-import { FavStar } from "@/components/ui/FavStar";
+import { TeamHeader } from "@/components/team/b/TeamHeader";
+import { Tile } from "@/components/team/b/Tile";
 import { EmptyState } from "@/components/ui/States";
-import { zhLeague, zhTeam } from "@/lib/zhNames";
-import { zhCountryOrCode } from "@/lib/zhCountries";
+import { zhTeam } from "@/lib/zhNames";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { ingestTeamPayload } from "@/lib/ingest";
 import { upsertTeamCoachHistory, type CoachHistoryRow } from "@/lib/coachDb";
 import { flatFixtures } from "@/lib/format";
 import { TrophyRoom } from "@/components/team/TrophyRoom";
 import type { SquadMember, TeamFixtureItem, TeamPayloadData } from "@/components/team/types";
+// 球队页 B 控制台皮肤（tmb- 前缀，只作用于本页；颜色全走 app/b-console.css 的 --b-* 令牌）
+import "@/components/team/teamConsole.css";
 
 /**
  * 球队页：ISR 120 秒（阵容/赛程/荣誉室是慢变数据，页面本身很重）。
@@ -195,6 +197,7 @@ export default async function TeamPage({
     .filter((m) => m.role?.key !== "coach" && (m.goals ?? 0) > 0)
     .sort((a, b) => (b.goals ?? 0) - (a.goals ?? 0) || (b.assists ?? 0) - (a.assists ?? 0))
     .slice(0, 6);
+  const maxGoals = Math.max(1, ...topScorers.map((m) => m.goals ?? 0));
 
   const topRated = pickTopRated(data.overview?.topPlayers?.byRating?.players);
 
@@ -202,7 +205,17 @@ export default async function TeamPage({
   const leagueName = d.primaryLeagueName ?? d.leagueName;
 
   // 有些 payload 里 table 存在但 all 为空（如国家队分组赛），别留一个空标题
-  const showMiniTable = pickTableBlock(data.table, leagueId).rows.some((r) => r.id === d.id);
+  const miniTable = pickTableBlock(data.table, leagueId);
+  const tableRow = miniTable.rows.find((r) => r.id === d.id) ?? null;
+  const showMiniTable = miniTable.rows.some((r) => r.id === d.id);
+
+  // 频道头 KPI：排名 / 积分取本队积分榜行，均分取全队（除教练组）个人评分均值。
+  const squadRatings = allMembers
+    .filter((m) => m.role?.key !== "coach" && typeof m.rating === "number" && m.rating > 0)
+    .map((m) => m.rating as number);
+  const ratingAvg = squadRatings.length
+    ? squadRatings.reduce((sum, v) => sum + v, 0) / squadRatings.length
+    : null;
 
   const tabs = TABS.map((t) => ({
     ...t,
@@ -210,35 +223,31 @@ export default async function TeamPage({
   }));
 
   return (
-    <div className="fm-page md:mt-4">
-      <div className="fm-glass overflow-clip">
-        <div className="flex items-center gap-3 px-4 py-3">
-          <img
-            src={teamLogo(d.id, "big")}
-            alt=""
-            width={48}
-            height={48}
-            className="size-12 object-contain"
-          />
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-16 font-semibold">{zhTeam(d.name)}</h1>
-            <p className="mt-1 fs-14 text-ink-4">
-              {d.country ? zhCountryOrCode(d.country) : ""}
-              {leagueName ? ` · ${zhLeague(leagueName)}` : ""}
-            </p>
-          </div>
-          {data.overview?.teamForm?.length ? (
-            <FormPills form={data.overview.teamForm} />
-          ) : null}
-          <FavStar kind="team" id={d.id} name={d.name} label={zhTeam(d.name)} size={19} />
-        </div>
+    <div className="fm-page md:mt-4 tmb">
+      <div className="tmb-shell overflow-clip">
+        <TeamHeader
+          id={d.id}
+          name={d.name}
+          country={d.country}
+          leagueName={leagueName}
+          venueName={data.overview?.venue?.widget?.name}
+          rank={tableRow?.idx}
+          points={tableRow?.pts}
+          ratingAvg={ratingAvg}
+          form={data.overview?.teamForm}
+        />
 
-        <TabsBar tabs={tabs} active={active} stickyTop={56} />
+        <TabsBar tabs={tabs} active={active} stickyTop={56} numbered />
 
         <div className="fm-fade">
           {active === "overview" && (
-            <div data-reveal className="pb-2 lg:grid lg:grid-cols-[minmax(0,1fr)_clamp(360px,26%,430px)] lg:items-start lg:gap-4 lg:px-3">
-              <div className="min-w-0 lg:col-start-1 lg:row-start-1">
+            <div
+              data-reveal
+              // 与已上线壳层一致：内联 opacity:1 兜底，脚本失败时内容不被渐显吃掉
+              style={{ opacity: 1 } as CSSProperties}
+              className="tmb-grid two"
+            >
+              <div className="tmb-col">
                 {/* P9 每日摘要放最上面，像新闻摘要 */}
                 <Suspense fallback={null}>
                   <NewsSummary
@@ -247,68 +256,58 @@ export default async function TeamPage({
                   />
                 </Suspense>
                 {upcoming.length > 0 && (
-                  <>
-                    <Head>接下来的比赛</Head>
-                    <TeamFixtures fixtures={upcoming.slice(0, 6)} teamId={d.id} />
-                  </>
+                  <TeamFixtures
+                    fixtures={upcoming.slice(0, 6)}
+                    teamId={d.id}
+                    title="接下来的比赛"
+                    src="NEXT"
+                  />
                 )}
                 {/* P3 赛程难度紧跟「接下来的比赛」 */}
                 <FixtureDifficulty data={data.overview?.fixtureDifficulty} />
                 {past.length > 0 && (
-                  <>
-                    <Head>近期战绩</Head>
-                    <TeamFixtures fixtures={past.slice(0, 5)} teamId={d.id} />
-                  </>
+                  <TeamFixtures
+                    fixtures={past.slice(0, 5)}
+                    teamId={d.id}
+                    title="近期战绩"
+                    src="RES"
+                  />
                 )}
                 {showMiniTable ? (
-                  <>
-                    <Head>积分榜</Head>
-                    <MiniTable
-                      table={data.table}
-                      teamId={d.id}
-                      primaryLeagueId={leagueId}
-                    />
-                  </>
+                  <MiniTable table={data.table} teamId={d.id} primaryLeagueId={leagueId} />
                 ) : null}
                 {!upcoming.length && !past.length && <EmptyState compact title="暂无赛程" />}
               </div>
 
-              <div className="min-w-0 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-[110px]">
+              <div className="tmb-col side">
                 {topScorers.length > 0 && (
-                  <>
-                    <Head>队内射手</Head>
-                    <div className="px-3 pb-1 pt-1">
-                      <div className="overflow-hidden rounded-sm border border-line">
-                        {topScorers.map((m) => (
-                          <Link
-                            key={m.id}
-                            href={`/players/${m.id}`}
-                            className="hv-line fm-focus-inset flex min-h-row-dense items-center border-b border-line-soft px-3 last:border-0"
-                          >
-                            <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
-                            <PlayerAvatar id={m.id} name={m.name} size={20} />
-                            <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
-                              {zhPlayer(m.name)}
-                            </span>
-                            <span className="w-12 shrink-0 text-right fs-14 tabular-nums text-ink-4">
-                              {m.assists ?? 0} 助攻
-                            </span>
-                            <span className="w-10 shrink-0 text-right fs-14 font-semibold tabular-nums">
-                              {m.goals ?? 0} 球
-                            </span>
-                            </span>
-                          </Link>
-                        ))}
-                      </div>
-                    </div>
-                  </>
+                  <Tile src="KEY" title="队内射手" meta="进球">
+                    <ol className="tmb-rank">
+                      {topScorers.map((m, i) => (
+                        <li key={m.id}>
+                          <span className="p">{String(i + 1).padStart(2, "0")}</span>
+                          <PlayerAvatar id={m.id} name={m.name} size={20} />
+                          <span className="nm">
+                            <Link href={`/players/${m.id}`}>{zhPlayer(m.name)}</Link>
+                            <small>{m.assists ?? 0} 助攻</small>
+                          </span>
+                          <span className="tmb-lv" aria-hidden>
+                            <i
+                              className={i === 0 ? "lead" : ""}
+                              style={
+                                {
+                                  "--w": `${Math.round(((m.goals ?? 0) / maxGoals) * 100)}%`,
+                                } as CSSProperties
+                              }
+                            />
+                          </span>
+                          <span className="v">{m.goals ?? 0}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </Tile>
                 )}
-                {topRated.length > 0 && (
-                  <>
-                    <Head>评分最高</Head>
-                    <TopRated players={topRated} />
-                  </>
-                )}
+                {topRated.length > 0 && <TopRated players={topRated} />}
                 {/* P4 教练历史 / P5 球队简介：信息类 */}
                 <CoachHistory
                   history={data.overview?.coachHistory}
@@ -321,28 +320,45 @@ export default async function TeamPage({
           )}
 
           {active === "fixtures" && (
-            <TeamFixtures fixtures={fixtures} teamId={d.id} folding />
+            <div className="tmb-grid">
+              <div className="tmb-col">
+                <TeamFixtures
+                  fixtures={fixtures}
+                  teamId={d.id}
+                  folding
+                  title="全部赛程"
+                  src="FIX"
+                />
+              </div>
+            </div>
           )}
-          {active === "squad" && <SquadList groups={groups} />}
+          {active === "squad" && (
+            <div className="tmb-grid">
+              <div className="tmb-col">
+                <SquadList groups={groups} />
+              </div>
+            </div>
+          )}
           {active === "stats" && (
-            <TeamStatsPanel
-              stats={data.stats}
-              members={allMembers}
-              leagueName={leagueName}
-            />
+            <div className="tmb-grid">
+              <div className="tmb-col">
+                <TeamStatsPanel
+                  stats={data.stats}
+                  members={allMembers}
+                  leagueName={leagueName}
+                />
+              </div>
+            </div>
           )}
-          {active === "transfers" && <TeamTransfersPanel data={data.transfers?.data} />}
+          {active === "transfers" && (
+            <div className="tmb-grid">
+              <div className="tmb-col">
+                <TeamTransfersPanel data={data.transfers?.data} />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
-  );
-}
-
-/** 区块标题：h1 是队名，区块用 h2 便于读屏按标题跳转（Tailwind preflight 已清掉默认字号/字重）。 */
-function Head({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="mt-1 border-b border-line px-4 pb-2 pt-3 fs-14 font-semibold uppercase text-ink-3">
-      {children}
-    </h2>
   );
 }

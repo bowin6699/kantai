@@ -39,7 +39,7 @@ function SeasonTable({
   if (scopes.length === 0) {
     return (
       <div data-p8="season-table">
-        <SectionTitle>赛季数据</SectionTitle>
+        <SectionTitle src="SEA">赛季数据</SectionTitle>
         <EmptyState compact title="暂无赛季数据" />
       </div>
     );
@@ -53,6 +53,7 @@ function SeasonTable({
   return (
     <div data-p8="season-table">
       <SectionTitle
+        src="SEA"
         right={
           scopes.length > 1 ? (
             <div
@@ -172,7 +173,7 @@ function History({ teams, title = "球队履历" }: { teams: TeamEntry[]; title?
   if (teams.length === 0) return null;
   return (
     <section>
-      <SectionTitle>{title}</SectionTitle>
+      <SectionTitle src={title === "执教履历" ? "CCH" : "TRF"}>{title}</SectionTitle>
       <div className="px-4 pb-2">
         {teams.map((c, i) => {
           const tag = transferZh(c.transferType?.text);
@@ -219,7 +220,7 @@ function Trophies({ rows }: { rows: ReturnType<typeof trophyRows> }) {
   if (rows.length === 0) return null;
   return (
     <section>
-      <SectionTitle>奖杯</SectionTitle>
+      <SectionTitle src="TRO">奖杯</SectionTitle>
       <div className="px-4 pb-2">
         {rows.map((t) => (
           <div
@@ -277,7 +278,7 @@ export function CareerPanel({
         <SeasonTable senior={senior} national={national} />
         {hasMv ? (
           <section>
-            <SectionTitle>身价走势</SectionTitle>
+            <SectionTitle src="MV">身价走势</SectionTitle>
             <MvChart values={values} />
           </section>
         ) : null}

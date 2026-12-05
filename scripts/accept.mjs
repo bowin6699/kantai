@@ -95,7 +95,9 @@ const EXPECT = {
   // 随门将新增扑救计入而增长，基线随上游数据同步。
   // 2026-11-29：门将 1200984 赛季扑救射门新增 2 次，
   // 上游 firstSeasonStats.keeperShotmap 58 → 60 条，页面圆点同为 60 个（数据变化，非回归）。
-  keeperShots: 60,
+  // 2026-12-06：上游 firstSeasonStats.keeperShotmap 60 → 63（门将当晚有比赛，逐场递增；
+  // API 实测 62→63 与线上旧构建同源数据一致）—— 上游数据变化，非回归。
+  keeperShots: 63,
   // 门将缩半径后的实测半径区间（密集数据自动缩，见 PitchPanel.fitScale）。
   // G3-a 的下界 1.3 只对稀疏数据成立，门将要单独定档。
   keeperRMax: 2.05,

@@ -12,8 +12,10 @@ import { StatsPanel } from "@/components/player/StatsPanel";
 import { PitchPanel } from "@/components/player/PitchPanel";
 import { MatchesPanel } from "@/components/player/MatchesPanel";
 import { CareerPanel } from "@/components/player/CareerPanel";
-import { FOOT_ZH, TITLE_ZH, posZh, transferZh } from "@/components/player/labels";
+import { FOOT_ZH, KEY_STAT_ALIAS, KEY_STAT_ZH, TITLE_ZH, posZh, transferZh } from "@/components/player/labels";
 import type { PlayerDataExt } from "@/components/player/types";
+// B 控制台球员页样式层（只新增覆盖：实体页头 / 页签 / 板块标题条 / 行与控件）
+import "../../../../components/player/playerConsole.css";
 
 import { zhTeam } from "@/lib/zhNames";
 import { zhCountry } from "@/lib/zhCountries";
@@ -252,6 +254,35 @@ export default async function PlayerPage({
     (g) => (g.items?.length ?? 0) > 0,
   );
 
+  /**
+   * 页头 KPI（方向 B 的 `.chan-side` 计数行）：数据来源与「关键数据」板块完全一致，
+   * 都是 `mainLeague.stats`（别名表同 `KEY_STAT_ALIAS`），只是把 4 个读数提前到页头。
+   * 缺字段的格子直接不渲染，避免出现空框或 `--` 占位。
+   */
+  const seasonStat = new Map<string, string>();
+  for (const s of p.mainLeague?.stats ?? []) {
+    if (!s.localizedTitleId) continue;
+    const key = KEY_STAT_ALIAS[s.localizedTitleId] ?? s.localizedTitleId;
+    const raw = s.value;
+    if (raw === undefined || raw === null || raw === "") continue;
+    seasonStat.set(key, String(raw));
+  }
+  const kpiText = (id: string): string | null => {
+    const raw = seasonStat.get(id);
+    if (raw === undefined) return null;
+    if (id === "rating") {
+      const n = Number(raw);
+      return Number.isFinite(n) ? n.toFixed(2) : raw;
+    }
+    return raw;
+  };
+  const kpis = (isKeeper
+    ? ["rating", "goals_conceded", "saved_penalties", "matches_uppercase"]
+    : ["rating", "goals", "assists", "matches_uppercase"]
+  )
+    .map((id) => ({ id, label: KEY_STAT_ZH[id] ?? id, value: kpiText(id) }))
+    .filter((k): k is { id: string; label: string; value: string } => k.value !== null);
+
   const careerItems = p.careerHistory?.careerItems ?? {};
   const seniorSeasons = careerItems["senior"]?.seasonEntries ?? [];
   const nationalSeasons = careerItems["national team"]?.seasonEntries ?? [];
@@ -262,94 +293,86 @@ export default async function PlayerPage({
   const archivedTransfers = archived?.payload.transfers ?? [];
 
   return (
-    <div className="fm-page md:mt-4">
+    <div className="fm-page md:mt-4 pcb">
       {archived ? (
-        <div
-          data-p8="local-archive"
-          className="mb-2 rounded-md border border-line bg-hover px-3 py-2 fs-14 font-semibold text-ink-2"
-        >
-          本地存档 · 上游暂时取不到，以下数据来自我们缓存的存档
+        <div data-p8="local-archive" className="pcb-arch">
+          <b>存档</b>
+          <span>上游暂时取不到，以下数据来自我们缓存的存档</span>
         </div>
       ) : null}
-      {/* hero + 属性：卡片上半段（sticky 不能放在 overflow-hidden 里，故 tab 栏单独成段） */}
-      <section className="fm-glass overflow-clip">
-        <div className="flex items-center gap-4 px-4 py-4">
-          <PlayerAvatar id={p.id} name={name} size={68} />
-          <div className="min-w-0 flex-1">
-            <h1 className="t-h2 truncate">{name}</h1>
-            <div className="mt-1 flex items-center gap-2 fs-14 text-ink-3">
-              {teamId ? (
-                <img
-                  src={teamLogo(teamId)}
-                  alt=""
-                  width={16}
-                  height={16}
-                  className="size-4 shrink-0 object-contain"
-                />
-              ) : null}
-              {teamId ? (
-                // 截断放在内层 span：Link 自身不能 overflow:hidden，否则会裁掉 fm-hit 的 44px 伪元素
-                <Link href={`/teams/${teamId}/overview`} className="fm-hit min-w-0">
-                  <span className="block truncate">{zhTeam(teamName)}</span>
-                </Link>
-              ) : (
-                <span className="truncate">{zhTeam(teamName)}</span>
-              )}
-              {position && (
-                <>
-                  <span aria-hidden className="text-ink-4">
-                    ·
-                  </span>
-                  <span className="shrink-0">{position}</span>
-                </>
-              )}
-              {p.isCaptain ? (
-                <span className="shrink-0 rounded-sm bg-[var(--fm-ink-2)] px-1 fs-14 font-semibold text-[var(--fm-on-ink)]">
-                  队长
-                </span>
-              ) : null}
-            </div>
-          </div>
-          <Link
-            href={`/compare?p1=${p.id}`}
-            className="fm-hit-y inline-flex h-chip shrink-0 items-center rounded-full border border-line px-3 fs-14 font-semibold text-link transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
-            data-p8="compare-link"
-            title="与另一位球员对比本赛季数据"
-          >
-            对比
-          </Link>
+      {/* 实体页头（B 的 `.chan.dp-chan`）：方形机位 + 源码 kick + 名字 + KPI 计数行 + 资料 kv。
+          sticky 不能放在 overflow-hidden 里，故 tab 栏单独成段。 */}
+      <header className="pcb-chan">
+        <div className="pcb-id">
+          <PlayerAvatar id={p.id} name={name} size={96} />
         </div>
 
-        {/* 属性：两列网格，label 固定宽、value 左对齐（同一列内左边缘恒定） */}
-        {rows.length > 0 && (
-          <div className="grid grid-cols-2 gap-x-4 border-t border-line px-4 py-2">
-            {rows.map((r, i) => (
-              <div
-                key={`${r.label}-${i}`}
-                className="grid grid-cols-[60px_1fr] items-baseline gap-2 py-1"
-                style={{
-                  borderBottom:
-                    rows.length % 2 === 1 && i === rows.length - 1
-                      ? "none"
-                      : "1px solid var(--fm-line-soft)",
-                }}
-              >
-                <span className="fs-14 text-ink-4">{r.label}</span>
-                <span className="truncate fs-14 font-semibold tabular-nums">
-                  {r.value}
-                </span>
+        <div className="pcb-chan-main">
+          <p className="pcb-kick">
+            <b>PLR</b>
+            <span>{position ? `${position} · 球员频道` : "球员频道"}</span>
+            {p.isCaptain ? <span className="pcb-cap">队长</span> : null}
+          </p>
+          <h1 className="pcb-h1" title={name}>
+            {name}
+          </h1>
+          <div className="pcb-meta">
+            {teamId ? (
+              <img
+                src={teamLogo(teamId)}
+                alt=""
+                width={16}
+                height={16}
+                className="pcb-meta-logo"
+              />
+            ) : null}
+            {teamId ? (
+              // 截断放在内层 span：Link 自身不能 overflow:hidden，否则会裁掉 fm-hit 的 44px 伪元素
+              <Link href={`/teams/${teamId}/overview`} className="fm-hit pcb-meta-team">
+                <span className="block truncate">{zhTeam(teamName)}</span>
+              </Link>
+            ) : (
+              <span className="pcb-meta-team truncate">{zhTeam(teamName)}</span>
+            )}
+            <Link
+              href={`/compare?p1=${p.id}`}
+              className="pcb-cmp fm-hit-y"
+              data-p8="compare-link"
+              title="与另一位球员对比本赛季数据"
+            >
+              对比
+            </Link>
+          </div>
+        </div>
+
+        {/* KPI 计数行：评分 / 进球 / 助攻 / 出场（门将换成失球 / 扑救） */}
+        {kpis.length > 0 ? (
+          <div className="pcb-side">
+            {kpis.map((k) => (
+              <div key={k.id} className="pcb-bn">
+                <span className="pcb-bn-k">{k.label}</span>
+                <b className="pcb-bn-v">{k.value}</b>
               </div>
             ))}
           </div>
-        )}
-      </section>
+        ) : null}
+
+        {/* 资料 kv：等宽小标 + 等宽数值，label 固定宽、value 左对齐 */}
+        {rows.length > 0 ? (
+          <dl className="pcb-kv">
+            {rows.map((r, i) => (
+              <div key={`${r.label}-${i}`} className="pcb-kv-row">
+                <dt>{r.label}</dt>
+                <dd>{r.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
+      </header>
 
       <PlayerTabs playerId={p.id} active={active} />
 
-      <div
-        data-p8={`tab-${active}`}
-        className="fm-fade bg-card md:rounded-b-lg md:border md:border-t-0 md:border-line"
-      >
+      <div data-p8={`tab-${active}`} className="pcb-body">
         {active === "overview" ? <OverviewPanel p={p} playerId={p.id} /> : null}
 
         {active === "stats" ? (
@@ -361,7 +384,7 @@ export default async function PlayerPage({
               playerId={p.id}
               traits={p.traits}
             />
-            <div className="mt-1 border-t border-line">
+            <div className="pcb-seam">
               <PitchPanel
                 shots={p.firstSeasonStats?.shotmap ?? []}
                 keeperShots={p.firstSeasonStats?.keeperShotmap ?? []}

@@ -1,0 +1,1434 @@
+/* ==========================================================================
+   球队页 · B「控制台」皮肤（team console）
+   --------------------------------------------------------------------------
+   类名前缀 tmb-，只服务 /teams/[id]/*。
+   颜色只取 --b-* 令牌（app/b-console.css 提供明暗两套映射），不新增硬编码色值；
+   数字用等宽字体 + tabular-nums；小标一律大写 + 字距；方角 + 1px 接缝。
+   参考：看台-UI-设计沙盒/prototypes/b2/team-*.html + data-pages.css。
+   ========================================================================== */
+
+.tmb {
+  --tmb-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+}
+
+/* 球队频道页里所有数字走等宽字体（全局 .num 是 Inter，B 皮肤下改等宽） */
+.tmb .num,
+.tmb .tmb-num {
+  font-family: var(--tmb-mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── 外壳 ─────────────────────────────────────────────────────────────── */
+
+.tmb-shell {
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+/* ── 频道头（队徽 + 队名 + 元信息 + KPI + 关注） ─────────────────────── */
+
+.tmb-chan {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  align-items: stretch;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+
+.tmb-crest {
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--b-line);
+  background: var(--b-screen);
+  padding: 8px;
+}
+
+.tmb-crest img {
+  width: 60px;
+  height: 60px;
+  object-fit: contain;
+}
+
+.tmb-crest-code {
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-20);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--b-text-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.tmb-chan-main {
+  min-width: 0;
+  padding: 10px 14px 12px;
+}
+
+.tmb-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.tmb-kicker b {
+  color: var(--b-accent);
+  font-weight: 800;
+}
+
+.tmb-kicker .sep {
+  color: var(--b-line-2);
+}
+
+.tmb-kicker .hide-sm {
+  display: inline;
+}
+
+.tmb-name {
+  margin: 5px 0 0;
+  font-size: var(--fs-20);
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+
+.tmb-name small {
+  display: block;
+  margin-top: 3px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.4;
+  color: var(--b-text-3);
+}
+
+.tmb-formline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.tmb-side {
+  display: flex;
+  align-items: stretch;
+  border-left: 1px solid var(--b-line);
+}
+
+.tmb-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 76px;
+  padding: 8px 12px;
+  border-right: 1px solid var(--b-line-soft);
+}
+
+.tmb-kpi:last-child {
+  border-right: 0;
+}
+
+.tmb-kpi .lbl {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--b-text-4);
+}
+
+.tmb-kpi b {
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-20);
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+.tmb-kpi b em {
+  margin-left: 1px;
+  font-style: normal;
+  font-size: var(--fs-10);
+  font-weight: 700;
+  color: var(--b-text-3);
+}
+
+.tmb-kpi b.dim {
+  color: var(--b-text-4);
+}
+
+.tmb-fav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-left: 1px solid var(--b-line-soft);
+}
+
+/* ── 区块标题（页面内的段） ───────────────────────────────────────────── */
+
+.tmb-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 0 8px;
+  border-bottom: 1px solid var(--b-line);
+  padding: 0 0 7px;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+
+.tmb-sec:first-child {
+  margin-top: 0;
+}
+
+.tmb-sec-mark {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  background: var(--b-accent);
+}
+
+.tmb-sec .meta {
+  margin-left: auto;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: var(--b-text-4);
+}
+
+/* ── 面板（tile）：标签 + 标题 + 元信息 / 方角 1px 边框 ──────────────── */
+
+.tmb-tile {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.tmb-th {
+  display: flex;
+  align-items: stretch;
+  min-height: 34px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-surface-2);
+}
+
+.tmb-th .src {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  min-width: 52px;
+  padding: 0 10px;
+  border-right: 1px solid var(--b-line);
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+}
+
+.tmb-th h2,
+.tmb-th .ttl {
+  align-self: center;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--b-text);
+}
+
+.tmb-th .meta {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 0 10px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--b-text-4);
+}
+
+.tmb-th .act {
+  display: flex;
+  align-items: center;
+  padding-right: 4px;
+}
+
+.tmb-body {
+  min-width: 0;
+}
+
+/* ── 键值网格 ─────────────────────────────────────────────────────────── */
+
+.tmb-kv {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
+}
+
+.tmb-kv > div {
+  min-width: 0;
+  padding: 7px 12px 8px;
+  border-right: 1px solid var(--b-line-soft);
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-kv > div:nth-child(2n) {
+  border-right: 0;
+}
+
+.tmb-kv dt {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.tmb-kv dd {
+  margin: 3px 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-15);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--b-text);
+}
+
+.tmb-kv dd small {
+  margin-left: 2px;
+  font-size: var(--fs-10);
+  font-weight: 600;
+  color: var(--b-text-3);
+}
+
+/* ── 通用行 ───────────────────────────────────────────────────────────── */
+
+.tmb-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+  font-size: var(--fs-13);
+  color: var(--b-text);
+}
+
+.tmb-row:last-child {
+  border-bottom: 0;
+}
+
+.tmb-row:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-row .grow {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tmb-row .trunc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tmb-row .k {
+  flex: 0 0 auto;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+/* ── 胜 / 平 / 负：形状编码（实心 W · 描边 D · 反白 L） ──────────────── */
+
+.tmb-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.tmb-form i,
+.tmb-res {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 1px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-style: normal;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tmb-form i.w,
+.tmb-res.w {
+  background: var(--b-data-fill);
+  color: var(--b-on-accent);
+}
+
+.tmb-form i.d,
+.tmb-res.d {
+  border: 1px solid var(--b-line-2);
+  background: transparent;
+  color: var(--b-text-3);
+}
+
+.tmb-form i.l,
+.tmb-res.l {
+  background: var(--b-inv);
+  color: var(--b-inv-text);
+}
+
+.tmb-res {
+  width: 18px;
+  height: 18px;
+}
+
+/* ── 赛程行（日期 / 赛事 / 主客 / 队徽 + 对手 / 比分 / 结果） ─────────── */
+
+.tmb-fx {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-fx:last-child {
+  border-bottom: 0;
+}
+
+.tmb-fx:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-fx-date {
+  flex: 0 0 44px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: var(--b-text-3);
+}
+
+.tmb-fx-date.is-live {
+  color: var(--b-live);
+  font-weight: 800;
+}
+
+.tmb-fx-cname {
+  flex: 0 0 auto;
+  max-width: 5.5em;
+  overflow: hidden;
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--b-text-3);
+}
+
+.tmb-fx-ha {
+  flex: 0 0 14px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  text-align: center;
+  color: var(--b-text-4);
+}
+
+.tmb-fx-opp {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.tmb-fx-opp img {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.tmb-fx-opp span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.tmb-fx-score {
+  flex: 0 0 auto;
+  min-width: 34px;
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-13);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+.tmb-fx-score.is-live {
+  color: var(--b-live);
+}
+
+.tmb-fx-time {
+  flex: 0 0 auto;
+  min-width: 34px;
+  text-align: right;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-3);
+}
+
+.tmb-fx > .tmb-res {
+  flex: 0 0 18px;
+}
+
+/* ── 表格（阵容 / 数据） ─────────────────────────────────────────────── */
+
+.tmb-tbl {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tmb-tbl thead th {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-screen);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--b-text-4);
+}
+
+.tmb-tbl thead th.r,
+.tmb-tbl td.n {
+  text-align: right;
+}
+
+.tmb-tbl tbody td {
+  padding: 8px;
+  border-bottom: 1px solid var(--b-line-soft);
+  font-size: var(--fs-13);
+  vertical-align: middle;
+  color: var(--b-text-2);
+}
+
+.tmb-tbl tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.tmb-tbl tbody tr:hover td {
+  background: var(--b-surface-2);
+}
+
+.tmb-tbl td.pos {
+  width: 32px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  text-align: right;
+  color: var(--b-text-3);
+}
+
+.tmb-tbl td.n {
+  width: 42px;
+  font-family: var(--tmb-mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+.tmb-tbl td.n.dim {
+  font-weight: 500;
+  color: var(--b-text-3);
+}
+
+.tmb-tbl td.nm {
+  min-width: 0;
+  padding: 0 8px;
+}
+
+.tmb-tbl td.nm > a,
+.tmb-tbl td.nm > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 0;
+}
+
+.tmb-tbl td.nm .pn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.tmb-tbl td.nm .pn .sub {
+  margin-left: 4px;
+  font-size: var(--fs-10);
+  font-weight: 500;
+  color: var(--b-text-4);
+}
+
+.tmb-tbl tbody tr.tmb-gh:hover td {
+  background: transparent;
+}
+
+.tmb-tbl tbody tr.tmb-gh th {
+  padding: 0;
+  border-top: 1px solid var(--b-line);
+  border-bottom: 1px solid var(--b-line-soft);
+  background: var(--b-screen);
+  text-align: left;
+}
+
+.tmb-gh-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 8px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+
+.tmb-gh-in b {
+  font-family: var(--tmb-mono);
+  font-weight: 800;
+  color: var(--b-text-4);
+}
+
+/* ── 排名 / 榜单行 ───────────────────────────────────────────────────── */
+
+.tmb-rank {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tmb-rank li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-rank li:last-child {
+  border-bottom: 0;
+}
+
+.tmb-rank li:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-rank .p {
+  flex: 0 0 18px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  color: var(--b-text-4);
+}
+
+.tmb-rank .nm {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tmb-rank .nm a,
+.tmb-rank .nm .name {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.tmb-rank .nm small {
+  display: block;
+  margin-top: 1px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+.tmb-rank .v {
+  flex: 0 0 auto;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-13);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+.tmb-lv {
+  flex: 0 0 46px;
+  height: 4px;
+  background: var(--b-line-soft);
+}
+
+.tmb-lv i {
+  display: block;
+  width: var(--w, 0%);
+  height: 100%;
+  background: var(--b-accent-fill);
+}
+
+.tmb-lv i.lead {
+  background: var(--b-data-fill);
+}
+
+/* ── 每日摘要（wire） ─────────────────────────────────────────────────── */
+
+.tmb-news {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tmb-news li {
+  padding: 9px 12px 10px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-news li:last-child {
+  border-bottom: 0;
+}
+
+.tmb-news time {
+  display: block;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--b-text-4);
+}
+
+.tmb-news p {
+  margin: 3px 0 0;
+  font-size: var(--fs-13);
+  line-height: 1.55;
+  color: var(--b-text-2);
+}
+
+.tmb-news .by {
+  margin-top: 5px;
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+/* ── 赛程难度 ─────────────────────────────────────────────────────────── */
+
+.tmb-diff {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tmb-diff > li > a,
+.tmb-diff > li > .tmb-diff-r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-diff > li:last-child > a,
+.tmb-diff > li:last-child > .tmb-diff-r {
+  border-bottom: 0;
+}
+
+.tmb-diff > li > a:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-diff-dot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  background: var(--b-text-4);
+}
+
+.tmb-diff-dot.easy {
+  background: var(--b-data-fill);
+}
+
+.tmb-diff-dot.mid {
+  background: var(--b-amber);
+}
+
+.tmb-diff-dot.hard {
+  background: var(--b-live);
+}
+
+.tmb-diff .ha {
+  flex: 0 0 12px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  color: var(--b-text-4);
+}
+
+.tmb-diff .opp {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--b-text);
+}
+
+.tmb-diff .when {
+  flex: 0 0 auto;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+.tmb-diff-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-diff-head b {
+  font-size: var(--fs-15);
+  font-weight: 800;
+  color: var(--b-text);
+}
+
+.tmb-diff-head span {
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+/* ── 教练历史 ─────────────────────────────────────────────────────────── */
+
+.tmb-hist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tmb-hist li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-hist li:last-child {
+  border-bottom: 0;
+}
+
+.tmb-hist .season {
+  flex: 0 0 62px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+.tmb-hist .who {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text-2);
+}
+
+.tmb-hist .v {
+  flex: 0 0 34px;
+  text-align: right;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-3);
+}
+
+.tmb-hist .v.on {
+  font-weight: 800;
+  color: var(--b-accent);
+}
+
+/* ── 迷你积分榜 ───────────────────────────────────────────────────────── */
+
+.tmb-mini {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tmb-mini-row {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 26px 32px 28px;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-mini-row:last-child {
+  border-bottom: 0;
+}
+
+.tmb-mini-row:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-mini-row .rk,
+.tmb-mini-row .n {
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-3);
+}
+
+.tmb-mini-row .n {
+  text-align: right;
+}
+
+.tmb-mini-row .tm {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--b-text);
+}
+
+.tmb-mini-row.is-me {
+  background: var(--b-accent-tint);
+  box-shadow: inset 2px 0 0 var(--b-accent-fill);
+}
+
+.tmb-mini-row.is-me .tm,
+.tmb-mini-row.is-me .n,
+.tmb-mini-row.is-me .rk {
+  font-weight: 800;
+  color: var(--b-text);
+}
+
+.tmb-mini-head {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 26px 32px 28px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-screen);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.tmb-mini-head .n {
+  text-align: right;
+}
+
+/* ── 荣誉室 ───────────────────────────────────────────────────────────── */
+
+.tmb-trophy details {
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-trophy details:last-child {
+  border-bottom: 0;
+}
+
+.tmb-trophy summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.tmb-trophy summary::-webkit-details-marker {
+  display: none;
+}
+
+.tmb-trophy summary:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-trophy .nm {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.tmb-trophy .cnt {
+  flex: 0 0 auto;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-3);
+}
+
+.tmb-trophy .tog {
+  flex: 0 0 auto;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--b-accent);
+}
+
+.tmb-trophy p {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  color: var(--b-text-3);
+}
+
+/* ── 数据页：球员榜 + 球队数据 ────────────────────────────────────────── */
+
+.tmb-boards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tmb-board {
+  height: 100%;
+}
+
+.tmb-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tmb-stat-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+
+.tmb-stat-row .lb {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-12);
+  color: var(--b-text-3);
+}
+
+.tmb-stat-row .vv {
+  flex: 0 0 auto;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-13);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text);
+}
+
+.tmb-stat-row .rk {
+  margin-left: 4px;
+  font-size: var(--fs-10);
+  font-weight: 600;
+  color: var(--b-text-4);
+}
+
+/* ── 转会 ─────────────────────────────────────────────────────────────── */
+
+.tmb-transfer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line-soft);
+}
+
+.tmb-transfer:last-child {
+  border-bottom: 0;
+}
+
+.tmb-transfer:hover {
+  background: var(--b-surface-2);
+}
+
+.tmb-transfer .nm {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.tmb-transfer .route {
+  display: none;
+  flex: 0 1 auto;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+.tmb-transfer .fee {
+  flex: 0 0 auto;
+  min-width: 58px;
+  text-align: right;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--b-text-2);
+}
+
+.tmb-transfer .day {
+  flex: 0 0 38px;
+  text-align: right;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  color: var(--b-text-4);
+}
+
+.tmb-note {
+  padding: 8px 12px;
+  border-top: 1px solid var(--b-line-soft);
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--b-text-4);
+}
+
+/* 面板内的操作按钮（查看前面的赛程 / 回到当前赛程） */
+.tmb-btn-wrap {
+  padding: 8px 12px;
+}
+
+.tmb-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  color: var(--b-text-2);
+  transition: background-color 120ms linear;
+}
+
+.tmb-btn:hover {
+  background: var(--b-accent-tint);
+}
+
+/* 伤停角标：crimson 只用来表「进行中 / 失败 / 伤停」 */
+.tmb-inj {
+  flex: 0 0 auto;
+  padding: 0 3px;
+  border: 1px solid var(--b-live);
+  border-radius: 1px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  line-height: 14px;
+  color: var(--b-live);
+}
+
+/* 面板内的分组头（转会转入/转出/续约） */
+.tmb-group {
+  border-bottom: 1px solid var(--b-line-soft);
+  background: var(--b-screen);
+}
+
+.tmb-group:first-child {
+  border-top: 0;
+}
+
+.tmb-group .in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+
+.tmb-group .in small {
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+}
+
+.tmb-group .in b {
+  font-family: var(--tmb-mono);
+  font-weight: 800;
+  color: var(--b-text-4);
+}
+
+/* 面板底部的「完整积分榜 →」整行链接 */
+.tmb-more {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 44px;
+  padding: 0 12px;
+  border-top: 1px solid var(--b-line);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+}
+
+.tmb-more:hover {
+  background: var(--b-surface-2);
+}
+
+/* 评分徽标（沿用 --fm-rate-* 明暗映射，只换字形） */
+.tmb-rate {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 20px;
+  padding: 0 4px;
+  border-radius: 1px;
+  font-family: var(--tmb-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--fm-rate-ink);
+}
+
+/* ── 布局 ─────────────────────────────────────────────────────────────── */
+
+.tmb-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  padding: 10px;
+  gap: 8px;
+}
+
+.tmb-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .tmb-grid.two {
+    grid-template-columns: minmax(0, 1fr) 344px;
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .tmb-col.side {
+    position: sticky;
+    top: 112px;
+  }
+}
+
+/* ── 小屏收窄（390 零横向溢出） ──────────────────────────────────────── */
+
+@media (min-width: 641px) {
+  .tmb-transfer .route {
+    display: block;
+  }
+
+  .tmb-stat-row:nth-child(2n + 1) {
+    border-right: 1px solid var(--b-line-soft);
+  }
+}
+
+@media (max-width: 900px) {
+  .tmb-chan {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+
+  .tmb-crest {
+    padding: 6px;
+  }
+
+  .tmb-crest img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .tmb-side {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--b-line);
+    border-left: 0;
+  }
+
+  .tmb-kpi {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 7px 10px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tmb-kicker .hide-sm {
+    display: none;
+  }
+
+  .tmb-name {
+    font-size: var(--fs-16);
+  }
+
+  .tmb-kpi b {
+    font-size: var(--fs-16);
+  }
+
+  .tmb-fx {
+    gap: 5px;
+    padding: 0 10px;
+  }
+
+  .tmb-fx-date {
+    flex-basis: 38px;
+  }
+
+  .tmb-fx-score,
+  .tmb-fx-time {
+    min-width: 32px;
+  }
+
+  .tmb-transfer .day {
+    display: none;
+  }
+
+  .tmb-board-hide {
+    display: none !important;
+  }
+
+  .tmb-boards,
+  .tmb-stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tmb-stat-row:nth-child(2n + 1) {
+    border-right: 0;
+  }
+
+  .tmb-tbl .md-only {
+    display: none;
+  }
+
+  .tmb-mini-row,
+  .tmb-mini-head {
+    grid-template-columns: 18px minmax(0, 1fr) 24px 30px 26px;
+    gap: 4px;
+    padding: 0 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .tmb-chan-main {
+    padding: 9px 10px 10px;
+  }
+
+  .tmb-tbl td,
+  .tmb-tbl thead th {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+}
+
+/* 行内文字链接的可点区域撑到行高（评审 P2：只改命中区，不搬家布局） */
+.tmb-shell .tmb-rank .nm a,
+.tmb-shell .who {
+  padding-block: 12px;
+  margin-block: -12px;
+}

@@ -365,3 +365,81 @@ nav a[aria-current="page"] .t-nav {
 .b2-lamp { width: 8px; height: 8px; background: var(--b-text-4); }
 .b2-lamp.is-on { background: var(--b-live); animation: b2-tally 1.6s ease-out infinite; }
 @keyframes b2-tally { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--b-live) 70%, transparent); } to { box-shadow: 0 0 0 9px transparent; } }
+
+/* ── Round 48 · 联赛页 B 化（只作用于 .league-console，避免影响其它页面） ── */
+.league-console-shell {
+  border: 1px solid var(--b-line);
+  background: var(--b-panel);
+  border-radius: var(--b-radius);
+}
+.league-console-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--b-line);
+  background: linear-gradient(180deg, var(--b-surface-2), var(--b-panel));
+}
+.league-console-kicker {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--b-accent);
+}
+.league-console-kicker > span:last-child { color: var(--b-text-4); }
+.league-console-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-bottom: 1px solid var(--b-line);
+}
+.league-console-kpis > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 16px;
+  border-right: 1px solid var(--b-line-soft);
+}
+.league-console-kpis > div:last-child { border-right: 0; }
+.league-console-kpi-label {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.league-console-kpis strong {
+  font-size: var(--fs-20);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--b-text);
+}
+.league-console-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  border-bottom: 1px solid var(--b-line);
+  padding: 10px 16px 8px;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--b-text-3);
+}
+.league-console-sec-mark {
+  width: 8px;
+  height: 8px;
+  background: var(--b-accent);
+}
+@media (max-width: 640px) {
+  .league-console-head { padding: 12px; gap: 10px; }
+  .league-console-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .league-console-kpis > div:nth-child(2n) { border-right: 0; }
+  .league-console-kpis > div:nth-child(-n+2) { border-bottom: 1px solid var(--b-line-soft); }
+}

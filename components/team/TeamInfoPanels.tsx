@@ -1,12 +1,11 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { zhCountry, zhCountryOrCode } from "@/lib/zhCountries";
 import { zhCity, zhStadium } from "@/lib/zhPlaces";
-import { SectionTitle } from "@/components/player/ui";
+import { Tile } from "./b/Tile";
 import { zhPlayer } from "@/lib/zhPlayers";
-import { zhLeague, zhTeam } from "@/lib/zhNames";
+import { zhTeam } from "@/lib/zhNames";
 import { matchDateTime } from "@/lib/format";
-import type { TrophyEntry } from "./types";
-import { useI18n } from "@/lib/i18n";
 import { after } from "next/server";
 import { readSummaryCache, summaryId, translateSummaries } from "@/lib/translate";
 import type { TeamSummaryContext } from "@/lib/summaryContext";
@@ -94,13 +93,14 @@ function subheaderZh(count: number, key?: string, raw?: string): string {
  * 单场难度 1–5 → 红黄绿。
  *
  * 映射依据 team-lead 裁定：`1-2 → 绿`、`3 → 黄`、`4-5 → 红`。
- * 颜色只用 CSS 变量：绿 `--color-brand`、黄 `--color-warn`、红 `--color-live`。
+ * 颜色不写在 JSX 里：档位名交给 teamConsole.css 的
+ * `.tmb-diff-dot.easy / .mid / .hard`（绿 `--b-data-fill`、黄 `--b-amber`、红 `--b-live`）。
  */
-function diffDot(d?: number): { bg: string; label: string } {
+function diffDot(d?: number): { tone: "easy" | "mid" | "hard"; label: string } {
   const n = typeof d === "number" ? d : 3;
-  if (n <= 2) return { bg: "var(--color-brand)", label: "轻松" };
-  if (n === 3) return { bg: "var(--color-warn)", label: "中等" };
-  return { bg: "var(--color-live)", label: "艰难" };
+  if (n <= 2) return { tone: "easy", label: "轻松" };
+  if (n === 3) return { tone: "mid", label: "中等" };
+  return { tone: "hard", label: "艰难" };
 }
 
 export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | null }) {
@@ -109,27 +109,19 @@ export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | nul
 
   return (
     <div data-p8="fixture-difficulty">
-      <SectionTitle
-        right={
-          <span className="fs-14 text-ink-4">
-            {subheaderZh(fixtures.length, data?.subheaderKey, data?.subheader)}
-          </span>
-        }
+      <Tile
+        src="DIF"
+        title="赛程难度"
+        meta={subheaderZh(fixtures.length, data?.subheaderKey, data?.subheader)}
       >
-        赛程难度
-      </SectionTitle>
-
-      <div className="px-3 pb-2">
-        <div className="mb-1 flex items-baseline gap-2">
-          <span className="fs-16 font-semibold text-ink">
-            {difficultyZh(data?.difficulty)}
-          </span>
+        <div className="tmb-diff-head">
+          <b>{difficultyZh(data?.difficulty)}</b>
           {typeof data?.matchesLeft === "number" ? (
-            <span className="fs-14 text-ink-4">剩余 {data.matchesLeft} 场</span>
+            <span>剩余 {data.matchesLeft} 场</span>
           ) : null}
         </div>
 
-        <ul>
+        <ul className="tmb-diff">
           {fixtures.map((f, i) => {
             const d = diffDot(f.difficulty);
             const body = (
@@ -137,46 +129,35 @@ export function FixtureDifficulty({ data }: { data?: FixtureDifficultyData | nul
                 {/* 色点只是装饰，难度档位用读屏文字给出 */}
                 <span
                   aria-hidden
-                  className="size-2 shrink-0 rounded-full"
-                  style={{ background: d.bg }}
+                  className={`tmb-diff-dot ${d.tone}`}
                   title={d.label}
                 />
                 <span className="sr-only">{d.label}</span>
-                <span className="shrink-0 fs-14 font-semibold text-ink-4">
-                  {f.isHome ? "主" : "客"}
-                </span>
-                <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
-                  {zhTeam(f.opponentName)}
-                </span>
+                <span className="ha">{f.isHome ? "主" : "客"}</span>
+                <span className="opp">{zhTeam(f.opponentName)}</span>
                 {f.matchDateUtc ? (
-                  <span className="shrink-0 fs-14 tabular-nums text-ink-4">
+                  <span className="when">
                     {/* 与「接下来的比赛」共用本地时区格式化，避免同一场出现 11/28 与 11月29日 两种日期 */}
                     {matchDateTime(f.matchDateUtc)}
                   </span>
                 ) : null}
               </span>
             );
-            const cls =
-              "hv-line fm-focus-inset flex min-h-row-dense items-center rounded-sm px-2";
             // 有 matchId 的行直接可点进比赛页（用户要求「若对应比赛有 matchId 可顺便支持点击跳转」）
             return typeof f.matchId === "number" ? (
               <li key={f.matchId} data-p8="fixture-diff-item">
-                <Link href={`/match/${f.matchId}`} className={cls}>
+                <Link href={`/match/${f.matchId}`} className="fm-focus-inset">
                   {body}
                 </Link>
               </li>
             ) : (
-              <li
-                key={`${f.opponentName}-${i}`}
-                data-p8="fixture-diff-item"
-                className={cls}
-              >
-                {body}
+              <li key={`${f.opponentName}-${i}`} data-p8="fixture-diff-item">
+                <div className="tmb-diff-r">{body}</div>
               </li>
             );
           })}
         </ul>
-      </div>
+      </Tile>
     </div>
   );
 }
@@ -243,85 +224,58 @@ export function CoachHistory({
 
   return (
     <div data-p8="coach-history">
-      <SectionTitle
-        right={
-          <span className="fs-14 tabular-nums text-ink-4">
-            {new Set(sorted.map((c) => c.season ?? "")).size} 季
-          </span>
-        }
+      <Tile
+        src="CCH"
+        title="教练历史"
+        meta={`${new Set(sorted.map((c) => c.season ?? "")).size} 季`}
       >
-        教练历史
-      </SectionTitle>
+        <ul className="tmb-hist">
+          {sorted.map((c, i) => {
+            const hasStats = [c.win, c.draw, c.loss].every(
+              (v) => typeof v === "number",
+            );
+            const games = hasStats
+              ? (c.win ?? 0) + (c.draw ?? 0) + (c.loss ?? 0)
+              : null;
+            const pct =
+              typeof c.winPercentage === "number"
+                ? Math.round(c.winPercentage * 100)
+                : games && games > 0
+                  ? Math.round(((c.win ?? 0) / games) * 100)
+                  : null;
 
-      {/* 与右栏「队内射手 / 评分最高」统一成同一种圆角细边框卡片 */}
-      <div className="px-3 pb-1 pt-1">
-        <div className="overflow-hidden rounded-sm border border-line">
-          <div className="flex items-center gap-2 border-b border-line-soft px-2 py-2 fs-14 uppercase text-ink-4">
-            <span className="w-20 shrink-0">赛季</span>
-            <span className="min-w-0 flex-1">教练</span>
-            <span className="w-9 shrink-0 text-right">场次</span>
-            <span className="w-9 shrink-0 text-right">胜率</span>
-          </div>
-
-          <ul>
-        {sorted.map((c, i) => {
-          const hasStats = [c.win, c.draw, c.loss].every(
-            (v) => typeof v === "number",
-          );
-          const games = hasStats
-            ? (c.win ?? 0) + (c.draw ?? 0) + (c.loss ?? 0)
-            : null;
-          const pct =
-            typeof c.winPercentage === "number"
-              ? Math.round(c.winPercentage * 100)
-              : games && games > 0
-                ? Math.round(((c.win ?? 0) / games) * 100)
-                : null;
-
-          return (
-            <li
-              key={`${c.season ?? "?"}-${c.id ?? c.name}-${i}`}
-              className="hv-line flex min-h-row-dense items-stretch border-b border-line-soft px-2 last:border-0"
-            >
-              <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
-              <span className="num w-20 shrink-0 whitespace-nowrap fs-14 text-ink-4">
-                {c.season ?? "—"}
-              </span>
-              {typeof c.id === "number" ? (
-                /* 链接撑满整行高度（≥44），截断放在内层，避免 overflow 裁掉命中区 */
-                <Link
-                  href={`/coach/${c.id}`}
-                  className="fm-focus-inset flex min-w-0 flex-1 items-center self-stretch fs-14 font-semibold text-ink-2 transition-colors hover:text-brand-text"
-                  title={zhPlayer(c.name ?? "")}
-                >
-                  <span className="truncate">{zhPlayer(c.name ?? "")}</span>
-                </Link>
-              ) : (
+            return (
+              <li key={`${c.season ?? "?"}-${c.id ?? c.name}-${i}`}>
                 <span
-                  className="min-w-0 flex-1 truncate fs-14 font-semibold text-ink-2"
-                  title={zhPlayer(c.name ?? "")}
+                  data-zoom-inner
+                  className="flex min-w-0 flex-1 items-center gap-2"
                 >
-                  {zhPlayer(c.name ?? "")}
+                  <span className="season">{c.season ?? "—"}</span>
+                  {typeof c.id === "number" ? (
+                    <Link
+                      href={`/coach/${c.id}`}
+                      className="who hover:underline"
+                      title={zhPlayer(c.name ?? "")}
+                    >
+                      {zhPlayer(c.name ?? "")}
+                    </Link>
+                  ) : (
+                    <span className="who" title={zhPlayer(c.name ?? "")}>
+                      {zhPlayer(c.name ?? "")}
+                    </span>
+                  )}
+                  {/* 场次：表头已省，格内只放数字，34px 列宽装得下 */}
+                  <span className="v">{games === null ? "—" : games}</span>
+                  {/* 最新一季（列表首行）的胜率用强调色 */}
+                  <span className={`v${i === 0 ? " on" : ""}`}>
+                    {pct === null ? "—" : `${pct}%`}
+                  </span>
                 </span>
-              )}
-              <span className="w-9 shrink-0 text-right fs-14 tabular-nums text-ink-4">
-                {/* 表头已写「场次」，格内只放数字：36px 装得下，避免「11 / 场」折行 */}
-                {games === null ? "—" : games}
-              </span>
-              <span
-                className={`w-9 shrink-0 text-right fs-14 font-semibold tabular-nums ${
-                  i === 0 ? "text-brand-text" : "text-ink-2"
-                }`}
-              >
-                {pct === null ? "—" : `${pct}%`}
-              </span>
-              </span>
-            </li>
-          );
-        })}
-          </ul>
-        </div>
-      </div>
+              </li>
+            );
+          })}
+        </ul>
+      </Tile>
     </div>
   );
 }
@@ -402,28 +356,32 @@ export function TeamAbout({
 
   return (
     <div data-p8="team-about">
-      <SectionTitle>球队信息</SectionTitle>
-      <dl className="px-3 pb-2">
-        {name ? (
-          <Row
-            label="主场"
-            value={[zhStadium(name), city ? zhCity(city) : ""].filter(Boolean).join(" · ")}
-          />
-        ) : null}
-        {countryZh ? <Row label="国家/地区" value={countryZh} /> : null}
-        {pairs.map(([k, v]) => (
-          <Row key={k} label={statPairLabel(k)} value={statPairValue(v)} />
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 py-1">
-      <dt className="shrink-0 fs-14 text-ink-4">{label}</dt>
-      <dd className="min-w-0 truncate text-right fs-14 font-semibold text-ink-2">{value}</dd>
+      <Tile src="DAT" title="球队信息">
+        <dl className="tmb-kv" style={{ "--cols": 2 } as CSSProperties}>
+          {name ? (
+            <div>
+              <dt>主场</dt>
+              <dd>
+                {[zhStadium(name), city ? zhCity(city) : ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </dd>
+            </div>
+          ) : null}
+          {countryZh ? (
+            <div>
+              <dt>国家/地区</dt>
+              <dd>{countryZh}</dd>
+            </div>
+          ) : null}
+          {pairs.map(([k, v]) => (
+            <div key={k}>
+              <dt>{statPairLabel(k)}</dt>
+              <dd>{statPairValue(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      </Tile>
     </div>
   );
 }
@@ -490,30 +448,18 @@ export function NewsSummary({
 
   return (
     <div data-p8="news-summary">
-      <SectionTitle
-        right={
-          <span className="fs-14 text-ink-4">
-            {translated ? "中文意译" : "原文"}
-          </span>
-        }
-      >
-        每日摘要
-      </SectionTitle>
-      <ul className="px-3 pb-2">
-        {items.map((it, i) => (
-          <li
-            key={it.source?.articleId ?? i}
-            className="border-b border-line-soft py-2 last:border-0"
-          >
-            <p className="fs-14 leading-relaxed text-ink-2">
-              {zh.get(ids[i]) ?? it.summary}
-            </p>
-            {it.source?.sourceName ? (
-              <p className="mt-1 fs-14 text-ink-4">来源：{it.source.sourceName}</p>
-            ) : null}
-          </li>
-        ))}
-      </ul>
+      <Tile src="WIR" title="每日摘要" meta={translated ? "中文意译" : "原文"}>
+        <ul className="tmb-news">
+          {items.map((it, i) => (
+            <li key={it.source?.articleId ?? i}>
+              <p>{zh.get(ids[i]) ?? it.summary}</p>
+              {it.source?.sourceName ? (
+                <p className="by">来源：{it.source.sourceName}</p>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </Tile>
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { PlayerAvatar } from "./PlayerAvatar";
 import { EmptyState } from "@/components/ui/States";
 import { zhPlayer } from "@/lib/zhPlayers";
 import { zhLeague } from "@/lib/zhNames";
+import { SectionHead, Tile } from "./b/Tile";
 import type { SquadMember, StatBoard, TeamPayloadData } from "./types";
 
 /** 上游榜单标题 → 中文；未命中保留原文 */
@@ -168,40 +169,26 @@ export function TeamStatsPanel({
   if (!boards.length && !teamStats.length) return <EmptyState compact title="暂无统计数据" />;
 
   return (
-    <div className="px-3 pb-3">
+    <>
       {boards.length > 0 && (
         <>
-          <SectionHead>
-            球员榜{leagueName ? ` · ${zhLeague(leagueName)}` : ""}
-          </SectionHead>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <SectionHead meta={leagueName ? zhLeague(leagueName) : undefined}>球员榜</SectionHead>
+          <div className="tmb-boards">
             {boards.map((b) => (
-              <div key={b.key} className="h-full rounded-sm border border-line px-2 py-2">
-                <div className="mb-1 flex items-baseline justify-between gap-2 border-b border-line-soft pb-1">
-                  <span className="fs-14 font-semibold text-ink-3">{b.title}</span>
-                  <span className="fs-14 tabular-nums text-ink-4">队内前 3</span>
-                </div>
-                {b.rows.map((r, i) => (
-                  <Link
-                    key={r.id}
-                    href={`/players/${r.id}`}
-                    className="hv-line fm-focus-inset flex min-h-row-dense items-center rounded-sm px-1"
-                  >
-                    <span data-zoom-inner className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className="w-3 shrink-0 fs-14 font-semibold tabular-nums text-ink-4">
-                        {i + 1}
-                      </span>
+              <Tile key={b.key} src="PLR" title={b.title} meta="前 3" className="tmb-board">
+                <ol className="tmb-rank">
+                  {b.rows.map((r, i) => (
+                    <li key={r.id} data-zoom-inner>
+                      <span className="p">{String(i + 1).padStart(2, "0")}</span>
                       <PlayerAvatar id={r.id} name={zhPlayer(r.name)} size={20} />
-                      <span className="min-w-0 flex-1 truncate fs-14 font-semibold">
-                        {zhPlayer(r.name)}
+                      <span className="nm">
+                        <Link href={`/players/${r.id}`}>{zhPlayer(r.name)}</Link>
                       </span>
-                      <span className="shrink-0 fs-14 font-semibold tabular-nums">
-                        {r.value}
-                      </span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
+                      <span className="v">{r.value}</span>
+                    </li>
+                  ))}
+                </ol>
+              </Tile>
             ))}
           </div>
         </>
@@ -210,45 +197,25 @@ export function TeamStatsPanel({
       {teamStats.length > 0 && (
         <>
           <SectionHead>球队数据</SectionHead>
-          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-            {teamStats.map((t, i) => {
-              const p = t.participant;
-              if (!p) return null;
-              return (
-                <div
-                  key={`${t.header}-${i}`}
-                  className={`flex items-baseline justify-between gap-2 py-2 ${
-                    // 奇数条时最后一格独占一行，不画半截分隔线
-                    teamStats.length % 2 === 1 && i === teamStats.length - 1
-                      ? ""
-                      : "border-b border-line-soft"
-                  }`}
-                >
-                  <span className="min-w-0 truncate fs-14 text-ink-3">
-                    {TEAM_ZH[t.header] ?? t.header}
-                  </span>
-                  <span className="flex shrink-0 items-baseline gap-2">
-                    <span className="fs-14 font-semibold tabular-nums">
+          <Tile src="TEAM" title="球队数据" meta={`${teamStats.length} 项`}>
+            <div className="tmb-stat-grid">
+              {teamStats.map((t, i) => {
+                const p = t.participant;
+                if (!p) return null;
+                return (
+                  <div key={`${t.header}-${i}`} className="tmb-stat-row">
+                    <span className="lb">{TEAM_ZH[t.header] ?? t.header}</span>
+                    <span className="vv">
                       {num(p.value, p.stat?.format, p.stat?.fractions)}
+                      {p.rank ? <span className="rk">第{p.rank}</span> : null}
                     </span>
-                    {p.rank ? (
-                      <span className="fs-14 tabular-nums text-ink-4">第{p.rank}</span>
-                    ) : null}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+                  </div>
+                );
+              })}
+            </div>
+          </Tile>
         </>
       )}
-    </div>
-  );
-}
-
-function SectionHead({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="mb-1 mt-3 border-b border-line pb-1 fs-14 font-semibold text-ink-3">
-      {children}
-    </div>
+    </>
   );
 }

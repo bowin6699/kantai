@@ -391,25 +391,29 @@ export default async function LeaguePage({
   }));
 
   return (
-    <div className="fm-page md:mt-4">
-      <div className="fm-glass overflow-clip">
+    <div className="fm-page md:mt-4 league-console">
+      <div className="league-console-shell overflow-clip">
         {/* league header：赛季选择器与关注星标的命中区（fm-hit 44）落在 py-3 的留白里 */}
-        <div className="flex items-center gap-3 px-4 py-3">
+        <div className="league-console-head">
           <LeagueLogo
             id={d.id}
             name={zhLeague(d.name)}
-            size={40}
-            className="size-10 object-contain"
+            size={44}
+            className="size-11 object-contain"
           />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-16 font-semibold">{zhLeague(d.name)}</h1>
-            <p className="mt-1 flex items-center gap-1 truncate fs-14 text-ink-4">
-              <span className="truncate">
-                {d.country ? `${zhCcode(d.country)} · ` : ""}
-                {seasonState}
-              </span>
+            <p className="league-console-kicker">
+              <span>LEAGUE</span>
+              <span aria-hidden>·</span>
+              <span>{d.country ? zhCcode(d.country) : "—"}</span>
+              <span aria-hidden>·</span>
+              <span className="tabular-nums">{d.id}</span>
+            </p>
+            <h1 className="truncate fs-20 font-bold">{zhLeague(d.name)}</h1>
+            <p className="mt-1 flex items-center gap-1 truncate fs-13 text-ink-4">
+              <span className="truncate">{seasonState}</span>
               {d.selectedSeason && d.selectedSeason !== d.latestSeason ? (
-                <span className="shrink-0 rounded-full bg-hover px-2 fs-14 font-semibold text-ink-3">
+                <span className="shrink-0 rounded-[3px] border border-line px-1.5 fs-12 font-semibold text-ink-3">
                   历史赛季
                 </span>
               ) : null}
@@ -419,6 +423,25 @@ export default async function LeaguePage({
             <LeagueSeasonPicker seasons={seasons} selected={d.selectedSeason} />
           </Suspense>
           <FavStar kind="league" id={d.id} name={d.name} label={zhLeague(d.name)} size={19} />
+        </div>
+
+        <div className="league-console-kpis" role="group" aria-label="赛事统计">
+          <div>
+            <span className="league-console-kpi-label">参赛队</span>
+            <strong className="tabular-nums">{leagueTeamIds.length || "—"}</strong>
+          </div>
+          <div>
+            <span className="league-console-kpi-label">场次</span>
+            <strong className="tabular-nums">{fixtures.length || "—"}</strong>
+          </div>
+          <div>
+            <span className="league-console-kpi-label">积分榜</span>
+            <strong className="tabular-nums">{tables.all.length > 0 ? `${tables.all.length} 队` : "—"}</strong>
+          </div>
+          <div>
+            <span className="league-console-kpi-label">球员榜</span>
+            <strong className="tabular-nums">{boards.length || "—"}</strong>
+          </div>
         </div>
 
         {data.localMirror && (
@@ -533,7 +556,8 @@ export default async function LeaguePage({
 /* 区块标题：页面 h1 是联赛名，区块用 h2（读屏可按标题跳转） */
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="mt-1 border-b border-line px-4 pb-2 pt-3 fs-14 font-semibold text-ink-2">
+    <h2 className="league-console-sec">
+      <span aria-hidden className="league-console-sec-mark" />
       {children}
     </h2>
   );

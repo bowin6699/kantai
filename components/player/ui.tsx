@@ -7,20 +7,30 @@ import { Children, type ReactNode } from "react";
  */
 export const FOCUS = "";
 
-/** 模块标题行（14px / 半粗 / 弱色），右侧可挂一个控件 */
+/**
+ * 板块标题条（方向 B「控制台」的 `.tile-h`）：
+ * 左端一格等宽源码小标（`src`，如 KEY / LOG / MAP），中间标题，右端可挂控件。
+ * 只改外观：标题里的文字、右侧控件的 DOM 与 data-* 全部原样。
+ */
 export function SectionTitle({
   children,
   right,
+  src,
 }: {
   children: ReactNode;
   right?: ReactNode;
+  /** 源码小标（3 字母等宽大写）；不传则不占格 */
+  src?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-      <div className="min-w-0 fs-14 font-semibold" style={{ color: "var(--fm-ink-4)" }}>
-        {children}
-      </div>
-      {right}
+    <div className="pcb-tileh">
+      {src ? (
+        <span className="pcb-src" aria-hidden>
+          {src}
+        </span>
+      ) : null}
+      <div className="pcb-tileh-t">{children}</div>
+      {right ? <div className="pcb-tileh-r">{right}</div> : null}
     </div>
   );
 }
@@ -45,16 +55,17 @@ export function Stack({ children }: { children: ReactNode }) {
  * 只靠底色区分会看不见。
  */
 /** 分段控件外框：hover 底 + 4px 内边距，总高 36（与 h-control 一致） */
-export const SEG_GROUP = "flex shrink-0 items-center rounded-md bg-hover p-1";
+export const SEG_GROUP = "pcb-seg-group flex shrink-0 items-center rounded-md bg-hover p-1";
 /** 分段按钮：视觉 28 高；按钮左右相邻，fm-hit-y 只把命中区纵向扩到 44 */
-export const SEG = "fm-hit-y h-7 shrink-0 rounded-sm px-3 fs-14 font-semibold transition-colors";
+export const SEG =
+  "pcb-seg fm-hit-y h-7 shrink-0 rounded-sm px-3 fs-14 font-semibold transition-colors";
 
 /**
  * 筛选 chip（赛事筛选、射门类型筛选）：视觉 32 高（h-chip），fm-hit 把命中区扩到 44。
  * 横向滚动容器会裁掉伪元素，容器要留 `py-2`（上下各 8px ≥ 扩展的 6px）。
  */
 export const CHIP =
-  "fm-hit inline-flex h-chip shrink-0 items-center rounded-full px-3 fs-14 font-semibold transition-colors";
+  "pcb-chip fm-hit inline-flex h-chip shrink-0 items-center rounded-full px-3 fs-14 font-semibold transition-colors";
 export const CHIP_ON = "bg-ink text-[var(--fm-on-ink)]";
 export const CHIP_OFF = "bg-hover text-ink-2 hover:bg-[var(--fm-press)]";
 

@@ -83,8 +83,11 @@ export function StatsPanel({
 
   return (
     <div data-p8="stats">
-      <div className="flex items-center justify-between gap-2 px-4 pb-1 pt-3">
-        <div className="min-w-0">
+      <div className="pcb-stath">
+        <span className="pcb-src" aria-hidden>
+          STA
+        </span>
+        <div className="pcb-stath-t">
           <p className="truncate fs-14 font-semibold text-ink-4">{ctx || "深度数据"}</p>
           <p className="mt-1 fs-14 text-ink-4">
             与同位置球员对比 · 右侧数字为百分位（0–100）
@@ -107,7 +110,7 @@ export function StatsPanel({
             className="mt-2 first:mt-1"
             style={gi > 0 ? { borderTop: "1px solid var(--fm-line)" } : undefined}
           >
-            <SectionTitle>{groupLabel(g)}</SectionTitle>
+            <SectionTitle src={gid.slice(0, 3).toUpperCase()}>{groupLabel(g)}</SectionTitle>
             <div className="pb-1">
               {items.map((item, i) => {
                 const rawPct =
