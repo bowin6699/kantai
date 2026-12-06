@@ -225,7 +225,7 @@ function ArticleFallback({
   const heading = normalizeQuotes(title);
 
   return (
-    <div className="b2-article">
+    <div className="b2-article b2-rail-page">
       <div className="b2-article-head">
         <div className="b2-ph-kicker"><b>CH 02 · 阅读</b><span aria-hidden>·</span><i>看台 THE STAND</i></div>
         <Link href="/news" className="b2-article-back">← 返回新闻</Link>
@@ -258,6 +258,16 @@ function ArticleFallback({
           }
         />
       </div>
+      <RightRail
+        title="阅读相关"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "世界新闻", href: "/news" },
+          { label: "今日赛程", href: "/" },
+          { label: "全部联赛", href: "/all-leagues" },
+        ]}
+      />
     </div>
   );
 }

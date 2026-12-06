@@ -754,7 +754,7 @@ export default function HomeClient({
             <div className="flex flex-col gap-3">
               <Tile
                 src="SRC"
-                title={lang === "zh" ? "输入源" : "Sources"}
+                title={lang === "zh" ? t("inputSource") : "Sources"}
                 meta={liveCount > 0 ? `LIVE ${liveCount}` : `${totalAll} 场`}
               >
                 <SourceList
@@ -775,7 +775,7 @@ export default function HomeClient({
                   />
                 </div>
               </Tile>
-              <Tile src="KEY" title={lang === "zh" ? "状态图例" : "Legend"}>
+              <Tile src="KEY" title={lang === "zh" ? t("stateLegend") : "Legend"}>
                 <StatusLegend lang={lang} />
               </Tile>
               {/* 收藏球队 / 联赛 + 顶级联赛入口（沿用既有 LeftRail 的数据与请求） */}
@@ -835,7 +835,7 @@ export default function HomeClient({
                       <button
                         data-chip=""
                         type="button"
-                        title="选择转播地区"
+                        title={t("tvRegion")}
                         className={`t-tab ${CHIP_BASE} gap-1 px-3 ${CHIP_IDLE}`}
                       >
                         {tvRegionName(tvCountry, lang)}
@@ -881,7 +881,7 @@ export default function HomeClient({
                   <DropdownMenuTrigger asChild>
                     <button
                       type="button"
-                      title="按开赛时段筛选"
+                      title={t("filterByTime")}
                       className={`${CHIP_BASE} gap-1 px-3 fs-14 font-semibold ${
                         slot === "all" ? CHIP_IDLE : CHIP_ACTIVE
                       }`}
@@ -937,7 +937,7 @@ export default function HomeClient({
               src="RUN"
               title={
                 lang === "zh"
-                  ? `赛程分组 · ${isToday ? "今日" : "当日"} ${total} 场`
+                  ? `赛程分组 · ${isToday ? "今日" : t("thatDay")} ${total} 场`
                   : `Rundown · ${total}`
               }
               meta={
@@ -962,16 +962,16 @@ export default function HomeClient({
                   icon="☆"
                   title={
                     liveOnly
-                      ? "此刻没有正在进行的比赛"
+                      ? t("noLiveNow")
                       : tvOnly
-                        ? "该地区今天没有电视转播场次"
+                        ? t("noTvToday")
                         : onlyFav
-                          ? "关注的球队今天没有比赛"
+                          ? t("noFavToday")
                           : phase === "upcoming"
-                            ? "这个时段没有未赛场次"
+                            ? t("noUpcomingSlot")
                             : phase === "finished"
-                              ? "还没有完场的比赛"
-                              : "这个时段没有比赛"
+                              ? t("noFinishedYet")
+                              : t("noMatchesSlot")
                   }
                   action={
                     <button
@@ -998,8 +998,8 @@ export default function HomeClient({
                           ? "See tomorrow's matches"
                           : "See the next day"
                         : isToday
-                          ? "看明天的比赛"
-                          : "看后一天的比赛"}
+                          ? t("tomorrowHint")
+                          : t("nextDayHint")}
                     </button>
                   }
                 />
@@ -1025,7 +1025,7 @@ export default function HomeClient({
                   ))}
                   <p className="px-3 py-2 fs-10 text-[var(--b-text-4)]">
                     {lang === "zh"
-                      ? "每组默认 4 行 · 直播场次排最前 · 点组头折叠"
+                      ? t("groupsHint")
                       : "4 rows per group · live first · click header to fold"}
                   </p>
                 </div>
