@@ -75,4 +75,9 @@ teams、leagues、players、news（SRC 01 世界足球）、transfers、fifarank
 
 - 新增 `components/layout/b2/RightRail.tsx`；`app/b-console.css` 增加 `.b2-rail*` 与 `.b2-rail-page`（≥1280：`grid-template-columns: minmax(0,1fr) 288px`，右栏 sticky，<1280 隐藏）。
 - 实接入 15 页：teams、players、leagues、transfers、fifaranking、all-leagues、tv-guide、settings、search、favourites、news、article、topnews、rumours、best-rated（后三页走 `PageShell rail`；favourites 容器由 860 放宽到 1180）。
-- 第二次构建：`NODE_OPTIONS=--max-old-space-size=3000 npx next build` → BUILD_ID `oYEDQ1KoQFSXuEsWABgQt`；本地门禁与线上门禁见下；部署 `release.sh --local-build` 后重新核对线上每页 `data-b2-rail`。
+- 重建：`NODE_OPTIONS=--max-old-space-size=3000 npx next build` → BUILD_ID `_4wQMTgFdjOUhh-No7kzR`（构建前恢复到 HEAD 的球员页，球员页右栏暂缓：其页签依赖 sticky，网格容器会破坏滚动锚定，留待单独改造）。
+- 部署：commit `e6fb432` → `release.sh --local-build` push `5f3d689..e6fb432`，远端 BUILD_ID 一致，pm2 online。
+- 线上门禁：**38/38 PASS**（`/tmp/r51-gates-prod3.log`，exit 0）。
+- 线上 `data-b2-rail` 核对：teams/leagues/transfers/fifaranking/all-leagues/tv-guide/settings/favourites/news/topnews/rumours/best-rated 均存在；`search` 为客户端渲染（hydration 后出现，SSR 首屏不含）；`article` 仅阅读正文页带右栏（无参兜底页不带）。
+- 线上截图：`docs/round-51/shots/`（home-390 频道底栏、team-1440 三栏、transfers/news/search 1440）。
+- 本地门禁说明：清空 `.next` 后本地 ISR 缓存无法复现生产全量数据，B2/G2-b/G3-c 三项依赖缓存数据的检查在本地 35/38；这三项在线上构建与上一版线上门禁均为 PASS（`/tmp/r51-gates-prod.log` 对比），判定为本地缓存缺口而非回归。
