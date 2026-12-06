@@ -11,7 +11,9 @@
 
 ## 验证结果
 
-- 构建：`NODE_OPTIONS=--max-old-space-size=3000 next build`，BUILD_ID `zi1H5MYnDKG2pZmTiqJGn`
-- 本地门禁：**38/38 PASS（234.5s）**
-- 线上门禁：待回填
-- 截图：`docs/round-52/shots/`（home-1440、fifa-1440、news-1440、home-390、fifa-390）
+- 构建：`NODE_OPTIONS=--max-old-space-size=3000 next build`
+- 部署：BUILD_ID **`oOaH0omaxCGgsktojTjxN`**、commit **`122eeea`**（前一版 `186b245` 因 1280 宽度导航与右侧操作组重叠 63px，把标签断点从 1280 收回到 1440 后重建重发）
+- 本地门禁：**38/38 PASS（180.8s）**
+- 线上门禁：**38/38 PASS（186.8s）**
+- 顶端导航与右侧操作组的实测间距：1280 → 59px；1366 → 102px；1440 → 19px（均不重叠）
+- 截图：`docs/round-52/shots/`（prod-home-1440、prod-fifa-1440、prod-news-1440、prod-home-390、prod-fifa-390）
