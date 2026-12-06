@@ -713,7 +713,7 @@ export default function HomeClient({
     <>
       {/* 实时同步观测钩子：data-home-sync-at 最近成功同步时间戳、data-home-poll-count 成功轮询次数 */}
       <div className="fm-page" data-home-sync-at={syncAt} data-home-poll-count={pollCount}>
-        <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[clamp(200px,20%,248px)_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[clamp(200px,17%,256px)_minmax(0,1fr)_clamp(280px,22%,384px)]">
+        <div className="home-grid grid grid-cols-1 items-start gap-3 lg:grid-cols-[clamp(200px,20%,248px)_minmax(0,1fr)] lg:gap-4 xl:grid-cols-[clamp(200px,17%,256px)_minmax(0,1fr)_clamp(280px,22%,384px)]">
           {/* 左栏 · 输入源（B 控制台的 SRC 面板：全部赛事 + 各联赛计数 + 筛选 chips + 图例） */}
           <aside
             data-reveal

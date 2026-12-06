@@ -549,3 +549,30 @@ nav a[aria-current="page"] .t-nav {
 @media (max-width: 1599.98px) {
   html[lang="en"] .b2-topchn-lbl { display: none; }
 }
+
+
+/* ── Round 56 · 宽屏首页两侧栏加宽（只作用于首页，靠 data-home-sync-at 识别） ──
+   24" 常见 1920×1080、27" 常见 2560×1440。1440 及以下保持原样，390 走移动布局。
+   中间列轨道固定为 793px（与 1440 实测一致，不随宽屏变化）；多出的宽度只给两侧栏，
+   剩余零头由 space-between 均分到两个列间距，避免左右出现空洞。 */
+@media (min-width: 1700px) {
+  body:has(.fm-page[data-home-sync-at]) main#main {
+    max-width: 1700px;
+  }
+  .home-grid {
+    grid-template-columns: 340px 793px 460px;
+    justify-content: space-between;
+    column-gap: 20px;
+  }
+}
+@media (min-width: 2200px) {
+  body:has(.fm-page[data-home-sync-at]) main#main {
+    max-width: 1820px;
+  }
+  body:has(.fm-page[data-home-sync-at]) .fm-page[data-home-sync-at] {
+    max-width: 1772px;
+  }
+  .home-grid {
+    grid-template-columns: 380px 793px 500px;
+  }
+}
