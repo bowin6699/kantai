@@ -1,3 +1,4 @@
+import { RightRail } from "@/components/layout/b2/RightRail";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
@@ -146,7 +147,19 @@ export default async function BestRatedPage() {
   const leagueLabel = !leagueName || leagueName === "Premier League" ? "英超" : leagueName;
 
   return (
-    <PageShell>
+    <PageShell rail={
+      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "世界新闻", href: "/news" },
+          { label: "转会与传闻", href: "/transfers" },
+          { label: "今日赛程", href: "/" },
+          { label: "全部联赛", href: "/all-leagues" },
+        ]}
+      />
+    }>
       <PageHead
         kicker="CH 01 · 最佳评分"
         title="最佳球员"

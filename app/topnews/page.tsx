@@ -1,3 +1,4 @@
+import { RightRail } from "@/components/layout/b2/RightRail";
 import type { Metadata } from "next";
 import { fm } from "@/lib/fotmob";
 import { PageHead, PageShell } from "@/components/extra/Shell";
@@ -26,7 +27,19 @@ export default async function TopNewsPage() {
   const now = Date.now();
 
   return (
-    <PageShell wide>
+    <PageShell wide rail={
+      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "世界新闻", href: "/news" },
+          { label: "转会与传闻", href: "/transfers" },
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "FIFA 排名", href: "/fifaranking" },
+        ]}
+      />
+    }>
       <PageHead
         kicker="CH 02 · 头条"
         title="头条新闻"

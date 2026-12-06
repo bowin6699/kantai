@@ -1,5 +1,6 @@
 "use client";
 
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { AccountSection } from "@/components/auth/AccountSection";
 
 import Link from "next/link";
@@ -44,7 +45,7 @@ export default function SettingsPage() {
   const fontLabel = fontStep ? (zh ? fontStep.zh : fontStep.en) : `${Math.round(fs * 100)}%`;
 
   return (
-    <div className="mx-auto w-full px-gutter md:mt-4 b2-page b2-settings">
+    <div className="mx-auto w-full px-gutter md:mt-4 b2-page b2-settings b2-rail-page">
       <header className="b2-ph">
         <div className="b2-ph-main">
           <p className="b2-ph-kicker">
@@ -268,7 +269,19 @@ function Segmented({
         >
           {o.label}
         </button>
-      ))}
+      ))}      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "收藏台", href: "/favourites" },
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "设计规范", href: "/design-spec" },
+          { label: "常见问题", href: "/faq" },
+        ]}
+        more={[{ href: "/", label: "今日赛程" }]}
+      />
+
     </div>
   );
 }

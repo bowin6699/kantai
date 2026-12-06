@@ -1,3 +1,4 @@
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { Suspense } from "react";
 import type { CSSProperties } from "react";
 import { notFound } from "next/navigation";
@@ -223,7 +224,7 @@ export default async function TeamPage({
   }));
 
   return (
-    <div className="fm-page md:mt-4 tmb">
+    <div className="fm-page md:mt-4 tmb b2-rail-page">
       <div className="tmb-shell overflow-clip">
         <TeamHeader
           id={d.id}
@@ -358,7 +359,19 @@ export default async function TeamPage({
             </div>
           )}
         </div>
-      </div>
+      </div>      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "转会与传闻", href: "/transfers" },
+          { label: "FIFA 排名", href: "/fifaranking" },
+          { label: "世界新闻", href: "/news" },
+        ]}
+        more={[{ href: "/", label: "今日赛程" }]}
+      />
+
     </div>
   );
 }

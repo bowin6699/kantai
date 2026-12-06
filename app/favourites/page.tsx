@@ -1,5 +1,6 @@
 "use client";
 
+import { RightRail } from "@/components/layout/b2/RightRail";
 import Link from "next/link";
 import { teamLogo, leagueLogo } from "@/lib/fotmob";
 import { monthDay, hhmm } from "@/lib/format";
@@ -84,7 +85,7 @@ export default function FavouritesPage() {
   ].filter((g) => g.items.length > 0);
 
   return (
-    <div className="mx-auto w-full max-w-[860px] px-gutter md:mt-4 b2-page b2-fav">
+    <div className="mx-auto w-full max-w-[1180px] px-gutter md:mt-4 b2-page b2-fav b2-rail-page">
       <header className="b2-ph">
         <div className="b2-ph-main">
           <p className="b2-ph-kicker">
@@ -245,7 +246,18 @@ export default function FavouritesPage() {
             </section>
           )}
         </div>
-      )}
+      )}      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "今日赛程", href: "/" },
+          { label: "世界新闻", href: "/news" },
+          { label: "设置", href: "/settings" },
+          { label: "全部联赛", href: "/all-leagues" },
+        ]}
+      />
+
     </div>
   );
 }

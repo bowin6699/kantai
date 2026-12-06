@@ -1,5 +1,6 @@
 "use client";
 
+import { RightRail } from "@/components/layout/b2/RightRail";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useId, useState } from "react";
@@ -301,7 +302,7 @@ function SearchInner() {
       : `${items.length}`;
 
   return (
-    <div className="fm-page md:mt-4 b2-page b2-search">
+    <div className="fm-page md:mt-4 b2-page b2-search b2-rail-page">
       <header className="b2-ph">
         <div className="b2-ph-main">
           <p className="b2-ph-kicker">
@@ -487,7 +488,19 @@ function SearchInner() {
             </div>
           )}
         </section>
-      </div>
+      </div>      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "转会与传闻", href: "/transfers" },
+          { label: "FIFA 排名", href: "/fifaranking" },
+          { label: "世界新闻", href: "/news" },
+        ]}
+        more={[{ href: "/", label: "今日赛程" }]}
+      />
+
     </div>
   );
 }

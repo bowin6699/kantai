@@ -518,3 +518,26 @@ nav a[aria-current="page"] .t-nav {
 .b2-mnav-code { font-size: 9px; font-weight: 800; letter-spacing: 0.18em; color: var(--b-text-4); font-variant-numeric: tabular-nums; }
 .b2-mnav-item.is-on .b2-mnav-code { color: var(--b-accent); }
 .b2-mnav-label { font-size: 12px; font-weight: 700; letter-spacing: 0.02em; }
+
+/* ── Round 51：1440 三栏右栏（中栏结论 + 右栏上下文） ── */
+@media (min-width: 1280px) {
+  .b2-rail-page { display: grid; grid-template-columns: minmax(0, 1fr) 288px; column-gap: 24px; align-items: start; }
+  .b2-rail-page > :not(.b2-rail) { grid-column: 1; min-width: 0; }
+  .b2-rail-page > .b2-rail { grid-column: 2; grid-row: 1 / span 500; position: sticky; top: 76px; }
+}
+.b2-rail { display: none; }
+@media (min-width: 1280px) { .b2-rail { display: block; } }
+.b2-rail { border: 1px solid var(--b-line); background: var(--b-card); }
+.b2-rail-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--b-line); background: var(--b-surface-2); }
+.b2-rail-head b { color: var(--b-accent); font-size: 10px; letter-spacing: .14em; }
+.b2-rail-head span { font-size: 12px; font-weight: 800; letter-spacing: .04em; }
+.b2-rail-head i { margin-left: auto; font-style: normal; font-size: 10px; color: var(--b-text-4); letter-spacing: .08em; }
+.b2-rail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; border-top: 1px solid var(--b-line); font-size: 13px; }
+.b2-rail-row:first-child { border-top: 0; }
+.b2-rail-row span { color: var(--b-text-2); }
+.b2-rail-row em { font-style: normal; color: var(--b-text-4); font-variant-numeric: tabular-nums; }
+.b2-rail-row i { font-style: normal; color: var(--b-accent); }
+.b2-rail-link { text-decoration: none; }
+.b2-rail-link:hover { background: var(--b-surface-2); }
+.b2-rail-more { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 10px; border-top: 1px solid var(--b-line); }
+.b2-rail-more a { font-size: 12px; color: var(--b-accent); text-decoration: none; }

@@ -1,3 +1,4 @@
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -391,7 +392,7 @@ export default async function LeaguePage({
   }));
 
   return (
-    <div className="fm-page md:mt-4 league-console">
+    <div className="fm-page md:mt-4 league-console b2-rail-page">
       <div className="league-console-shell overflow-clip">
         {/* league header：赛季选择器与关注星标的命中区（fm-hit 44）落在 py-3 的留白里 */}
         <div className="league-console-head">
@@ -548,7 +549,19 @@ export default async function LeaguePage({
               <EmptyState compact title="该赛事暂无淘汰赛对阵图。" />
             ))}
         </div>
-      </div>
+      </div>      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "转会与传闻", href: "/transfers" },
+          { label: "FIFA 排名", href: "/fifaranking" },
+          { label: "世界新闻", href: "/news" },
+          { label: "全部联赛", href: "/all-leagues" },
+        ]}
+        more={[{ href: "/", label: "今日赛程" }]}
+      />
+
     </div>
   );
 }

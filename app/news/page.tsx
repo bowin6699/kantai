@@ -1,5 +1,6 @@
 "use client";
 
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { useCallback, useEffect, useId, useState } from "react";
 import { useI18n } from "@/lib/i18n";
 import { articleHref } from "@/components/extra/NewsFeed";
@@ -274,7 +275,7 @@ export default function NewsPage() {
   const sources = new Set(items.map((n) => n.sourceStr).filter(Boolean)).size;
 
   return (
-    <div className="fm-page md:mt-4 b2-page b2-news">
+    <div className="fm-page md:mt-4 b2-page b2-news b2-rail-page">
       <header className="b2-ph">
         <div className="b2-ph-main">
           <p className="b2-ph-kicker">
@@ -402,6 +403,18 @@ export default function NewsPage() {
         </section>
 
         <SinaNewsSection lang={lang} />
+      <RightRail
+        title="来源与口径"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "世界足球", value: "英文源" },
+          { label: "新浪体育", value: "中文源" },
+          { label: "转会流", href: "/transfers" },
+          { label: "全部联赛", href: "/all-leagues" },
+        ]}
+        more={[{ href: "/", label: "今日赛程" }]}
+      />
       </div>
     </div>
   );

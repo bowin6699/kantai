@@ -1,3 +1,4 @@
+import { RightRail } from "@/components/layout/b2/RightRail";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fm, teamLogo } from "@/lib/fotmob";
@@ -61,7 +62,7 @@ export default async function FifaRankingPage({
   const topGain = rows.reduce((n, r) => Math.max(n, r.pointsDiff ?? 0), 0);
 
   return (
-    <div className="fm-page md:mt-4 b2-page b2-fifa">
+    <div className="fm-page md:mt-4 b2-page b2-fifa b2-rail-page">
       <header className="b2-ph">
         <div className="b2-ph-main">
           <p className="b2-ph-kicker">
@@ -176,7 +177,18 @@ export default async function FifaRankingPage({
             })}
           </>
         )}
-      </section>
+      </section>      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "今日赛程", href: "/" },
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "FIFA 排名", href: "/fifaranking" },
+          { label: "世界新闻", href: "/news" },
+        ]}
+      />
+
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { RightRail } from "@/components/layout/b2/RightRail";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { playerImage, teamLogo } from "@/lib/fotmob";
@@ -103,7 +104,7 @@ export default function TransfersPage() {
       : `${total} 笔`;
 
   return (
-    <div className="fm-page md:mt-4 b2-page b2-trf">
+    <div className="fm-page md:mt-4 b2-page b2-trf b2-rail-page">
       <header className="b2-ph">
         <div className="b2-ph-main">
           <p className="b2-ph-kicker">
@@ -260,7 +261,18 @@ export default function TransfersPage() {
             )}
           </div>
         )}
-      </section>
+      </section>      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "今日赛程", href: "/" },
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "FIFA 排名", href: "/fifaranking" },
+          { label: "世界新闻", href: "/news" },
+        ]}
+      />
+
     </div>
   );
 }

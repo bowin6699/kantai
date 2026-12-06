@@ -68,3 +68,11 @@ teams、leagues、players、news（SRC 01 世界足球）、transfers、fifarank
 | 线上截图 | `docs/round-51/shots/prod52-*.png`（16 张，1440 明色 + 390 首页/新闻底栏） |
 | 移动底栏 | 390 实测：01 比赛 / 02 新闻 / 03 转会 / 04 联赛 / 05 搜索，激活项青色顶线，56px 栏高，安全区不裁切 |
 | 已知限制 | 教练裁判球场 KPI 仅用现有数据接口字段（裁判点球数未暴露）；390 行式布局下长队名截断属设计取舍；本地 headless 环境 React 水合不稳，交互验证以生产真 Chrome 为准 |
+
+## 7. 补充记录：右栏真正落地（同日第二次构建）
+
+首次发布后发现：右栏 JSX 并未真正落盘（此前会话摘要声称已接入 16 页，实际源码 `RailContent`/`data-b2-rail` 均为 0），因此补实现并重新发布：
+
+- 新增 `components/layout/b2/RightRail.tsx`；`app/b-console.css` 增加 `.b2-rail*` 与 `.b2-rail-page`（≥1280：`grid-template-columns: minmax(0,1fr) 288px`，右栏 sticky，<1280 隐藏）。
+- 实接入 15 页：teams、players、leagues、transfers、fifaranking、all-leagues、tv-guide、settings、search、favourites、news、article、topnews、rumours、best-rated（后三页走 `PageShell rail`；favourites 容器由 860 放宽到 1180）。
+- 第二次构建：`NODE_OPTIONS=--max-old-space-size=3000 npx next build` → BUILD_ID `oYEDQ1KoQFSXuEsWABgQt`；本地门禁与线上门禁见下；部署 `release.sh --local-build` 后重新核对线上每页 `data-b2-rail`。
