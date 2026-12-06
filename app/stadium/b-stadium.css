@@ -1,0 +1,400 @@
+/* ==========================================================================
+   球场档案页 · B「控制台」皮肤（stadium console）
+   --------------------------------------------------------------------------
+   类名前缀 b2-std-，只服务 /stadium/[id]（外壳来自 components/extra/Shell.tsx）。
+   页头直接复用 b-console.css 的 `.b2-ph` 结构，本文件只补 KPI 计数行与面板；
+   颜色只取 --b-* 令牌（明暗两套在 app/b-console.css 里映射），不新增硬编码色值；
+   数字等宽 + tabular-nums；方角 + 1px 接缝；字号只用 --fs-* 档位
+   （globals.css:340 字号硬规则）。不覆盖 b-console.css / globals.css。
+   ========================================================================== */
+
+.b2-std {
+  --b2-std-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* 页头里的 KPI 计数行：auto-fit 让 3 / 4 格都铺满，1px 接缝分格 */
+.b2-std-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 1px;
+  background: var(--b-line);
+  border-top: 1px solid var(--b-line);
+}
+
+.b2-std-kpi {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  padding: 9px 14px 11px;
+  background: var(--b-surface);
+}
+
+.b2-std-kpi small {
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.b2-std-kpi strong {
+  font-family: var(--b2-std-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 文字型 KPI（城市 / 主队 / 草皮）不用等宽放大，保持信息密度 */
+.b2-std-kpi strong.b2-std-kpi-txt {
+  font-family: inherit;
+  font-size: var(--fs-15);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+/* ── 两栏机柜：比赛（主列）+ 主队 / 档案（侧轨） ───────────────────────── */
+
+.b2-std-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.b2-std-col {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .b2-std-grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    align-items: start;
+  }
+}
+
+.b2-std-panel {
+  min-width: 0;
+  background: var(--b-surface);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+
+/* 面板头：等宽三字母 src | 标题 | 右侧场次数（与球队 / 新闻页同一骨架） */
+.b2-std-ph {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-std-src {
+  font-family: var(--b2-std-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--b-accent);
+}
+
+.b2-std-ph h2 {
+  margin: 0;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b2-std-ph-meta {
+  font-family: var(--b2-std-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.08em;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ── 比赛行：左「时间 / 联赛」竖排，右「主 - 比分 - 客」 ────────────────── */
+
+.b2-std-list {
+  display: block;
+}
+
+.b2-std-match {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b-line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.b2-std-match:last-child {
+  border-bottom: 0;
+}
+
+.b2-std-match:hover {
+  background: var(--b-surface-2);
+}
+
+.b2-std-when {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.b2-std-when b {
+  font-family: var(--b2-std-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--b-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2-std-when small {
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2-std-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.b2-std-side {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b2-std-side.is-home {
+  text-align: right;
+}
+
+.b2-std-side.is-away {
+  text-align: left;
+}
+
+/* 比分做成机读框：定宽 + 等宽数字，未开赛的 vs 退成灰框小字 */
+.b2-std-score {
+  min-width: 46px;
+  padding: 2px 6px;
+  background: var(--b-screen);
+  border: 1px solid var(--b-line);
+  font-family: var(--b2-std-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--b-text);
+}
+
+.b2-std-score.is-final {
+  border-color: var(--b-line-2);
+}
+
+.b2-std-score:not(.is-final) {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+/* ── 常驻主队 ─────────────────────────────────────────────────────────── */
+
+.b2-std-teams {
+  display: block;
+}
+
+.b2-std-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b-line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.b2-std-team:last-child {
+  border-bottom: 0;
+}
+
+.b2-std-team:hover {
+  background: var(--b-surface-2);
+}
+
+.b2-std-team-n {
+  min-width: 0;
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b2-std-team:hover .b2-std-team-n {
+  color: var(--b-accent);
+}
+
+.b2-std-team-g {
+  flex: none;
+  font-family: var(--b2-std-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ── 位置示意：等距网格 + 中心点（纯装饰，真实坐标在 kv 里） ───────────── */
+
+.b2-std-geo {
+  position: relative;
+  height: 104px;
+  margin: 12px;
+  border: 1px solid var(--b-line);
+  background-color: var(--b-screen);
+  background-image: linear-gradient(to right, var(--b-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--b-line) 1px, transparent 1px);
+  background-size: 16px 16px;
+  background-position: center;
+  overflow: hidden;
+}
+
+.b2-std-geo::before,
+.b2-std-geo::after {
+  content: "";
+  position: absolute;
+  background: var(--b-line-2);
+}
+
+.b2-std-geo::before {
+  top: 50%;
+  left: 10px;
+  right: 10px;
+  height: 1px;
+}
+
+.b2-std-geo::after {
+  left: 50%;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+}
+
+.b2-std-geo i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  margin: -4px 0 0 -4px;
+  background: var(--b-accent);
+  /* 平环（无模糊、无偏移）用 outline 表达，避免任何 box-shadow */
+  outline: 3px solid var(--b-accent-tint);
+}
+
+/* ── 档案 kv ──────────────────────────────────────────────────────────── */
+
+.b2-std-kv {
+  margin: 0;
+  padding: 0;
+}
+
+.b2-std-kv-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-std-kv-row:last-child {
+  border-bottom: 0;
+}
+
+.b2-std-kv-row dt {
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.b2-std-kv-row dd {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--b-text-2);
+  overflow-wrap: anywhere;
+}
+
+.b2-std-note {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--b-line);
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+}
+
+/* ── 桌面加宽：KPI 与行高微调 ─────────────────────────────────────────── */
+
+@media (min-width: 768px) {
+  .b2-std-kpi {
+    padding: 10px 16px 12px;
+  }
+
+  .b2-std-match {
+    min-height: 48px;
+    padding: 6px 14px;
+  }
+
+  .b2-std-geo {
+    height: 116px;
+  }
+}

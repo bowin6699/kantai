@@ -1,0 +1,512 @@
+/* ==========================================================================
+   阵容搭建器 · B「控制台」皮肤（lineup console）
+   --------------------------------------------------------------------------
+   类名前缀 b2-lb-；页头 .b2-ph / .b2-ph-* 来自 app/b-console.css。
+   颜色只取 --b-* 令牌；数字等宽 + tabular-nums；2px 方角 + 1px 发丝缝；
+   字号只用 --fs-* 档位。球场的草色 token 仍在 components/lineup-builder/lineup.css
+   的 .lb-pitch 里（本文件不改草色，只调外框、标注、工具栏与节点名字底托）。
+   ========================================================================== */
+
+.b2-lb {
+  --b2-lb-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* ---- 页头兜底（同 compare / news 的写法） ---- */
+.b2-lb .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+.b2-lb .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+.b2-lb .b2-ph-kpis strong {
+  font-family: var(--b2-lb-mono);
+}
+
+/* ---- kicker / 标签 ---- */
+.b2-lb-kicker {
+  font-family: var(--b2-lb-mono);
+  font-size: var(--fs-10);
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+.b2-lb-kicker b {
+  color: var(--b-accent);
+  font-weight: 800;
+}
+
+/* ==========================================================================
+   1. 控制台：阵型 / 球队 / 计数 / 操作
+   ========================================================================== */
+.b2-lb-ctl {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+.b2-lb-ctl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  background: var(--b-screen);
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-lb-ctl-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 12px;
+}
+
+.b2-lb-ctl-grp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.b2-lb-lab {
+  flex: 0 0 auto;
+  color: var(--b-text-4);
+  font-size: var(--fs-12);
+  font-weight: 700;
+}
+
+/* 阵型分段：2px 方角，选中荧光青底 + 深字 */
+.b2-lb-seg {
+  display: inline-flex;
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+  overflow: clip;
+}
+
+.b2-lb-seg-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-left: 1px solid var(--b-line);
+  background: transparent;
+  color: var(--b-text-3);
+  font-family: var(--b2-lb-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.b2-lb-seg-btn:first-child {
+  border-left: 0;
+}
+.b2-lb-seg-btn:hover {
+  background: var(--b-surface-2);
+  color: var(--b-text);
+}
+.b2-lb-seg-btn.is-on {
+  background: var(--b-accent-fill);
+  color: var(--b-on-accent);
+}
+.b2-lb-seg-btn.is-on:hover {
+  background: var(--b-accent-fill);
+  color: var(--b-on-accent);
+}
+
+.b2-lb-ctl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.b2-lb-count {
+  color: var(--b-text-4);
+  font-family: var(--b2-lb-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.b2-lb-count b {
+  color: var(--b-accent);
+  font-size: var(--fs-14);
+}
+
+.b2-lb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: var(--control-h);
+  padding: 0 12px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+  color: var(--b-text-2);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.b2-lb-btn:hover {
+  border-color: var(--b-accent);
+  background: var(--b-surface-2);
+  color: var(--b-accent);
+}
+.b2-lb-btn:disabled {
+  opacity: 0.45;
+}
+.b2-lb-btn-primary {
+  border-color: var(--b-accent-fill);
+  background: var(--b-accent-fill);
+  color: var(--b-on-accent);
+}
+.b2-lb-btn-primary:hover {
+  border-color: var(--b-accent);
+  background: var(--b-accent);
+  color: var(--b-on-accent);
+}
+
+/* ---- 球队下拉触发键 ---- */
+.b2-lb-team {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-width: 132px;
+  height: var(--control-h);
+  padding: 0 10px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+  color: var(--b-text);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  text-align: left;
+  transition: border-color 0.15s ease;
+}
+.b2-lb-team:hover {
+  border-color: var(--b-line-2);
+}
+.b2-lb-team.is-open {
+  border-color: var(--b-accent);
+}
+.b2-lb-team:disabled {
+  opacity: 0.5;
+}
+.b2-lb-team-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b2-lb-team-chev {
+  flex: 0 0 auto;
+  color: var(--b-text-3);
+  transition: transform 0.15s ease;
+}
+.b2-lb-team.is-open .b2-lb-team-chev {
+  transform: rotate(180deg);
+}
+
+/* 下拉面板：覆盖 lineup.css 的 .lb-select-panel（B 皮肤：方角、1px 线、无阴影） */
+.b2-lb .lb-select-panel {
+  border-radius: var(--b-radius);
+  border-color: var(--b-line-2);
+  background: var(--b-surface);
+  box-shadow: none;
+}
+.b2-lb-opt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 12px;
+  cursor: pointer;
+  border-top: 1px solid var(--fm-line-soft);
+  font-size: var(--fs-14);
+}
+.b2-lb .lb-select-panel li:first-child .b2-lb-opt {
+  border-top: 0;
+}
+.b2-lb-opt.is-active {
+  background: var(--b-surface-2);
+}
+.b2-lb-opt.is-selected {
+  box-shadow: inset 2px 0 0 var(--b-accent);
+  color: var(--b-accent);
+  font-weight: 700;
+}
+.b2-lb-opt-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b2-lb-opt-tick {
+  flex: 0 0 auto;
+  color: var(--b-accent);
+}
+
+/* ==========================================================================
+   2. 工作区：左球场 + 右侧球员池
+   ========================================================================== */
+.b2-lb-body {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .b2-lb-body {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+}
+
+.b2-lb-pitchwrap {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+.b2-lb-pitch-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px;
+  background: var(--b-screen);
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-lb-pitchbox {
+  min-width: 0;
+  background: var(--b-screen);
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-lb-pitch-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--b-line);
+  background: var(--b-surface);
+  color: var(--b-text-4);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+}
+
+/* 节点本身：B 皮肤方角（草色与场地线仍由 lineup.css 的 --lb-grass-* 提供） */
+.b2-lb .lb-node {
+  border-radius: var(--b-radius);
+}
+
+/* ---- 节点名字底托：B 皮肤下改实色方角小签（草色 token 不动） ---- */
+.b2-lb .lb-node-name {
+  top: calc(100% + 4px);
+  padding: 1px 4px;
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: var(--b-text);
+  font-family: var(--b2-lb-mono);
+  font-size: var(--fs-10);
+  line-height: 1.4;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.b2-lb .lb-node-name-empty {
+  border-style: dashed;
+  border-color: var(--b-line-2);
+  background: var(--b-screen);
+  color: var(--b-text-3);
+  font-weight: 600;
+}
+/* 选中节点的号码：等宽 */
+.b2-lb .lb-node span[aria-hidden] {
+  font-family: var(--b2-lb-mono);
+}
+
+/* ==========================================================================
+   3. 球员池
+   ========================================================================== */
+.b2-lb-side {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.b2-lb-panel {
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+.b2-lb-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-screen);
+}
+
+.b2-lb-panel-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--b-text);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.b2-lb-panel-title em {
+  color: var(--b-text-4);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.b2-lb-remove {
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+  color: var(--b-live);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  transition: background-color 0.12s ease;
+}
+.b2-lb-remove:hover {
+  background: var(--b-live-tint);
+}
+
+.b2-lb-state {
+  margin: 0;
+  padding: 24px 12px;
+  color: var(--b-text-3);
+  font-size: var(--fs-13);
+  text-align: center;
+}
+
+.b2-lb-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 420px;
+  overflow-y: auto;
+}
+
+.b2-lb-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--row-h);
+  padding: 0 12px;
+  border-top: 1px solid var(--fm-line-soft);
+  background: transparent;
+  color: var(--b-text);
+  font-size: var(--fs-14);
+  text-align: left;
+  transition: background-color 0.12s ease;
+}
+.b2-lb-list li:first-child .b2-lb-row {
+  border-top: 0;
+}
+.b2-lb-row:hover {
+  background: var(--b-surface-2);
+}
+.b2-lb-row:hover .b2-lb-shirt {
+  color: var(--b-accent);
+}
+
+.b2-lb-shirt {
+  flex: 0 0 auto;
+  width: 24px;
+  color: var(--b-text-4);
+  font-family: var(--b2-lb-mono);
+  font-size: var(--fs-12);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.b2-lb-row-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.b2-lb-row-pos {
+  flex: 0 0 auto;
+  color: var(--b-text-3);
+  font-size: var(--fs-12);
+}
+
+.b2-lb-foot {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--b-text-4);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+}
+
+/* ---- 窄屏：控制条纵向堆叠，球场在上、球员池在下 ---- */
+@media (max-width: 640px) {
+  .b2-lb-ctl-row {
+    padding: 10px;
+  }
+  .b2-lb-ctl-actions {
+    margin-left: 0;
+    width: 100%;
+  }
+  .b2-lb-seg {
+    flex-wrap: wrap;
+  }
+  .b2-lb-seg-btn {
+    flex: 1 1 auto;
+    min-width: 62px;
+  }
+  .b2-lb-team {
+    min-width: 0;
+  }
+  .b2-lb-list {
+    max-height: 300px;
+  }
+  .b2-lb .lb-node-name {
+    font-size: var(--fs-10);
+    padding: 0 3px;
+  }
+}

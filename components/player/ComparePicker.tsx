@@ -172,7 +172,7 @@ function PlayerSlot({
   return (
     <div
       ref={boxRef}
-      className="relative min-w-0"
+      className="b2-cmp-slot"
       data-p8={`compare-slot-${index}`}
       onBlur={(event) => {
         // 键盘 Tab 走出本组件（或聚焦另一个选择器）时收起下拉，避免两个列表叠在一起；
@@ -183,20 +183,18 @@ function PlayerSlot({
     >
       {/*
         标题文字和输入框外壳包在同一个 label 里：点标题、点外壳空白处都会聚焦输入框，
-        整块（约 62px 高）就是输入框的命中区，外壳本身保持 36px 视觉高度。
-        聚焦环由全局 [data-search-shell]:focus-within 画在圆角外壳上。
+        整块就是输入框的命中区，外壳本身保持 36px 视觉高度。
+        聚焦环由本页 CSS 覆盖 [data-search-shell]:focus-within（1px 内描边 + 2px 微圆角）。
         清除按钮不能放进 label（label 内只允许一个可标注控件），改为绝对定位叠在外壳右端。
       */}
-      <label className="block" htmlFor={`compare-player-${index}`}>
-        <span className="mb-1 block fs-14 font-semibold text-ink-4">
+      <label className="b2-cmp-field" htmlFor={`compare-player-${index}`}>
+        <span className="b2-cmp-field-label">
+          <span className="b2-cmp-field-kicker">SLOT {index === 1 ? "A" : "B"}</span>
           球员{index === 1 ? "一" : "二"}
         </span>
         <span
           data-search-shell=""
-          className={`flex h-control items-center gap-2 rounded-full border bg-card pl-3 transition-colors ${
-            text ? "pr-10" : "pr-3"
-          }`}
-          style={{ borderColor: open ? "var(--fm-accent)" : "var(--fm-line)" }}
+          className={`b2-cmp-shell${text ? " has-text" : ""}${open ? " is-open" : ""}`}
         >
           {value ? <PlayerAvatar id={Number(value.id)} name={value.name} size={24} /> : null}
           <input
@@ -214,7 +212,7 @@ function PlayerSlot({
             role="combobox"
             aria-expanded={open && text.trim().length > 0}
             aria-controls={`compare-player-list-${index}`}
-            className="min-w-0 flex-1 self-stretch bg-transparent fs-14 text-ink disabled:opacity-50"
+            className="b2-cmp-input"
           />
         </span>
       </label>
@@ -229,56 +227,43 @@ function PlayerSlot({
             inputRef.current?.focus();
           }}
           aria-label="清除已选球员"
-          className="fm-hit absolute bottom-1 right-1 grid size-7 place-items-center rounded-full text-ink-4 transition-colors hover:bg-hover hover:text-ink-2 active:bg-[var(--fm-press)] disabled:opacity-50"
+          className="b2-cmp-clear fm-hit"
         >
           <X aria-hidden className="size-4" strokeWidth={2.25} />
         </button>
       ) : null}
 
       {open && text.trim().length > 0 ? (
-        <div
-          id={`compare-player-list-${index}`}
-          className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-lg border border-line bg-card shadow-elev-3"
-        >
+        <div id={`compare-player-list-${index}`} className="b2-cmp-menu">
           {loading ? (
-            <p role="status" className="px-3 py-3 fs-14 text-ink-4">
+            <p role="status" className="b2-cmp-menu-msg">
               搜索中…
             </p>
           ) : null}
           {!loading && failed ? (
-            <p role="status" className="px-3 py-3 fs-14 text-ink-4">
+            <p role="status" className="b2-cmp-menu-msg">
               搜索失败，请稍后再试
             </p>
           ) : null}
           {!loading && !failed && hits.length === 0 ? (
-            <p role="status" className="px-3 py-3 fs-14 text-ink-4">
+            <p role="status" className="b2-cmp-menu-msg">
               没有找到相关球员
             </p>
           ) : null}
           {hits.length > 0 ? (
-            <ul role="listbox" aria-label="球员搜索结果" className="max-h-68 overflow-y-auto">
+            <ul role="listbox" aria-label="球员搜索结果" className="b2-cmp-menu-list">
               {hits.map((hit, i) => (
                 <li key={hit.id} role="option" aria-selected={i === current}>
                   <button
                     type="button"
                     onMouseEnter={() => setActive(i)}
                     onClick={() => commit(hit)}
-                    className={`fm-focus-inset flex min-h-row w-full items-center gap-2 px-3 py-2 text-left ${
-                      i === current ? "bg-hover" : ""
-                    }`}
+                    className={`b2-cmp-hit fm-focus-inset${i === current ? " is-active" : ""}`}
                   >
                     <PlayerAvatar id={Number(hit.id)} name={hit.name} size={24} />
-                    <span className="min-w-0 flex-1 truncate fs-14 font-semibold text-ink">
-                      {hit.name}
-                    </span>
+                    <span className="b2-cmp-hit-name">{hit.name}</span>
                     {hit.teamName ? (
-                      <span
-                        className={`max-w-[45%] shrink-0 truncate fs-14 ${
-                          i === current ? "text-ink-3" : "text-ink-4"
-                        }`}
-                      >
-                        {hit.teamName}
-                      </span>
+                      <span className="b2-cmp-hit-team">{hit.teamName}</span>
                     ) : null}
                   </button>
                 </li>
@@ -322,8 +307,14 @@ export function ComparePicker({
   };
 
   return (
-    <div className="px-4 pb-6 pt-2" data-p8="compare-picker">
-      <div className="grid gap-3 sm:grid-cols-2">
+    <div className="b2-cmp-picker" data-p8="compare-picker">
+      <div className="b2-cmp-picker-head">
+        <span className="b2-cmp-kicker">
+          <b>INPUT</b> · 选择两名球员
+        </span>
+        <span className="b2-cmp-kicker">自动跳转</span>
+      </div>
+      <div className="b2-cmp-picker-grid">
         <PlayerSlot
           index={1}
           value={left}
@@ -339,7 +330,11 @@ export function ComparePicker({
           onChange={(brief) => update(2, brief)}
         />
       </div>
-      <p aria-live="polite" aria-atomic="true" className="mt-3 text-center text-balance fs-14 text-ink-4">
+      <p
+        aria-live="polite"
+        aria-atomic="true"
+        className={`b2-cmp-hint${samePlayer ? " is-warn" : ""}`}
+      >
         {busy
           ? "正在载入对比…"
           : samePlayer

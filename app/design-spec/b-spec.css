@@ -1,0 +1,740 @@
+/* B 规格手册（app/design-spec）
+ *
+ * 作用范围：仅 /design-spec 页。类名 b2-spec- 前缀。
+ * 取值纪律：颜色只取 app/b-console.css 的 --b-*，字号只取 --fs-* 八档，
+ * 间距只取 --sp-*，圆角只取 --b-radius（2px）。不新增色值、不加投影与渐变。
+ */
+
+.b2-spec {
+  --b2-spec-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  padding-bottom: var(--sp-8);
+}
+
+/* 页头沿用 b-console 的 .b2-ph，这里只补方角与强调色 */
+.b2-spec .b2-ph {
+  background: var(--b-surface);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+
+.b2-spec .b2-ph-kicker b {
+  color: var(--b-accent);
+}
+
+.b2-spec .b2-ph-kpis strong {
+  font-family: var(--b2-spec-mono);
+}
+
+.b2-spec code {
+  padding: 0 4px;
+  border: 1px solid var(--b-line);
+  border-radius: 1px;
+  background: var(--b-surface-2);
+  color: var(--b-text-2);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-12);
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------- 章节 --------------------------------- */
+
+.b2-spec-sec {
+  display: grid;
+  min-width: 0;
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+}
+
+.b2-spec-sec-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-2);
+  min-height: 34px;
+  padding: 7px var(--sp-3);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-screen);
+  min-width: 0;
+}
+
+.b2-spec-kicker {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--b-text-4);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.b2-spec-kicker b {
+  color: var(--b-accent);
+  font-weight: 800;
+}
+
+.b2-spec-sec-sub {
+  margin-left: auto;
+  color: var(--b-text-4);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  min-width: 0;
+}
+
+.b2-spec-sec-body {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-3);
+  min-width: 0;
+}
+
+.b2-spec-note {
+  margin: 0;
+  color: var(--b-text-3);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+}
+
+/* --------------------------------- 色板 --------------------------------- */
+
+.b2-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.b2-spec-swatch {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  column-gap: var(--sp-2);
+  row-gap: 2px;
+  align-items: start;
+  min-width: 0;
+  padding: var(--sp-2);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.b2-spec-chip {
+  grid-row: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+}
+
+/* 语义 chip：值由页面内联 style 填，这里兜底同一套变量 */
+.b2-spec-chip-accent {
+  background: var(--b-accent);
+}
+.b2-spec-chip-accent-fill {
+  background: var(--b-accent-fill);
+}
+.b2-spec-chip-accent-tint {
+  background: var(--b-accent-tint);
+}
+.b2-spec-chip-data {
+  background: var(--b-data);
+}
+.b2-spec-chip-data-fill {
+  background: var(--b-data-fill);
+}
+.b2-spec-chip-live {
+  background: var(--b-live);
+}
+.b2-spec-chip-live-tint {
+  background: var(--b-live-tint);
+}
+.b2-spec-chip-amber {
+  background: var(--b-amber);
+}
+.b2-spec-chip-warn {
+  background: var(--b-warn);
+}
+.b2-spec-chip-on-accent {
+  background: var(--b-on-accent);
+}
+.b2-spec-chip-inv {
+  background: var(--b-inv);
+}
+.b2-spec-chip-inv-text {
+  background: var(--b-inv-text);
+}
+
+.b2-spec-swatch-name {
+  color: var(--b-text);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.b2-spec-swatch-use {
+  color: var(--b-text-2);
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.b2-spec-swatch-note {
+  color: var(--b-text-4);
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.b2-spec-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.b2-spec-tag {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  background: var(--b-surface-2);
+  color: var(--b-text-2);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2-spec-tag.is-accent {
+  border-color: var(--b-accent);
+  background: var(--b-accent-tint);
+  color: var(--b-accent);
+}
+
+.b2-spec-tag.is-data {
+  border-color: color-mix(in srgb, var(--b-data) 60%, var(--b-line));
+  background: color-mix(in srgb, var(--b-data) 10%, var(--b-surface));
+  color: var(--b-data);
+}
+
+.b2-spec-tag.is-live {
+  border-color: var(--b-live);
+  background: var(--b-live-tint);
+  color: var(--b-live);
+}
+
+.b2-spec-tag.is-mono {
+  letter-spacing: 0.06em;
+  color: var(--b-text-3);
+}
+
+/* -------------------------------- 字号阶梯 ------------------------------- */
+
+.b2-spec-type {
+  display: grid;
+  min-width: 0;
+}
+
+.b2-spec-type-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) 6.5rem 4.5rem minmax(0, 1.4fr);
+  align-items: baseline;
+  gap: var(--sp-3);
+  padding: 8px 2px;
+  border-top: 1px solid var(--b-line-soft);
+  min-width: 0;
+}
+
+.b2-spec-type-row:first-child {
+  border-top: 0;
+}
+
+.b2-spec-type-sample {
+  min-width: 0;
+  color: var(--b-text);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2-spec-type-token {
+  color: var(--b-accent);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+}
+
+.b2-spec-type-role {
+  color: var(--b-text-2);
+  font-size: var(--fs-12);
+  font-weight: 700;
+}
+
+.b2-spec-type-use {
+  color: var(--b-text-3);
+  font-size: var(--fs-12);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------- 间距尺 -------------------------------- */
+
+.b2-spec-ruler {
+  display: grid;
+  min-width: 0;
+}
+
+.b2-spec-ruler-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr) 2.5rem minmax(0, 1.4fr);
+  align-items: center;
+  gap: var(--sp-3);
+  padding: 6px 2px;
+  border-top: 1px solid var(--b-line-soft);
+  min-width: 0;
+}
+
+.b2-spec-ruler-row:first-child {
+  border-top: 0;
+}
+
+.b2-spec-ruler-token {
+  color: var(--b-accent);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-12);
+  font-weight: 700;
+}
+
+.b2-spec-ruler-bar {
+  height: 8px;
+  min-width: 4px;
+  max-width: 100%;
+  border-radius: 1px;
+  background: var(--b-accent-fill);
+}
+
+.b2-spec-ruler-px {
+  color: var(--b-text-2);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.b2-spec-ruler-use {
+  color: var(--b-text-3);
+  font-size: var(--fs-12);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------ 圆角/描边/数字 ---------------------------- */
+
+.b2-spec-samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.b2-spec-sample {
+  display: grid;
+  gap: var(--sp-2);
+  align-content: start;
+  min-width: 0;
+  padding: var(--sp-2);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.b2-spec-sample-label {
+  color: var(--b-text-4);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.b2-spec-box {
+  width: 64px;
+  height: 64px;
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+}
+
+.b2-spec-box.is-line {
+  border-color: var(--b-line);
+  outline: 1px solid var(--b-line-2);
+  outline-offset: 4px;
+}
+
+.b2-spec-nums {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--b-text);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-20);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.b2-spec-nums span {
+  color: var(--b-text-4);
+  font-weight: 500;
+}
+
+.b2-spec-sample-note {
+  margin: 0;
+  color: var(--b-text-3);
+  font-size: var(--fs-12);
+  line-height: 1.55;
+}
+
+/* -------------------------------- 组件样例 -------------------------------- */
+
+.b2-spec-demo {
+  display: grid;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+}
+
+.b2-spec-demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+
+.b2-spec-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+  color: var(--b-text-2);
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.b2-spec-btn.is-primary {
+  border-color: var(--b-accent-fill);
+  background: var(--b-accent-fill);
+  color: var(--b-on-accent);
+}
+
+.b2-spec-btn.is-ghost {
+  border-color: var(--b-line);
+  background: transparent;
+  color: var(--b-text-3);
+}
+
+.b2-spec-btn.is-danger {
+  border-color: var(--b-live);
+  background: var(--b-live-tint);
+  color: var(--b-live);
+}
+
+.b2-spec-btn.is-disabled {
+  opacity: 0.45;
+}
+
+.b2-spec-field {
+  display: grid;
+  flex: 1 1 220px;
+  gap: 6px;
+  min-width: 0;
+  max-width: 320px;
+}
+
+.b2-spec-field-label {
+  color: var(--b-text-4);
+  font-size: var(--fs-12);
+  font-weight: 700;
+}
+
+.b2-spec-input {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  background: var(--b-screen);
+}
+
+.b2-spec-input.is-focus {
+  border-color: var(--b-accent-fill);
+  outline: 1px solid var(--b-accent-fill);
+  outline-offset: -2px;
+}
+
+.b2-spec-input-el {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--b-text);
+  font-family: inherit;
+  font-size: var(--fs-14);
+  outline: none;
+}
+
+.b2-spec-input-el::placeholder {
+  color: var(--b-text-4);
+}
+
+.b2-spec-panel {
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  background: var(--b-surface);
+  overflow: clip;
+  min-width: 0;
+}
+
+.b2-spec-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  min-height: 34px;
+  padding: 0 var(--sp-3);
+  border-bottom: 1px solid var(--b-line);
+  background: var(--b-screen);
+  min-width: 0;
+}
+
+.b2-spec-panel-body {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--b-line);
+}
+
+.b2-spec-kv {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--b-surface);
+}
+
+.b2-spec-kv span {
+  color: var(--b-text-4);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.b2-spec-kv strong {
+  color: var(--b-text);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-20);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.b2-spec-kv strong.is-data {
+  color: var(--b-data);
+}
+
+.b2-spec-bar {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--fm-line-soft);
+  overflow: hidden;
+}
+
+.b2-spec-bar span:first-child {
+  background: var(--b-accent-fill);
+}
+
+.b2-spec-bar span:last-child {
+  flex: 1;
+  background: var(--b-data-fill);
+}
+
+.b2-spec-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+  padding: 8px 2px;
+  border-top: 1px solid var(--b-line-soft);
+  transition: background-color var(--dur-1) var(--ease-out);
+}
+
+.b2-spec-row:hover {
+  background: var(--b-surface-2);
+}
+
+.b2-spec-row-a {
+  color: var(--b-accent);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.b2-spec-row-mid {
+  color: var(--b-text-4);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.b2-spec-row-b {
+  color: var(--b-data);
+  font-size: var(--fs-13);
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* -------------------------------- 规则清单 -------------------------------- */
+
+.b2-spec-rules {
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 0;
+}
+
+.b2-spec-rule {
+  display: grid;
+  grid-template-columns: 2.5rem 5rem minmax(0, 1fr);
+  gap: var(--sp-3);
+  padding: 10px 2px;
+  border-top: 1px solid var(--b-line-soft);
+  min-width: 0;
+}
+
+.b2-spec-rule:first-child {
+  border-top: 0;
+}
+
+.b2-spec-rule-n {
+  color: var(--b-text-4);
+  font-family: var(--b2-spec-mono);
+  font-size: var(--fs-12);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.b2-spec-rule-t {
+  color: var(--b-text);
+  font-size: var(--fs-13);
+  font-weight: 700;
+}
+
+.b2-spec-rule-d {
+  color: var(--b-text-3);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+}
+
+.b2-spec-foot {
+  margin: 0;
+  padding: var(--sp-2) 2px var(--sp-2);
+  color: var(--b-text-4);
+  font-size: var(--fs-12);
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* --------------------------------- 响应式 --------------------------------- */
+
+@media (max-width: 720px) {
+  .b2-spec-type-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
+  }
+
+  .b2-spec-type-use {
+    grid-column: 1 / -1;
+  }
+
+  .b2-spec-ruler-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 2.5rem;
+  }
+
+  .b2-spec-ruler-use {
+    grid-column: 1 / -1;
+  }
+
+  .b2-spec-rule {
+    grid-template-columns: 2rem minmax(0, 1fr);
+    row-gap: 2px;
+  }
+
+  .b2-spec-rule-d {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .b2-spec-sec-body,
+  .b2-spec-demo {
+    padding: var(--sp-2);
+  }
+
+  .b2-spec-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .b2-spec-panel-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .b2-spec-btn {
+    padding: 0 10px;
+  }
+
+  .b2-spec-row {
+    grid-template-columns: minmax(0, 1fr) 4.5rem minmax(0, 1fr);
+  }
+}

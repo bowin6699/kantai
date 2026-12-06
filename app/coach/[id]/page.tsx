@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { SectionTitle } from "@/components/player/ui";
+import { PageShell } from "@/components/extra/Shell";
 import { EmptyState } from "@/components/ui/States";
 import {
   getCoach,
@@ -13,6 +13,7 @@ import { teamLogo } from "@/lib/fotmob";
 import { zhCountryOrCode } from "@/lib/zhCountries";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
 import { zhPlayer } from "@/lib/zhPlayers";
+import "../b-coach.css";
 
 /**
  * 教练独立页：`/coach/[id]`。
@@ -23,6 +24,10 @@ import { zhPlayer } from "@/lib/zhPlayers";
  *
  * 服务端页面没有读取用户语言（i18n 是纯客户端的 `fm-lang`），因此固定按中文
  * 渲染，与其它 server 页面（球队 / 球员页）的约定一致。
+ *
+ * 视觉是 B「控制台」皮肤：外壳 / 页头类来自 `components/extra/Shell.tsx`
+ * （`PageShell`），本页专属样式在 `b-coach.css`（前缀 `b2-coach-`），
+ * 只做 JSX 结构与 class 的替换，取数与跳转地址保持不变。
  */
 
 const LANG = "zh";
@@ -116,205 +121,259 @@ export default async function CoachPage({
       ? { id: latest.team_id, name: latest.team_name, season: latest.season }
       : null;
   const country = coach.country_code ?? coach.country;
+  const firstSeason = seasons.length > 0 ? seasons[seasons.length - 1].season : null;
 
-  const statCells: { label: string; value: string }[] = [
-    { label: "场次", value: String(totals.games) },
-    { label: "胜", value: String(totals.win) },
-    { label: "平", value: String(totals.draw) },
-    { label: "负", value: String(totals.loss) },
+  // 4 格 KPI：执教场次 / 胜率 / 场均积分 / 最近执教（队名是唯一一格非数字）
+  const kpis: { label: string; value: string; text?: boolean }[] = [
+    { label: "执教场次", value: String(totals.games) },
     { label: "胜率", value: totals.winPct === null ? dash : `${totals.winPct}%` },
     { label: "场均积分", value: totals.ppg === null ? dash : totals.ppg.toFixed(2) },
+    {
+      label: "最近执教",
+      value: currentTeam ? zhTeam(currentTeam.name, LANG) : dash,
+      text: true,
+    },
   ];
 
+  // 战绩条：胜 / 平 / 负三段，宽度按合计场次占比铺开（没有合计就不画）
+  const tally =
+    totals.games > 0
+      ? [
+          { key: "w", label: "胜", value: totals.win },
+          { key: "d", label: "平", value: totals.draw },
+          { key: "l", label: "负", value: totals.loss },
+        ]
+      : [];
+
+  // 侧轨「档案」：只用已有字段，不和 KPI 条重复
+  const kvRows: { k: string; v: string }[] = [];
+  if (country) kvRows.push({ k: "国家 / 地区", v: zhCountryOrCode(country, LANG) });
+  if (firstSeason) kvRows.push({ k: "最早赛季", v: firstSeason });
+  if (teams.length > 0) kvRows.push({ k: "执教球队", v: `${teams.length} 支` });
+  if (seasons.length > 0) kvRows.push({ k: "执教赛季", v: `${seasons.length} 季` });
+
   return (
-    <div className="fm-page md:mt-4">
-      {/* hero：头像 + 姓名 + 国籍 / 最近执教的球队 + 生涯汇总 */}
-      <section className="fm-glass overflow-clip" data-p8="coach-hero">
-        <div className="flex items-center gap-4 px-4 py-4">
-          <span
-            aria-hidden
-            className="grid size-16 shrink-0 place-items-center rounded-full bg-hover fs-20 font-semibold text-ink-3"
-          >
+    <PageShell wide>
+      <div className="b2-coach">
+        {/* 频道头：方块首字 + kicker + 姓名 + 最近执教（队徽/链接）+ KPI 计数行 */}
+        <header className="b2-coach-chan" data-p8="coach-hero">
+          <div aria-hidden className="b2-coach-id">
             {name.slice(0, 1)}
-          </span>
+          </div>
 
-          <div className="min-w-0 flex-1">
-            <h1 className="truncate fs-20 font-semibold">{name}</h1>
-            <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 fs-14 text-ink-3">
-              {country ? (
-                <span className="rounded-sm bg-hover px-2 fs-14 font-semibold text-ink-2">
-                  {zhCountryOrCode(country, LANG)}
-                </span>
-              ) : null}
-
+          <div className="b2-coach-chan-main">
+            <p className="b2-coach-kick">
+              <b>CH 07</b>
+              <span>教练档案</span>
+              {country ? <span>{zhCountryOrCode(country, LANG)}</span> : null}
+            </p>
+            <h1 className="b2-coach-h1" title={name}>
+              {name}
+            </h1>
+            <p className="b2-coach-sub">
               {currentTeam ? (
                 <>
+                  <span className="b2-coach-sub-k">最近执教</span>
                   <img
                     src={teamLogo(currentTeam.id)}
                     alt=""
                     width={16}
                     height={16}
-                    className="size-4 object-contain"
+                    className="b2-coach-sub-logo"
                   />
-                  {/* 独立链接：fm-hit 把命中区补到 44；截断放内层，免得 overflow 裁掉伪元素 */}
+                  {/* 命中区靠 fm-hit 补到 44；截断放内层，免得 overflow 裁掉伪元素 */}
                   <Link
                     href={`/teams/${currentTeam.id}/overview`}
-                    className="fm-hit flex min-w-0 hover:underline"
+                    className="fm-hit b2-coach-link"
                   >
-                    <span className="truncate">{zhTeam(currentTeam.name, LANG)}</span>
+                    {zhTeam(currentTeam.name, LANG)}
                   </Link>
-                  <span className="shrink-0 text-ink-4">· 最近执教 {currentTeam.season}</span>
+                  <span className="b2-coach-sub-meta">{currentTeam.season} 赛季</span>
                 </>
               ) : (
-                <span className="text-ink-4">暂无执教记录</span>
+                <span className="b2-coach-sub-meta">暂无执教记录</span>
               )}
-            </div>
+            </p>
           </div>
-        </div>
 
-        <div className="grid grid-cols-3 gap-px border-t border-line bg-line sm:grid-cols-6">
-          {statCells.map((cell) => (
-            <div key={cell.label} className="bg-card py-2 text-center">
-              <div className="fs-16 font-semibold tabular-nums">{cell.value}</div>
-              <div className="mt-1 fs-14 text-ink-4">{cell.label}</div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* 执教过的球队：只有一支时不重复展示（hero 里已经有） */}
-      {teams.length > 1 ? (
-        <section className="fm-glass mt-section overflow-clip" data-p8="coach-teams">
-          <SectionTitle
-            right={<span className="fs-14 tabular-nums text-ink-4">{teams.length} 支</span>}
-          >
-            执教球队
-          </SectionTitle>
-          <ul className="px-3 pb-2">
-            {teams.map((t) => (
-              <li
-                key={t.team_id}
-                className="flex min-h-row-dense items-center gap-2 border-b border-line-soft last:border-0"
-              >
-                <img
-                  src={teamLogo(t.team_id)}
-                  alt=""
-                  width={20}
-                  height={20}
-                  className="size-5 shrink-0 object-contain"
-                />
-                {/* 链接撑满行高（≥44），文字截断放内层 */}
-                <Link
-                  href={`/teams/${t.team_id}/overview`}
-                  className="fm-focus-inset flex min-w-0 flex-1 items-center self-stretch fs-14 font-semibold hover:underline"
-                >
-                  <span className="truncate">
-                    {t.team_name ? zhTeam(t.team_name, LANG) : String(t.team_id)}
-                  </span>
-                </Link>
-                <span className="shrink-0 fs-14 tabular-nums text-ink-4">
-                  {t.first_season} – {t.last_season}
-                </span>
-                <span className="w-10 shrink-0 text-right fs-14 tabular-nums text-ink-3">
-                  {t.seasons} 季
-                </span>
-              </li>
+          <div className="b2-coach-kpis">
+            {kpis.map((cell) => (
+              <div key={cell.label} className="b2-coach-kpi">
+                <small>{cell.label}</small>
+                <strong className={cell.text ? "b2-coach-kpi-txt" : undefined} title={cell.value}>
+                  {cell.value}
+                </strong>
+              </div>
             ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {/* 赛季明细 */}
-      <section className="fm-glass mt-section overflow-clip" data-p8="coach-seasons">
-        <SectionTitle
-          right={<span className="fs-14 tabular-nums text-ink-4">{seasons.length} 季</span>}
-        >
-          执教赛季
-        </SectionTitle>
-
-        {seasons.length === 0 ? (
-          <EmptyState compact title="暂无该教练的详细记录" />
-        ) : (
-          // 手机上表格在卡片内横滑：滚动容器可聚焦，键盘方向键可滚（与积分榜同一写法）
-          <div role="region" aria-label="执教赛季" tabIndex={0} className="fm-focus-inset overflow-x-auto">
-            <table className="w-full min-w-160 border-collapse">
-              <thead>
-                <tr className="fs-14 uppercase text-ink-4">
-                  <th className="whitespace-nowrap px-3 py-2 text-left font-normal">赛季</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-left font-normal">球队</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-left font-normal">联赛</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-right font-normal">场次</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-right font-normal">胜</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-right font-normal">平</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-right font-normal">负</th>
-                  <th className="whitespace-nowrap px-3 py-2 text-right font-normal">
-                    场均积分
-                  </th>
-                  <th className="whitespace-nowrap px-3 py-2 text-right font-normal">胜率</th>
-                </tr>
-              </thead>
-              <tbody>
-                {seasons.map((s, i) => {
-                  const games =
-                    s.win !== null && s.draw !== null && s.loss !== null
-                      ? s.win + s.draw + s.loss
-                      : null;
-                  return (
-                    <tr key={`${s.season}-${s.team_id}`} className="border-t border-line-soft">
-                      <td className="whitespace-nowrap px-3 py-2 fs-14 tabular-nums text-ink-3">
-                        {s.season}
-                      </td>
-                      <td className="px-3 py-0">
-                        {/* 球队链接撑到行高（触屏 ≥44）；表格在横滑容器里，焦点环内描 */}
-                        <Link
-                          href={`/teams/${s.team_id}/overview`}
-                          className="fm-focus-inset flex min-h-row-dense items-center gap-2 fs-14 font-semibold hover:underline"
-                        >
-                          <img
-                            src={teamLogo(s.team_id)}
-                            alt=""
-                            width={16}
-                            height={16}
-                            className="size-4 object-contain"
-                          />
-                          <span className="truncate">
-                            {s.team_name ? zhTeam(s.team_name, LANG) : String(s.team_id)}
-                          </span>
-                        </Link>
-                      </td>
-                      <td className="whitespace-nowrap px-3 py-2 fs-14 text-ink-3">
-                        {s.league_name ? zhLeague(s.league_name, LANG) : dash}
-                      </td>
-                      <td className="px-3 py-2 text-right fs-14 tabular-nums">
-                        {games === null ? dash : String(games)}
-                      </td>
-                      <td className="px-3 py-2 text-right fs-14 tabular-nums">
-                        {s.win ?? dash}
-                      </td>
-                      <td className="px-3 py-2 text-right fs-14 tabular-nums">
-                        {s.draw ?? dash}
-                      </td>
-                      <td className="px-3 py-2 text-right fs-14 tabular-nums">
-                        {s.loss ?? dash}
-                      </td>
-                      <td className="px-3 py-2 text-right fs-14 tabular-nums text-ink-3">
-                        {s.ppg === null ? dash : s.ppg.toFixed(2)}
-                      </td>
-                      <td
-                        className={`px-3 py-2 text-right fs-14 font-semibold tabular-nums ${
-                          i === 0 ? "text-brand-text" : "text-ink-2"
-                        }`}
-                      >
-                        {s.win_pct === null ? dash : `${Math.round(s.win_pct * 100)}%`}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
           </div>
-        )}
-      </section>
-    </div>
+        </header>
+
+        <div className="b2-coach-grid">
+          {/* 主列：赛季战绩表（行式表格 + 胜平负战绩条） */}
+          <div className="b2-coach-col">
+            <section className="b2-coach-panel" data-p8="coach-seasons">
+              <div className="b2-coach-ph">
+                <span className="b2-coach-src">SEA</span>
+                <h2>赛季战绩</h2>
+                <span className="b2-coach-ph-meta">{seasons.length} 季</span>
+              </div>
+
+              {tally.length > 0 ? (
+                <div className="b2-coach-tally">
+                  {/* 战绩条：纯装饰，数字在右侧 dl 里念出来 */}
+                  <div className="b2-coach-tally-bar" aria-hidden>
+                    {tally.map((t) => (
+                      <i
+                        key={t.key}
+                        className={`is-${t.key}`}
+                        style={{ flexGrow: t.value }}
+                      />
+                    ))}
+                  </div>
+                  <dl className="b2-coach-tally-n">
+                    {tally.map((t) => (
+                      <div key={t.key}>
+                        <dt>{t.label}</dt>
+                        <dd>{t.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ) : null}
+
+              {seasons.length === 0 ? (
+                <EmptyState compact title="暂无该教练的详细记录" />
+              ) : (
+                // 滚动容器可聚焦，键盘方向键可滚（与积分榜同一写法）；390 宽度下不触发横滑
+                <div role="region" aria-label="执教赛季" tabIndex={0} className="b2-coach-scroll">
+                  <table className="b2-coach-tbl">
+                    <thead>
+                      <tr>
+                        <th scope="col">赛季</th>
+                        <th scope="col">球队</th>
+                        <th scope="col" className="b2-coach-hide-sm">
+                          联赛
+                        </th>
+                        <th scope="col" className="is-num">
+                          场次
+                        </th>
+                        <th scope="col" className="is-num">
+                          胜
+                        </th>
+                        <th scope="col" className="is-num">
+                          平
+                        </th>
+                        <th scope="col" className="is-num">
+                          负
+                        </th>
+                        <th scope="col" className="is-num b2-coach-hide-sm">
+                          场均积分
+                        </th>
+                        <th scope="col" className="is-num">
+                          胜率
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {seasons.map((s, i) => {
+                        const games =
+                          s.win !== null && s.draw !== null && s.loss !== null
+                            ? s.win + s.draw + s.loss
+                            : null;
+                        return (
+                          <tr key={`${s.season}-${s.team_id}`} className={i === 0 ? "is-latest" : undefined}>
+                            <td className="b2-coach-td-season">{s.season}</td>
+                            <td className="b2-coach-td-team">
+                              {/* 球队链接撑到行高（触屏 ≥44）；表格在横滑容器里，焦点环内描 */}
+                              <Link
+                                href={`/teams/${s.team_id}/overview`}
+                                className="fm-focus-inset b2-coach-tlink"
+                              >
+                                <img src={teamLogo(s.team_id)} alt="" width={16} height={16} />
+                                <span>{s.team_name ? zhTeam(s.team_name, LANG) : String(s.team_id)}</span>
+                              </Link>
+                            </td>
+                            <td className="b2-coach-td-league b2-coach-hide-sm">
+                              {s.league_name ? zhLeague(s.league_name, LANG) : dash}
+                            </td>
+                            <td className="is-num">{games === null ? dash : String(games)}</td>
+                            <td className="is-num">{s.win ?? dash}</td>
+                            <td className="is-num">{s.draw ?? dash}</td>
+                            <td className="is-num">{s.loss ?? dash}</td>
+                            <td className="is-num is-dim b2-coach-hide-sm">
+                              {s.ppg === null ? dash : s.ppg.toFixed(2)}
+                            </td>
+                            <td className="is-num is-strong">
+                              {s.win_pct === null ? dash : `${Math.round(s.win_pct * 100)}%`}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+
+          {/* 侧轨：执教球队 + 档案 kv */}
+          <aside className="b2-coach-col b2-coach-side">
+            {/* 只有一支球队时不重复展示（页头里已经有） */}
+            {teams.length > 1 ? (
+              <section className="b2-coach-panel" data-p8="coach-teams">
+                <div className="b2-coach-ph">
+                  <span className="b2-coach-src">TMS</span>
+                  <h2>执教球队</h2>
+                  <span className="b2-coach-ph-meta">{teams.length} 支</span>
+                </div>
+                <ul className="b2-coach-list">
+                  {teams.map((t) => (
+                    <li key={t.team_id} className="b2-coach-trow">
+                      <img
+                        src={teamLogo(t.team_id)}
+                        alt=""
+                        width={20}
+                        height={20}
+                        className="b2-coach-tlogo"
+                      />
+                      {/* 链接撑满行高；文字截断放内层 */}
+                      <Link
+                        href={`/teams/${t.team_id}/overview`}
+                        className="fm-focus-inset b2-coach-tname"
+                      >
+                        {t.team_name ? zhTeam(t.team_name, LANG) : String(t.team_id)}
+                      </Link>
+                      <span className="b2-coach-tmeta">
+                        {t.first_season}–{t.last_season}
+                        <i aria-hidden>·</i>
+                        {t.seasons} 季
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+
+            {kvRows.length > 0 ? (
+              <section className="b2-coach-panel">
+                <div className="b2-coach-ph">
+                  <span className="b2-coach-src">DAT</span>
+                  <h2>档案</h2>
+                </div>
+                <dl className="b2-coach-kv">
+                  {kvRows.map((r) => (
+                    <div key={r.k} className="b2-coach-kv-row">
+                      <dt>{r.k}</dt>
+                      <dd>{r.v}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <p className="b2-coach-note">数据源 · 本地镜像（教练履历由球队页回填）</p>
+              </section>
+            ) : null}
+          </aside>
+        </div>
+      </div>
+    </PageShell>
   );
 }

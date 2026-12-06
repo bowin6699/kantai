@@ -6,6 +6,7 @@ import {
   type TeamOption,
 } from "@/components/lineup-builder/LineupBuilder";
 import { SQUAD_GROUP_TO_SLOT, type SlotKey } from "@/components/lineup-builder/formations";
+import "./b-lb.css";
 
 export const metadata: Metadata = {
   title: "阵容搭建器 — 自选阵型与球员",
@@ -62,13 +63,38 @@ export default async function LineupBuilderPage() {
   const initialPool = await loadFirstPool(teams[0].id);
 
   return (
-    <div className="fm-page max-w-295 py-4">
-      <div className="mb-3">
-        <h1 className="t-h2 text-ink">阵容搭建器</h1>
-        <p className="mt-1 fs-14 text-ink-3">
-          选阵型、挑球队，点位置换人。做好的阵容可以截图分享。
-        </p>
-      </div>
+    <div className="fm-page b2-lb">
+      <header className="b2-ph">
+        <div className="b2-ph-main">
+          <p className="b2-ph-kicker">
+            <b>CH 07</b>
+            <span aria-hidden>·</span>
+            <i>看台 THE STAND</i>
+          </p>
+          <h1>阵容搭建器</h1>
+          <p className="b2-ph-sub">
+            选阵型、挑球队，点球场上的位置换人。阵容仅保存在当前页面，做好后可以截图分享。
+          </p>
+        </div>
+        <div className="b2-ph-kpis">
+          <div className="b2-ph-kpi">
+            <small>阵型</small>
+            <strong>04</strong>
+          </div>
+          <div className="b2-ph-kpi">
+            <small>球队</small>
+            <strong>{String(teams.length).padStart(2, "0")}</strong>
+          </div>
+          <div className="b2-ph-kpi">
+            <small>位置</small>
+            <strong>11</strong>
+          </div>
+          <div className="b2-ph-kpi">
+            <small>数据源</small>
+            <strong>FOTMOB</strong>
+          </div>
+        </div>
+      </header>
 
       <LineupBuilder teams={teams} initialPool={initialPool} />
     </div>

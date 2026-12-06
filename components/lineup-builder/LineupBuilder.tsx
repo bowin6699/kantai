@@ -3,7 +3,6 @@
 import { Check, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { SEG, SEG_GROUP, segStyle } from "@/components/player/ui";
 import { EmptyState } from "@/components/ui/States";
 import { zhPosition } from "@/lib/positions";
 import { zhPlayer } from "@/lib/zhPlayers";
@@ -234,14 +233,19 @@ export function LineupBuilder({ teams, initialPool }: Props) {
   const filledCount = formation.slots.filter((s) => picked[s.id]).length;
 
   return (
-    <div className="space-y-3">
-      {/* ── 控制条：阵型 + 球队 ─────────────────────────────────────── */}
-      <div className="fm-glass p-3">
-        {/* 换行后上下两排控件的 44px 命中区各外扩 4px，行距 12px 保证互不覆盖 */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
-          <div className="flex items-center gap-2">
-            <span className="fs-14 font-semibold text-ink-4">阵型</span>
-            <div role="group" aria-label="选择阵型" className={SEG_GROUP}>
+    <div className="b2-lb">
+      {/* ── 控制台条：阵型 + 球队 + 计数 + 操作 ─────────────────────── */}
+      <section className="b2-lb-ctl" aria-label="阵型与球队">
+        <div className="b2-lb-ctl-head">
+          <span className="b2-lb-kicker">
+            <b>SETUP</b> · 阵型 / 球队
+          </span>
+          <span className="b2-lb-kicker">FORMATIONS × {FORMATIONS.length}</span>
+        </div>
+        <div className="b2-lb-ctl-row">
+          <div className="b2-lb-ctl-grp">
+            <span className="b2-lb-lab">阵型</span>
+            <div role="group" aria-label="选择阵型" className="b2-lb-seg">
               {FORMATIONS.map((f, i) => {
                 const on = i === formationIdx;
                 return (
@@ -251,8 +255,7 @@ export function LineupBuilder({ teams, initialPool }: Props) {
                     data-lb="formation"
                     aria-pressed={on}
                     onClick={() => changeFormation(i)}
-                    className={SEG}
-                    style={segStyle(on)}
+                    className={`b2-lb-seg-btn${on ? " is-on" : ""}`}
                   >
                     {f.name}
                   </button>
@@ -261,25 +264,24 @@ export function LineupBuilder({ teams, initialPool }: Props) {
             </div>
           </div>
 
-          <div className="flex min-w-0 items-center gap-2">
+          <div className="b2-lb-ctl-grp">
             {/* 点「球队」二字也会打开下拉（label 关联到 combobox 按钮），所以同样给 44px 命中区 */}
-            <label htmlFor="lb-team" className="fm-hit fs-14 font-semibold text-ink-4">
+            <label htmlFor="lb-team" className="b2-lb-lab fm-hit">
               球队
             </label>
             <TeamSelect id="lb-team" teams={teams} value={teamId} onChange={switchTeam} />
           </div>
 
-          <div className="ml-auto flex items-center gap-2">
-            <span aria-live="polite" aria-atomic="true" className="fs-14 tabular-nums text-ink-4">
-              已选 {filledCount}/{formation.slots.length}
+          <div className="b2-lb-ctl-actions">
+            <span aria-live="polite" aria-atomic="true" className="b2-lb-count">
+              已选 <b>{filledCount}</b>/{formation.slots.length}
             </span>
             <button
               type="button"
               data-lb="auto"
               onClick={autoFill}
               disabled={!pool || loading}
-              className="fm-hit-y h-control shrink-0 rounded-md px-3 fs-14 font-semibold transition-opacity disabled:opacity-50"
-              style={{ background: "var(--fm-accent)", color: "var(--fm-on-accent)" }}
+              className="b2-lb-btn b2-lb-btn-primary"
             >
               自动填充
             </button>
@@ -288,83 +290,99 @@ export function LineupBuilder({ teams, initialPool }: Props) {
               data-lb="clear"
               onClick={clearAll}
               disabled={filledCount === 0}
-              className="fm-hit-y h-control shrink-0 rounded-md border border-line bg-hover px-3 fs-14 font-semibold text-ink-2 transition-opacity disabled:opacity-50"
+              className="b2-lb-btn"
             >
               清空
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* ── 球场：低饱和绿茵 + 白色草坪线，节点圆圈放号码、下方放完整中文简称 ── */}
-      <div className="overflow-hidden rounded-lg border border-line bg-surface-2">
-        <div className="lb-pitch">
-          <PitchCanvas
-            slots={formation.slots}
-            picked={picked}
-            activeSlot={activeSlot}
-            onSlotClick={(id) => setActiveSlot((cur) => (cur === id ? null : id))}
-          />
-        </div>
-      </div>
-
-      {/* ── 球员选择面板：号码 + 中文名 + 中文位置 ─────────────────── */}
-      <div className="fm-glass overflow-hidden" aria-busy={loading || undefined}>
-        <div className="fm-card-head justify-between">
-          <div className="min-w-0 fs-14 font-semibold text-ink">
-            {activeSlotDef
-              ? `选择${activeSlotDef.label}（${GROUP_ZH[activeSlotDef.group]}）`
-              : "点击球场上的位置开始选人"}
+      {/* ── 工作区：左球场（草色 token 仍在 lineup.css），右球员池 ── */}
+      <div className="b2-lb-body">
+        <div className="b2-lb-pitchwrap">
+          <div className="b2-lb-pitch-head">
+            <span className="b2-lb-kicker">
+              <b>PITCH</b> · {formation.name}
+            </span>
+            <span className="b2-lb-kicker">点位置选人</span>
           </div>
-          {activeSlotDef && picked[activeSlotDef.id] ? (
-            <button
-              type="button"
-              onClick={() => assign(activeSlotDef.id, undefined)}
-              className="fm-hit-y h-7 shrink-0 rounded-sm px-2 fs-14 font-semibold text-[var(--fm-red-text)] transition-colors hover:bg-hover"
-            >
-              移除
-            </button>
-          ) : null}
+          <div className="b2-lb-pitchbox lb-pitch">
+            <PitchCanvas
+              slots={formation.slots}
+              picked={picked}
+              activeSlot={activeSlot}
+              onSlotClick={(id) => setActiveSlot((cur) => (cur === id ? null : id))}
+            />
+          </div>
+          <div className="b2-lb-pitch-foot">
+            <span>
+              节点下方为中文简称 · 绿色草皮与白色场地线沿用 lineup.css 的 --lb-grass-* 令牌
+            </span>
+            <span aria-hidden>105 × 68</span>
+          </div>
         </div>
 
-        {loading ? (
-          <p role="status" className="px-card-x py-8 text-center fs-14 text-ink-3">
-            正在载入阵容…
-          </p>
-        ) : !activeSlotDef ? (
-          <EmptyState
-            compact
-            title={autoFilled ? "已自动填充，可点任意位置换人" : "选阵型 → 点位置 → 从列表中挑人"}
-          />
-        ) : candidates.length === 0 ? (
-          <EmptyState compact title="该位置暂无可选球员" />
-        ) : (
-          <ul className="fm-no-scrollbar max-h-65 overflow-y-auto">
-            {candidates.map((m) => (
-              <li key={m.id}>
+        <aside className="b2-lb-side">
+          <section className="b2-lb-panel" aria-busy={loading || undefined}>
+            <div className="b2-lb-panel-head">
+              <div className="b2-lb-panel-title">
+                {activeSlotDef ? (
+                  <>
+                    选择{activeSlotDef.label}
+                    <em>（{GROUP_ZH[activeSlotDef.group]}）</em>
+                  </>
+                ) : (
+                  "点击球场上的位置开始选人"
+                )}
+              </div>
+              {activeSlotDef && picked[activeSlotDef.id] ? (
                 <button
                   type="button"
-                  data-lb="candidate"
-                  onClick={() => assign(activeSlotDef.id, m)}
-                  className="group fm-focus-inset flex min-h-row-dense w-full items-center gap-3 px-card-x py-2 text-left fs-14 text-ink transition-colors hover:bg-hover"
+                  onClick={() => assign(activeSlotDef.id, undefined)}
+                  className="b2-lb-remove"
                 >
-                  <span className="w-5 shrink-0 text-center fs-12 tabular-nums text-ink-4 group-hover:text-ink-3">
-                    {m.shirtNumber ?? ""}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate">{playerNameZh(m.name)}</span>
-                  <span className="shrink-0 fs-12 text-ink-3">
-                    {playerPositionZh(m, activeSlotDef.group)}
-                  </span>
+                  移除
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+              ) : null}
+            </div>
 
-      <p className="px-1 fs-14 text-ink-4">
-        阵容仅保存在当前页面，刷新后重置。球员资料来自公开数据源。
-      </p>
+            {loading ? (
+              <p role="status" className="b2-lb-state">
+                正在载入阵容…
+              </p>
+            ) : !activeSlotDef ? (
+              <EmptyState
+                compact
+                title={autoFilled ? "已自动填充，可点任意位置换人" : "选阵型 → 点位置 → 从列表中挑人"}
+              />
+            ) : candidates.length === 0 ? (
+              <EmptyState compact title="该位置暂无可选球员" />
+            ) : (
+              <ul className="b2-lb-list fm-no-scrollbar">
+                {candidates.map((m) => (
+                  <li key={m.id}>
+                    <button
+                      type="button"
+                      data-lb="candidate"
+                      onClick={() => assign(activeSlotDef.id, m)}
+                      className="b2-lb-row group fm-focus-inset"
+                    >
+                      <span className="b2-lb-shirt">{m.shirtNumber ?? ""}</span>
+                      <span className="b2-lb-row-name">{playerNameZh(m.name)}</span>
+                      <span className="b2-lb-row-pos">
+                        {playerPositionZh(m, activeSlotDef.group)}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <p className="b2-lb-foot">阵容仅保存在当前页面，刷新后重置。球员资料来自公开数据源。</p>
+        </aside>
+      </div>
     </div>
   );
 }
@@ -374,7 +392,7 @@ export function LineupBuilder({ teams, initialPool }: Props) {
  *
  * 底图是纯 SVG（草皮渐变 + 白色草坪线），位置节点是叠在上面的 HTML 按钮：
  * 字号不随 viewBox 缩放，移动端也清晰；圆内只放球衣号码，中文简称放在圆圈正下方，
- * 带半透明底托，绝不截断（实在长就换行）。
+ * 带实色小签底托，绝不截断（实在长就换行）。
  */
 function PitchCanvas({
   slots,
@@ -388,7 +406,7 @@ function PitchCanvas({
   onSlotClick: (id: string) => void;
 }) {
   return (
-    <div className="px-3 py-4">
+    <div className="px-2 py-3">
       <div className="relative mx-auto max-w-180">
         <svg
           viewBox={`0 0 ${PITCH_W} ${PITCH_H}`}
@@ -423,23 +441,20 @@ function PitchCanvas({
                   top: `${slot.y * 100}%`,
                   width: "var(--lb-node-size)",
                   height: "var(--lb-node-size)",
-                  background: chosen
-                    ? "var(--fm-accent)"
-                    : "color-mix(in srgb, var(--fm-card) 82%, transparent)",
+                  // 选中 = 荧光青实底 + 深字（--b-on-accent），保证深浅两套都 ≥4.5:1
+                  background: chosen ? "var(--b-accent-fill)" : "var(--b-surface-2)",
                   border: chosen
-                    ? "2px solid color-mix(in srgb, var(--fm-card) 72%, transparent)"
-                    : "1.5px dashed color-mix(in srgb, var(--fm-ink-4) 78%, transparent)",
+                    ? "2px solid var(--b-accent)"
+                    : "1.5px dashed var(--b-line-2)",
                   boxShadow: on
-                    ? "0 0 0 4px color-mix(in srgb, var(--fm-accent) 32%, transparent), var(--sh-2)"
-                    : "var(--sh-1)",
-                  color: chosen ? "var(--lb-node-ink)" : "var(--fm-ink-3)",
+                    ? "0 0 0 3px color-mix(in srgb, var(--b-accent) 30%, transparent)"
+                    : "none",
+                  color: chosen ? "var(--b-on-accent)" : "var(--b-text-3)",
                 }}
               >
                 <span
                   className={
-                    chosen
-                      ? "fs-15 font-semibold tabular-nums"
-                      : "fs-16 font-medium"
+                    chosen ? "fs-13 font-semibold tabular-nums" : "fs-16 font-medium"
                   }
                   aria-hidden
                 >
@@ -594,23 +609,14 @@ function TeamSelect({
         disabled={disabled}
         onClick={() => (open ? setOpen(false) : openList())}
         onKeyDown={onKeyDown}
-        className="fm-hit-y flex h-control w-full min-w-33 items-center justify-between gap-2 rounded-md border bg-hover px-3 fs-14 font-semibold text-ink motion-safe:transition-[border-color,box-shadow] disabled:opacity-50"
-        style={{
-          borderColor: open ? "var(--fm-accent)" : "var(--fm-line)",
-          boxShadow: open ? "0 0 0 3px var(--color-brand-light)" : "none",
-        }}
+        className={`b2-lb-team fm-hit-y${open ? " is-open" : ""}`}
       >
-        <span className="truncate">{selectedTeam?.name ?? "选择球队"}</span>
-        <ChevronDown
-          aria-hidden
-          className={`size-4 shrink-0 text-ink-3 motion-safe:transition-transform motion-safe:duration-150 ${open ? "rotate-180" : ""}`}
-        />
+        <span className="b2-lb-team-name">{selectedTeam?.name ?? "选择球队"}</span>
+        <ChevronDown aria-hidden className="b2-lb-team-chev size-4 shrink-0" />
       </button>
 
       {open ? (
-        <div
-          className="lb-select-panel absolute left-0 top-full z-50 mt-2 w-full min-w-full"
-        >
+        <div className="lb-select-panel absolute left-0 top-full z-50 mt-2 w-full min-w-full">
           <ul
             id={listId}
             role="listbox"
@@ -631,17 +637,13 @@ function TeamSelect({
                   aria-selected={selected}
                   onClick={() => choose(i)}
                   onPointerEnter={() => setActiveIndex(i)}
-                  className="flex min-h-row-dense cursor-pointer items-center justify-between gap-2 rounded-md px-3 py-2 fs-14"
-                  style={{
-                    background: on ? "var(--fm-hover)" : "transparent",
-                    color: selected ? "var(--fm-accent-text)" : "var(--fm-ink)",
-                    fontWeight: selected ? 600 : 500,
-                    boxShadow: on ? "inset 2px 0 0 var(--fm-accent)" : undefined,
-                  }}
+                  className={`b2-lb-opt${on ? " is-active" : ""}${
+                    selected ? " is-selected" : ""
+                  }`}
                 >
-                  <span className="truncate">{team.name}</span>
+                  <span className="b2-lb-opt-name">{team.name}</span>
                   {selected ? (
-                    <Check aria-hidden className="size-4 shrink-0" />
+                    <Check aria-hidden className="b2-lb-opt-tick size-4 shrink-0" />
                   ) : (
                     <span aria-hidden className="w-4 shrink-0" />
                   )}

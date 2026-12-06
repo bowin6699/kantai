@@ -1,0 +1,415 @@
+/* ==========================================================================
+   裁判档案页 · B「控制台」皮肤（referee console）
+   --------------------------------------------------------------------------
+   类名前缀 b2-ref-，只服务 /referee/[id]（外壳来自 components/extra/Shell.tsx）。
+   颜色只取 --b-* 令牌（明暗两套在 app/b-console.css 里映射），本文件不新增硬编码色值；
+   数字等宽 + tabular-nums；方角 + 1px 接缝；字号只用 --fs-* 档位
+   （遵守 globals.css:340 的字号硬规则）。不覆盖 b-console.css / globals.css。
+   ========================================================================== */
+
+.b2-ref {
+  --b2-ref-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+    "Liberation Mono", monospace;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* ── 频道头：方块「裁判」+ kicker / 姓名 / 常驻联赛 + KPI 计数行 ────────── */
+
+.b2-ref-chan {
+  --b2-ref-pad: 16px;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px 14px;
+  padding: var(--b2-ref-pad) var(--b2-ref-pad) 0;
+  background: var(--b-surface);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+
+.b2-ref-id {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  background: var(--b-screen);
+  border: 1px solid var(--b-line-2);
+  border-radius: var(--b-radius);
+  font-size: var(--fs-13);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  color: var(--b-accent);
+}
+
+.b2-ref-chan-main {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.b2-ref-kick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 6px;
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+/* 分隔点用伪元素，省掉每个页面都塞 <span>·</span> */
+.b2-ref-kick > * + *::before {
+  content: "·";
+  margin: 0 6px;
+  letter-spacing: 0;
+  color: var(--b-text-4);
+}
+
+.b2-ref-kick b {
+  font-weight: 800;
+  color: var(--b-accent);
+}
+
+.b2-ref-h1 {
+  margin: 0;
+  font-size: clamp(22px, 2.2vw, 34px);
+  line-height: 1.06;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--b-text);
+  overflow-wrap: anywhere;
+}
+
+.b2-ref-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin: 8px 0 0;
+  font-size: var(--fs-13);
+  line-height: var(--lh-14);
+  color: var(--b-text-2);
+}
+
+.b2-ref-sub-k {
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.b2-ref-sub-v {
+  font-weight: 700;
+  color: var(--b-text);
+}
+
+.b2-ref-sub-meta {
+  font-family: var(--b2-ref-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.06em;
+  color: var(--b-text-4);
+}
+
+.b2-ref-link {
+  font-weight: 700;
+  color: var(--b-text);
+  text-decoration: none;
+  border-bottom: 1px solid var(--b-line-2);
+}
+
+.b2-ref-link:hover {
+  color: var(--b-accent);
+  border-bottom-color: var(--b-accent);
+}
+
+/* KPI 计数行：贴住页头三边，1px 接缝分格；auto-fit 让 3 / 4 格都成立 */
+.b2-ref-kpis {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 1px;
+  margin: 14px calc(var(--b2-ref-pad) * -1) 0;
+  background: var(--b-line);
+  border-top: 1px solid var(--b-line);
+}
+
+.b2-ref-kpi {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  min-width: 0;
+  padding: 9px 14px 11px;
+  background: var(--b-surface);
+}
+
+.b2-ref-kpi small {
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.b2-ref-kpi strong {
+  font-family: var(--b2-ref-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(18px, 1.6vw, 24px);
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── 两栏机柜：比赛（主列）+ 档案（侧轨） ─────────────────────────────── */
+
+.b2-ref-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+}
+
+.b2-ref-col {
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .b2-ref-grid {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+}
+
+.b2-ref-panel {
+  min-width: 0;
+  background: var(--b-surface);
+  border: 1px solid var(--b-line);
+  border-radius: var(--b-radius);
+  overflow: clip;
+}
+
+/* 面板头：等宽三字母 src | 标题 | 右侧场次数（与球队 / 新闻页同一骨架） */
+.b2-ref-ph {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 12px;
+  background: var(--b-surface-2);
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-ref-src {
+  font-family: var(--b2-ref-mono);
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--b-accent);
+}
+
+.b2-ref-ph h2 {
+  margin: 0;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b2-ref-ph-meta {
+  font-family: var(--b2-ref-mono);
+  font-size: var(--fs-10);
+  letter-spacing: 0.08em;
+  color: var(--b-text-4);
+  white-space: nowrap;
+}
+
+/* ── 比赛行：左「时间 / 联赛」竖排，右「主 - 比分 - 客」 ────────────────── */
+
+.b2-ref-list {
+  display: block;
+}
+
+.b2-ref-match {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--b-line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.b2-ref-match:last-child {
+  border-bottom: 0;
+}
+
+.b2-ref-match:hover {
+  background: var(--b-surface-2);
+}
+
+.b2-ref-when {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.b2-ref-when b {
+  font-family: var(--b2-ref-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-12);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--b-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2-ref-when small {
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.b2-ref-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.b2-ref-side {
+  font-size: var(--fs-13);
+  font-weight: 700;
+  color: var(--b-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 主队靠右、客队靠左：两侧队名都贴着中间的比分框，比分因此固定在行中线上 */
+.b2-ref-side.is-home {
+  text-align: right;
+}
+
+.b2-ref-side.is-away {
+  text-align: left;
+}
+
+/* 比分做成机读框：定宽 + 等宽数字，未开赛的 vs 退成灰框小字 */
+.b2-ref-score {
+  min-width: 46px;
+  padding: 2px 6px;
+  background: var(--b-screen);
+  border: 1px solid var(--b-line);
+  font-family: var(--b2-ref-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--fs-12);
+  font-weight: 800;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--b-text);
+}
+
+.b2-ref-score.is-final {
+  border-color: var(--b-line-2);
+}
+
+.b2-ref-score:not(.is-final) {
+  font-size: var(--fs-10);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+/* ── 档案 kv ──────────────────────────────────────────────────────────── */
+
+.b2-ref-kv {
+  margin: 0;
+  padding: 0;
+}
+
+.b2-ref-kv-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--b-line);
+}
+
+.b2-ref-kv-row:last-child {
+  border-bottom: 0;
+}
+
+.b2-ref-kv-row dt {
+  font-size: var(--fs-10);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--b-text-4);
+}
+
+.b2-ref-kv-row dd {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  color: var(--b-text-2);
+  overflow-wrap: anywhere;
+}
+
+.b2-ref-note {
+  margin: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--b-line);
+  font-size: var(--fs-10);
+  letter-spacing: 0.04em;
+  color: var(--b-text-4);
+}
+
+/* ── 桌面加宽：方块 72、页头留白 22 ───────────────────────────────────── */
+
+@media (min-width: 768px) {
+  .b2-ref-chan {
+    --b2-ref-pad: 22px;
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .b2-ref-id {
+    width: 72px;
+    height: 72px;
+  }
+
+  .b2-ref-kpi {
+    padding: 10px 16px 12px;
+  }
+
+  .b2-ref-match {
+    min-height: 48px;
+    padding: 6px 14px;
+  }
+}

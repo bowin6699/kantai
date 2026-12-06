@@ -1,11 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Notice,
-  PageShell,
-  SectionLabel,
-} from "@/components/extra/Shell";
+import { Notice, PageShell } from "@/components/extra/Shell";
 import { EmptyState } from "@/components/ui/States";
 import { zhCountryOrCode } from "@/lib/zhCountries";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
@@ -16,6 +12,7 @@ import {
   refereeStatsSummary,
   type VenueMatchRow,
 } from "@/lib/venueDb";
+import "../b-referee.css";
 
 /**
  * 裁判独立页：`/referee/{id}`。
@@ -24,6 +21,9 @@ import {
  * 比赛页与 `scripts/seed-venues.mjs` 写入本地库（见 lib/venueDb.ts）。
  * 「场均出牌」由 `stats_json` 里的 matches / yellowCards / redCards 现场换算，
  * 上游缺项时整格隐藏，不用 0 冒充。
+ *
+ * 视觉是 B「控制台」皮肤：外壳来自 `components/extra/Shell.tsx`（`PageShell`），
+ * 本页专属样式在 `b-referee.css`（前缀 `b2-ref-`）；取数、跳转地址与 aria 不变。
  */
 
 const FINISHED_STATUS = new Set(["FT", "AET", "PEN"]);
@@ -48,42 +48,35 @@ function teamName(zhName: string | null, name: string | null): string {
 }
 
 function scoreText(row: VenueMatchRow): string {
+  // 未完赛的行（status=NS）在库里比分是 0-0 占位，显示成 0 - 0 会误导，
+  // 机读框里统一写 vs；已完赛但没有比分的行才退成破折号。
+  if (!isFinished(row)) return "vs";
   if (typeof row.home_score === "number" && typeof row.away_score === "number") {
     return `${row.home_score} - ${row.away_score}`;
   }
-  return isFinished(row) ? "—" : "vs";
+  return "—";
 }
 
+/** 比赛行：左侧等宽「时间 / 联赛」竖排，右侧主-比分-客，比分做成机读框。 */
 function MatchRow({ row }: { row: VenueMatchRow }) {
   const home = teamName(row.home_zh_name, row.home_name);
   const away = teamName(row.away_zh_name, row.away_name);
   const league = row.league_name
     ? zhLeague(row.league_name, "zh", row.league_ccode ?? undefined)
     : "";
+  const finished = isFinished(row);
 
   return (
-    <Link
-      href={`/match/${row.id}`}
-      className="group hv fm-focus-inset block px-4 py-2 transition-colors hover:bg-hover active:bg-[var(--fm-press)]"
-    >
-      {/* 次级文字在悬停底上换 ink-3，保持 4.5:1 */}
-      <div className="flex items-center gap-2 fs-14 tabular-nums text-ink-4 group-hover:text-ink-3">
-        <span className="w-22 shrink-0 font-semibold">{kickoffText(row.utc_time)}</span>
-        <span className="truncate">{league || "—"}</span>
-      </div>
-      <div className="mt-1 flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate fs-14 font-semibold text-ink-2">{home}</span>
-        <span
-          className={`shrink-0 fs-14 font-semibold tabular-nums ${
-            isFinished(row) ? "text-ink" : "text-ink-4 group-hover:text-ink-3"
-          }`}
-        >
-          {scoreText(row)}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-right fs-14 font-semibold text-ink-2">
-          {away}
-        </span>
-      </div>
+    <Link href={`/match/${row.id}`} className="b2-ref-match">
+      <span className="b2-ref-when">
+        <b>{kickoffText(row.utc_time)}</b>
+        {league ? <small>{league}</small> : null}
+      </span>
+      <span className="b2-ref-line">
+        <span className="b2-ref-side is-home">{home}</span>
+        <span className={`b2-ref-score${finished ? " is-final" : ""}`}>{scoreText(row)}</span>
+        <span className="b2-ref-side is-away">{away}</span>
+      </span>
     </Link>
   );
 }
@@ -138,96 +131,159 @@ export default async function RefereePage({
   const country = referee.country
     ? zhCountryOrCode(referee.country)
     : zhCountryOrCode(referee.country_code ?? undefined);
+  const leagueHref =
+    referee.league_name && referee.league_id !== null && referee.league_id > 0
+      ? `/leagues/${referee.league_id}`
+      : null;
 
-  const infoCells: { label: string; value: string; href?: string }[] = [];
-  if (country) infoCells.push({ label: "国家 / 地区", value: country });
-  if (referee.league_name) {
-    infoCells.push({
-      label: "常驻联赛",
-      value: zhLeague(referee.league_name),
-      href:
-        referee.league_id !== null && referee.league_id > 0
-          ? `/leagues/${referee.league_id}`
-          : undefined,
-    });
-  }
+  // KPI 计数行：只放上游真的给了的指标（缺项整格不出现，不用 0 冒充）
+  const kpis: { label: string; value: string }[] = [];
   if (stats.matches !== null) {
-    infoCells.push({ label: "执法场次", value: `${stats.matches.toLocaleString("en-US")} 场` });
+    kpis.push({ label: "执法场次", value: `${stats.matches.toLocaleString("en-US")} 场` });
   }
   if (stats.cardsPerMatch !== null) {
-    infoCells.push({ label: "场均出牌", value: `${perMatchText(stats.cardsPerMatch)} 张` });
+    kpis.push({ label: "场均出牌", value: `${perMatchText(stats.cardsPerMatch)} 张` });
   }
   if (stats.yellowPerMatch !== null) {
-    infoCells.push({ label: "场均黄牌", value: `${perMatchText(stats.yellowPerMatch)} 张` });
+    kpis.push({ label: "场均黄牌", value: `${perMatchText(stats.yellowPerMatch)} 张` });
   }
   if (stats.redPerMatch !== null) {
-    infoCells.push({ label: "场均红牌", value: `${perMatchText(stats.redPerMatch)} 张` });
+    kpis.push({ label: "场均红牌", value: `${perMatchText(stats.redPerMatch)} 张` });
   }
+
+  // 侧轨「档案」：国家 / 常驻联赛（可跳转）/ 镜像收录场次
+  const kvRows: { k: string; v: string; href?: string }[] = [];
+  if (country) kvRows.push({ k: "国家 / 地区", v: country });
+  if (referee.league_name) {
+    kvRows.push({
+      k: "常驻联赛",
+      v: zhLeague(referee.league_name),
+      href: leagueHref ?? undefined,
+    });
+  }
+  kvRows.push({ k: "收录场次", v: `${all.length} 场` });
 
   return (
     <PageShell wide>
-      <div className="flex items-center gap-3 px-4 py-3">
-        <span
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-hover fs-14 font-semibold text-ink-3"
-          aria-hidden
-        >
-          裁判
-        </span>
-        <div className="min-w-0">
-          <h1 className="truncate fs-20 font-semibold">{name}</h1>
-          <p className="mt-1 fs-14 text-ink-4">
-            {[country, referee.league_name ? zhLeague(referee.league_name) : ""]
-              .filter(Boolean)
-              .join(" · ") || "裁判档案"}
-          </p>
-        </div>
-      </div>
+      <div className="b2-ref">
+        {/* 频道头：方块「裁判」+ kicker + 姓名 + 常驻联赛 + KPI 计数行 */}
+        <header className="b2-ref-chan">
+          <div aria-hidden className="b2-ref-id">
+            裁判
+          </div>
 
-      {infoCells.length > 0 ? (
-        <div className="grid grid-cols-2 gap-2 px-4 pb-3 sm:grid-cols-3">
-          {infoCells.map((cell) => (
-            <div key={cell.label} className="min-w-0 rounded-sm bg-hover px-3 py-2">
-              {/* 标签压在 hover 底上：ink-4 只有 4.39:1，换 ink-3 */}
-              <div className="fs-14 font-semibold uppercase tracking-wide text-ink-3">
-                {cell.label}
-              </div>
-              <div className="mt-1 fs-14 font-semibold text-ink-2">
-                {cell.href ? (
-                  /* 单独成行的链接：fm-hit 把命中区补到 44（落在格子留白和格间距里） */
-                  <Link href={cell.href} className="fm-hit inline-block hover:underline">
-                    {cell.value}
-                  </Link>
-                ) : (
-                  cell.value
-                )}
-              </div>
+          <div className="b2-ref-chan-main">
+            <p className="b2-ref-kick">
+              <b>CH 08</b>
+              <span>裁判档案</span>
+              {country ? <span>{country}</span> : null}
+            </p>
+            <h1 className="b2-ref-h1" title={name}>
+              {name}
+            </h1>
+            <p className="b2-ref-sub">
+              {referee.league_name ? (
+                <>
+                  <span className="b2-ref-sub-k">常驻联赛</span>
+                  {leagueHref ? (
+                    /* 命中区靠 fm-hit 补到 44；文字本身不长，直接 inline-block */
+                    <Link href={leagueHref} className="fm-hit b2-ref-link">
+                      {zhLeague(referee.league_name)}
+                    </Link>
+                  ) : (
+                    <span className="b2-ref-sub-v">{zhLeague(referee.league_name)}</span>
+                  )}
+                </>
+              ) : (
+                <span className="b2-ref-sub-meta">上游未给出常驻联赛</span>
+              )}
+            </p>
+          </div>
+
+          {kpis.length > 0 ? (
+            <div className="b2-ref-kpis">
+              {kpis.map((cell) => (
+                <div key={cell.label} className="b2-ref-kpi">
+                  <small>{cell.label}</small>
+                  <strong>{cell.value}</strong>
+                </div>
+              ))}
             </div>
-          ))}
+          ) : null}
+        </header>
+
+        {kpis.length === 0 ? (
+          <Notice title="档案信息有限">
+            {referee.league_name
+              ? "上游还没有给出这位裁判的出牌统计；比赛详情里出现更多数据后会自动补全。"
+              : "上游没有给出这位裁判的联赛与出牌统计；比赛详情里出现更多数据后会自动补全。"}
+          </Notice>
+        ) : null}
+
+        <div className="b2-ref-grid">
+          <div className="b2-ref-col">
+            <section className="b2-ref-panel">
+              <div className="b2-ref-ph">
+                <span className="b2-ref-src">RES</span>
+                <h2>最近执法</h2>
+                <span className="b2-ref-ph-meta">{finished.length} 场</span>
+              </div>
+              {finished.length > 0 ? (
+                <div className="b2-ref-list">
+                  {finished.map((row) => (
+                    <MatchRow key={row.id} row={row} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyRow text="本地镜像里还没有这位裁判执法的已完赛比赛。" />
+              )}
+            </section>
+
+            <section className="b2-ref-panel">
+              <div className="b2-ref-ph">
+                <span className="b2-ref-src">NEXT</span>
+                <h2>未开始</h2>
+                <span className="b2-ref-ph-meta">{upcoming.length} 场</span>
+              </div>
+              {upcoming.length > 0 ? (
+                <div className="b2-ref-list">
+                  {upcoming.map((row) => (
+                    <MatchRow key={row.id} row={row} />
+                  ))}
+                </div>
+              ) : (
+                <EmptyRow text="暂无已排期的执法任务。" />
+              )}
+            </section>
+          </div>
+
+          <aside className="b2-ref-col">
+            <section className="b2-ref-panel">
+              <div className="b2-ref-ph">
+                <span className="b2-ref-src">DAT</span>
+                <h2>档案</h2>
+              </div>
+              <dl className="b2-ref-kv">
+                {kvRows.map((r) => (
+                  <div key={r.k} className="b2-ref-kv-row">
+                    <dt>{r.k}</dt>
+                    <dd>
+                      {r.href ? (
+                        <Link href={r.href} className="fm-hit b2-ref-link">
+                          {r.v}
+                        </Link>
+                      ) : (
+                        r.v
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="b2-ref-note">数据源 · 比赛详情 infoBox（本地镜像）</p>
+            </section>
+          </aside>
         </div>
-      ) : (
-        <Notice title="档案信息有限">
-          上游没有给出这位裁判的联赛与出牌统计；比赛详情里出现更多数据后会自动补全。
-        </Notice>
-      )}
-
-      <SectionLabel>最近执法</SectionLabel>
-      <div>
-        {finished.length > 0 ? (
-          finished.map((row) => <MatchRow key={row.id} row={row} />)
-        ) : (
-          <EmptyRow text="本地镜像里还没有这位裁判执法的已完赛比赛。" />
-        )}
       </div>
-
-      <SectionLabel>未开始</SectionLabel>
-      <div>
-        {upcoming.length > 0 ? (
-          upcoming.map((row) => <MatchRow key={row.id} row={row} />)
-        ) : (
-          <EmptyRow text="暂无已排期的执法任务。" />
-        )}
-      </div>
-
     </PageShell>
   );
 }
