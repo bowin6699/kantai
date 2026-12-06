@@ -57,3 +57,14 @@ teams、leagues、players、news（SRC 01 世界足球）、transfers、fifarank
 
 ## 6. 部署与验收记录（待回填）
 
+| 项 | 记录 |
+|---|---|
+| 代码 commit | `d4706ff` feat(round-51)：25 files, +4983/−825 |
+| 构建 | `NODE_OPTIONS=--max-old-space-size=3000 npx next build` → BUILD_ID `dnxxcQI7ZKIGaboebUP0j` |
+| 本地门禁 | 38/38 PASS，233.9s（`ACCEPT_BASE=http://127.0.0.1:3101`） |
+| 部署 | `DEPLOY_KEY=<user-home>/.ssh/<ssh-key> bash scripts/release.sh --local-build`：GitHub `c77d025..d96c086`；服务器 `43be757..d4706ff`，hook 检出，远端 BUILD_ID 一致，pm2 online |
+| 线上门禁 | 38/38 PASS，201.5s（`ACCEPT_BASE=https://kantai.bwin369.fun`） |
+| 线上页面 | 200：`/teams/8456/overview`、`/players/1071179`、`/transfers`、`/fifaranking`、`/all-leagues`、`/search`、`/settings`、`/favourites`、`/tv-guide`、`/article`、`/coach/1965`、`/referee/1001`、`/stadium/900`、`/compare`、`/lineup-builder`、`/design-spec`；均含 `data-b2-rail` 或 B 壳 |
+| 线上截图 | `docs/round-51/shots/prod52-*.png`（16 张，1440 明色 + 390 首页/新闻底栏） |
+| 移动底栏 | 390 实测：01 比赛 / 02 新闻 / 03 转会 / 04 联赛 / 05 搜索，激活项青色顶线，56px 栏高，安全区不裁切 |
+| 已知限制 | 教练裁判球场 KPI 仅用现有数据接口字段（裁判点球数未暴露）；390 行式布局下长队名截断属设计取舍；本地 headless 环境 React 水合不稳，交互验证以生产真 Chrome 为准 |
