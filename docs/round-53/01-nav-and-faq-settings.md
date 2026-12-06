@@ -25,8 +25,11 @@
 - 1440 实测：两列各约 630px、面板不再被拉伸；右栏 288px 独立列；390 单列正常。
 
 ## 门禁与发布
-- 构建：`NODE_OPTIONS=--max-old-space-size=3000 next build`
-- 本地门禁：待回填
-- 部署：`deploy.sh --local-build`，BUILD_ID 待回填
-- 线上门禁：待回填
-- 截图：`docs/round-53/shots/`（home-1440、faq-1440、settings-1440、home-390、faq-390、settings-390）
+- 构建：`NODE_OPTIONS=--max-old-space-size=3000 next build`，BUILD_ID **`PQwqsGjGakYjONZLwj5Nk`**
+- commit：`3e73ed2`
+- 本地门禁：**38/38 PASS（162.2s）**
+- 部署：`release.sh --local-build`，服务器裸库 `868a81b..3e73ed2`，远端 BUILD_ID 与本地一致
+- 线上门禁：**38/38 PASS（176.5s）**
+- 线上实测（1440）：导航组 449px、距右侧操作组 32px；日夜开关间距 13px；FAQ 两列各 496px；设置页宽 1320px
+- 线上实测（1280）：编号组 290px、距右侧操作组 30px，无重叠
+- 截图：`docs/round-53/shots/`（home-1440、faq-1440、settings-1440、home-390、faq-390、settings-390，均来自线上）
