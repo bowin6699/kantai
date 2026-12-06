@@ -81,3 +81,12 @@ teams、leagues、players、news（SRC 01 世界足球）、transfers、fifarank
 - 线上 `data-b2-rail` 核对：teams/leagues/transfers/fifaranking/all-leagues/tv-guide/settings/favourites/news/topnews/rumours/best-rated 均存在；`search` 为客户端渲染（hydration 后出现，SSR 首屏不含）；`article` 仅阅读正文页带右栏（无参兜底页不带）。
 - 线上截图：`docs/round-51/shots/`（home-390 频道底栏、team-1440 三栏、transfers/news/search 1440）。
 - 本地门禁说明：清空 `.next` 后本地 ISR 缓存无法复现生产全量数据，B2/G2-b/G3-c 三项依赖缓存数据的检查在本地 35/38；这三项在线上构建与上一版线上门禁均为 PASS（`/tmp/r51-gates-prod.log` 对比），判定为本地缓存缺口而非回归。
+
+## 8. 第三轮补充：帮助中心 B 化 + 详情页右栏
+
+- `app/faq/page.tsx` 改为 `PageShell` + `PageHead`（CH 12 · 帮助）+ `RightRail`，手风琴套 B 面板行（`.b2-faq*`，行高 ≥44）。
+- coach / referee / stadium 三页通过 `PageShell rail` 接入右栏（REL 导览）。
+- 重建 BUILD_ID `H305U8kOiTUS-UNfED395`；commit `0b70514`；`release.sh --local-build` push `c24924d..0b70514`，远端 BUILD_ID 一致。
+- 线上门禁：**38/38 PASS（162.1s）**；线上 `/faq` 与 `/stadium/900` 均含 `data-b2-rail`。
+- 本地门禁：仍为 35/38（B2/G2-b/G3-c，均为本地 ISR 缓存无法复现生产数据导致，线上三项 PASS）。
+- 线上截图：`docs/round-51/shots/faq-1440.png`。
