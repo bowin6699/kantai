@@ -7,6 +7,7 @@ import { fmCached } from "@/lib/entityData";
 import { PlayerAvatar } from "@/components/team/PlayerAvatar";
 import type { PlayerInfoItem } from "@/components/team/types";
 import { PlayerTabs } from "@/components/player/PlayerTabs";
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { OverviewPanel } from "@/components/player/OverviewPanel";
 import { StatsPanel } from "@/components/player/StatsPanel";
 import { PitchPanel } from "@/components/player/PitchPanel";
@@ -372,6 +373,7 @@ export default async function PlayerPage({
 
       <PlayerTabs playerId={p.id} active={active} />
 
+      <div className="pcb-cols">
       <div data-p8={`tab-${active}`} className="pcb-body">
         {active === "overview" ? <OverviewPanel p={p} playerId={p.id} /> : null}
 
@@ -437,6 +439,21 @@ export default async function PlayerPage({
             ) : null}
           </>
         ) : null}
+      </div>
+
+      <RightRail
+        className="pcb-rail"
+        title="球员速览"
+        code="PLR"
+        src="EDGE · 导览"
+        items={[
+          { label: "数据总览", href: `/players/${p.id}/stats` },
+          { label: "近期比赛", href: `/players/${p.id}/matches` },
+          ...(teamId ? [{ label: "所属球队", href: `/teams/${teamId}/overview` }] : []),
+          { label: "球员对比", href: `/compare?p1=${p.id}` },
+          { label: "今日赛程", href: "/" },
+        ]}
+      />
       </div>
     </div>
   );

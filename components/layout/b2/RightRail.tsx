@@ -16,6 +16,7 @@ export function RightRail({
   items,
   more,
   children,
+  className = "",
 }: {
   title: string;
   code?: string;
@@ -23,9 +24,10 @@ export function RightRail({
   items: RailItem[];
   more?: { href: string; label: string }[];
   children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <aside className="b2-rail" data-b2-rail aria-label={title}>
+    <aside className={`b2-rail ${className}`} data-b2-rail aria-label={title}>
       <div className="b2-rail-head">
         <b>{code}</b>
         <span>{title}</span>
