@@ -6,7 +6,6 @@ import "./b-console.css";
 import { I18nProvider } from "@/lib/i18n";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
 import { TelegramMiniAppBridge } from "@/components/layout/TelegramMiniAppBridge";
-import { B2ChannelRail } from "@/components/layout/b2/B2ChannelRail";
 import { B2StatusBar } from "@/components/layout/b2/B2StatusBar";
 import { BottomNav } from "@/components/layout/BottomNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -104,7 +103,6 @@ document.documentElement.classList.add("js");})();`,
             >
               跳到主要内容
             </a>
-            <B2ChannelRail />
             <div className="b-console">
             <B2StatusBar />
             {/* overflow-x: clip 而不是 hidden：clip 不创建滚动容器，sticky 不受影响；

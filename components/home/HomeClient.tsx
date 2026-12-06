@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { shiftDate, ymd } from "@/lib/fotmob";
-import type { FmLeagueGroup, FmMatch, FmMatchesResponse } from "@/lib/fotmob";
+import type { FmLeagueGroup, FmMatchesResponse } from "@/lib/fotmob";
 import { useFavourites } from "@/lib/favourites";
 import { zhChannel } from "@/lib/zhChannels";
 // 分钟文案清洗统一走 lib/matchState.ts（与 /match/[id] 同一个出口），本组件不再自定义格式
@@ -11,7 +11,6 @@ import { TV_QUICK_CODES, TV_REGION_KEY, TV_REGIONS, tvRegionName } from "@/lib/t
 import { LeftRail } from "@/components/home/HomeRails";
 // B 控制台（设计标准：prototypes/b2/home.html）。只换渲染结构与样式类，数据/轮询/筛选逻辑不动。
 import { DateBar } from "@/components/home/b/DateBar";
-import { FocusCard } from "@/components/home/b/FocusCard";
 import { ScopeChips, SourceList, StatusLegend } from "@/components/home/b/FilterPanel";
 import type { Scope } from "@/components/home/b/FilterPanel";
 import { RunGroup } from "@/components/home/b/RunGroup";
@@ -19,7 +18,6 @@ import { SideRail } from "@/components/home/b/SideRail";
 import { Tile } from "@/components/home/b/ui";
 import { isLive } from "@/lib/format";
 import { zhLeague } from "@/lib/zhNames";
-import { stageSummary } from "@/components/match/stageLabel";
 import { useI18n } from "@/lib/i18n";
 import { ChevronDown } from "lucide-react";
 import {
@@ -643,35 +641,6 @@ export default function HomeClient({
     [allGroups, lang],
   );
 
-  /** 焦点场次：优先「正在进行」，其次最近未赛，最后随便一场（保证首屏不空） */
-  const focusPick = useMemo(() => {
-    const liveOnes = flatAll.filter((x) => isLive(x.m.status));
-    const pool = liveOnes.length ? liveOnes : flatAll.filter((x) => !x.m.status?.finished);
-    return pool[0] ?? flatAll[0] ?? null;
-  }, [flatAll]);
-
-  const focusStage = useMemo(
-    () =>
-      focusPick ? stageSummary(focusPick.lg.name, focusPick.lg.matches).stages.join(" · ") : "",
-    [focusPick],
-  );
-
-  /** PVW：其他直播 / 收藏场次优先，不足时用后面的未赛场次补齐 */
-  const pvw = useMemo(() => {
-    const others = flatAll.filter((x) => x.m.id !== focusPick?.m.id);
-    const live = others.filter((x) => isLive(x.m.status));
-    const fav = others.filter(
-      (x) => favTeamIds.has(x.m.home.id) || favTeamIds.has(x.m.away.id),
-    );
-    const rest = others.filter((x) => !x.m.status?.started);
-    const out: FmMatch[] = [];
-    for (const x of [...live, ...fav, ...rest]) {
-      if (out.length >= 2) break;
-      if (!out.some((y) => y.id === x.m.id)) out.push(x.m);
-    }
-    return out;
-  }, [flatAll, focusPick, favTeamIds]);
-
   /** 预告：今天剩下的 3 场未赛（按开赛时间升序） */
   const upcoming = useMemo(
     () =>
@@ -803,14 +772,6 @@ export default function HomeClient({
                 onToggleFav={() => setOnlyFav((v) => !v)}
               />
             </div>
-
-            <FocusCard
-              match={focusPick?.m ?? null}
-              leagueName={focusPick?.league ?? ""}
-              stage={focusStage}
-              lang={lang}
-              pvw={pvw}
-            />
 
             {/* 移动端：5 个筛选 chip（桌面在左侧 SRC 面板里） */}
             <div className="lg:hidden">

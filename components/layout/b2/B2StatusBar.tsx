@@ -8,6 +8,7 @@ import { useTheme } from "@/components/layout/ThemeProvider";
 import { BrandMark } from "@/components/layout/BrandMark";
 import { AuthMenu } from "@/components/auth/AuthMenu";
 import { SearchBox } from "@/components/layout/SearchBox";
+import { B2TopChannels } from "./B2TopChannels";
 
 /**
  * B 控制台「状态栏」：接缝边框 + 等宽字上标，替代原顶栏的 sticky 区域。
@@ -21,9 +22,13 @@ export function B2StatusBar() {
   const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    setNow(new Date());
-    const id = window.setInterval(() => setNow(new Date()), 30_000);
-    return () => window.clearInterval(id);
+    const tick = () => setNow(new Date());
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 30_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
   }, []);
 
   const time = now
@@ -38,20 +43,23 @@ export function B2StatusBar() {
   return (
     <header className="b2-status sticky top-0 z-40">
       <Link href="/" className="b2-status-cell b2-status-id flex items-center gap-2 px-3" aria-label={zh ? "看台首页" : "THE STAND home"}>
-        <span className="lg:hidden"><BrandMark size={22} /></span>
+        <BrandMark size={22} />
         <b className="hidden text-[12px] tracking-[0.18em] lg:inline">THE STAND</b>
-        <span className="hidden text-[11px] tracking-[0.14em] text-ink-3 lg:inline">{zh ? "看台 · 主控" : "KANTAI · CONTROL"}</span>
+        <span className="hidden text-[11px] tracking-[0.14em] text-ink-3 lg:inline">CONTROL</span>
       </Link>
 
-      <span className="b2-status-cell hidden items-center gap-2 sm:flex" aria-hidden>
+      {/* 频道轨（原左侧 76px 边栏）平移到顶端并水平居中；绝对定位，不改变左右分组布局 */}
+      <div className="b2-topchn-slot"><B2TopChannels /></div>
+
+      <span className="b2-status-cell b2-status-mid hidden items-center gap-2 sm:flex" aria-hidden>
         <i className={`b2-lamp ${onHome ? "is-on" : ""}`} />
         <span className="b2-status-live">{onHome ? "ON AIR" : "STANDBY"}</span>
       </span>
 
       <span className="b2-status-cell b2-status-tick hidden flex-1 md:flex" aria-hidden />
 
-      <span className="b2-status-cell hidden text-[11px] text-ink-3 md:flex">{date}</span>
-      <span className="b2-status-cell hidden items-center gap-1 text-[12px] font-bold tabular-nums md:flex">
+      <span className="b2-status-cell b2-status-mid hidden text-[11px] text-ink-3 md:flex">{date}</span>
+      <span className="b2-status-cell b2-status-mid hidden items-center gap-1 text-[12px] font-bold tabular-nums md:flex">
         {time}<small className="text-[10px] font-medium text-ink-3">UTC+08</small>
       </span>
 

@@ -278,18 +278,9 @@ nav a[aria-current="page"] .t-nav {
 .fm-hero-card .fm-hero-stat-unit { opacity: 1 !important; }
 
 /* ---------- 8. B 壳层：频道轨 + 状态栏 ---------- */
-@media (min-width: 1024px) {
-  .b-console { margin-left: 76px; }
-}
-:where(.b2-rail) {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 45;
-  width: 76px;
-  flex-direction: column;
-  background: var(--b-surface);
-  border-right: 1px solid var(--b-line);
-}
+/* 频道轨已平移到顶端居中导航（B2TopChannels），控制台不再让出 76px 左边距 */
+/* 原左侧 76px 频道轨已平移到顶端居中导航；.b2-rail 现在只服务正文右栏（Round 51+），
+   宽度交给 .b2-rail-page 的 288px 网格列，不再设固定宽。 */
 :where(.b2-rail-brand) {
   display: grid;
   place-items: center;
@@ -529,9 +520,9 @@ nav a[aria-current="page"] .t-nav {
 @media (min-width: 1280px) { .b2-rail { display: block; } }
 .b2-rail { border: 1px solid var(--b-line); background: var(--b-card); }
 .b2-rail-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--b-line); background: var(--b-surface-2); }
-.b2-rail-head b { color: var(--b-accent); font-size: 10px; letter-spacing: .14em; }
-.b2-rail-head span { font-size: 12px; font-weight: 800; letter-spacing: .04em; }
-.b2-rail-head i { margin-left: auto; font-style: normal; font-size: 10px; color: var(--b-text-4); letter-spacing: .08em; }
+.b2-rail-head b { flex: 0 0 auto; color: var(--b-accent); font-size: 10px; letter-spacing: .14em; white-space: nowrap; }
+.b2-rail-head span { flex: 1 1 auto; font-size: 12px; font-weight: 800; letter-spacing: .04em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.b2-rail-head i { flex: 0 0 auto; margin-left: 0; font-style: normal; font-size: 10px; color: var(--b-text-4); letter-spacing: .08em; white-space: nowrap; }
 .b2-rail-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 6px 10px; border-top: 1px solid var(--b-line); font-size: 13px; }
 .b2-rail-row:first-child { border-top: 0; }
 .b2-rail-row span { color: var(--b-text-2); }
@@ -560,4 +551,33 @@ nav a[aria-current="page"] .t-nav {
   .pcb-cols { display: flex; gap: 24px; align-items: flex-start; }
   .pcb-cols > .pcb-body { flex: 1; min-width: 0; }
   .pcb-cols > .pcb-rail { display: block; position: sticky; top: 76px; width: 288px; flex: 0 0 288px; }
+}
+
+
+/* ---------- 9. 顶端居中频道导航（原左侧频道轨平移） ---------- */
+.b2-topchn-slot { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
+.b2-topchn-slot > * { pointer-events: auto; }
+@media (min-width: 1024px) { .b2-topchn-slot { display: flex; } }
+.b2-topchn { position: relative; z-index: 1; display: flex; align-items: center; gap: 0; max-width: min(62vw, 760px); overflow: hidden; }
+.b2-topchn a, .b2-topchn button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 5px; border: 0; background: none; color: var(--b-text-2); font-size: 11px; font-weight: 700; letter-spacing: .02em; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.b2-topchn a:hover, .b2-topchn button:hover { background: var(--b-surface-2); color: var(--b-text); }
+.b2-topchn i { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--b-text-4); }
+.b2-topchn a.is-on { color: var(--b-accent); background: var(--b-accent-tint); }
+.b2-topchn a.is-on i { color: var(--b-accent); }
+.b2-topchn-lbl { display: none; }
+@media (min-width: 1280px) { .b2-topchn-lbl { display: inline; } }
+/* 日夜开关：1600 以下只显示两个 7px 色块（active 填充），1600+ 显示 DAY·NITE 文字 */
+.b2-topchn-theme span { display: inline-block; width: 7px; height: 7px; border: 1px solid currentColor; }
+.b2-topchn-theme span.is-on { background: var(--b-accent-fill); border-color: var(--b-accent-fill); color: var(--b-accent); }
+@media (min-width: 1600px) {
+  .b2-topchn-theme span { display: inline; width: auto; height: auto; border: 0; }
+}
+/* 居中导航要占住中段：1600 以下收起「ON AIR / 日期 / 时间」这三个状态格；
+   左右两端的品牌块与操作组位置不动。 */
+@media (max-width: 1599.98px) {
+  .b2-status-mid { display: none !important; }
+}
+/* 1280–1599 的英文标签过长，会顶到右侧操作组；这一段只显示编号（title 有全名） */
+@media (max-width: 1599.98px) {
+  html[lang="en"] .b2-topchn-lbl { display: none; }
 }
