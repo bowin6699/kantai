@@ -16,4 +16,7 @@
 ## 结果
 - DOM 中不再有 `.b2-topchn-theme`、不再出现 DAY/NITE 文本；无残留组件/文案/样式类。
 - 1440：导航 401px、居中（中心 712，页面中心 720）、距右侧操作组 56px；390：导航隐藏，底部频道条不变；1600：导航 595px、左侧时间结束 419px，无重叠。
-- 待回填：构建 BUILD_ID、本地/线上门禁、截图。
+- 构建 BUILD_ID **`FANUrVutw1GtuHA4BVLyw`**、commit **`c59536d`**
+- 本地门禁 **38/38 PASS（142.7s）**；线上门禁 **38/38 PASS（166.5s）**
+- 真实 Chrome（线上）：1440/390/1600 三档均 `themeBtn=false`、正文无 DAY/NITE 文本、0 console error、页面无横向溢出（1440 内容宽 1425）
+- 截图：`docs/round-54/shots/`（home-1440、home-1600、home-390）
