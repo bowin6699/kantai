@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageShell } from "@/components/extra/Shell";
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { EmptyState } from "@/components/ui/States";
 import {
   getCoach,
@@ -153,7 +154,19 @@ export default async function CoachPage({
   if (seasons.length > 0) kvRows.push({ k: "执教赛季", v: `${seasons.length} 季` });
 
   return (
-    <PageShell wide>
+    <PageShell wide rail={
+        <RightRail
+          title="相关入口"
+          code="REL"
+          src="EDGE · 导览"
+          items={[
+            { label: "全部联赛", href: "/all-leagues" },
+            { label: "世界新闻", href: "/news" },
+            { label: "转会与传闻", href: "/transfers" },
+            { label: "今日赛程", href: "/" },
+          ]}
+        />
+      }>
       <div className="b2-coach">
         {/* 频道头：方块首字 + kicker + 姓名 + 最近执教（队徽/链接）+ KPI 计数行 */}
         <header className="b2-coach-chan" data-p8="coach-hero">

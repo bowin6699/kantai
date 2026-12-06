@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageHead, PageShell } from "@/components/extra/Shell";
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { FaqAccordion, type FaqGroup } from "@/components/faq/FaqAccordion";
 
 export const metadata: Metadata = {
@@ -117,30 +119,32 @@ const GROUPS: FaqGroup[] = [
 
 export default function FaqPage() {
   return (
-    <div className="mx-auto w-full max-w-[820px] px-gutter py-5">
-      <h1 className="fs-20 font-semibold" style={{ color: "var(--fm-ink)" }}>
-        你好，需要什么帮助？
-      </h1>
-      <p className="mt-1 fs-14" style={{ color: "var(--fm-ink-3)" }}>
-        下面是使用本站时最常见的问题。找不到答案可以直接{" "}
-        <Link
-          href="/settings#feedback"
-          className="font-semibold underline-offset-2 hover:underline"
-          style={{ color: "var(--link)" }}
-        >
-          联系我们
-        </Link>
-        。
-      </p>
+    <PageShell
+      rail={
+        <RightRail
+          title="相关入口"
+          code="REL"
+          src="EDGE · 导览"
+          items={[
+            { label: "设置与反馈", href: "/settings" },
+            { label: "设计规范", href: "/design-spec" },
+            { label: "全部联赛", href: "/all-leagues" },
+            { label: "今日赛程", href: "/" },
+          ]}
+        />
+      }
+    >
+      <PageHead
+        kicker="CH 12 · 帮助"
+        title="常见问题"
+        sub="数据来源、收藏、搜索与统计指标的说明；找不到答案可直接到设置页反馈。"
+      />
 
-      <div className="mt-4">
+      <div className="b2-faq mt-4">
         <FaqAccordion groups={GROUPS} />
       </div>
 
-      <div
-        className="mt-4 rounded-md border px-4 py-3"
-        style={{ background: "var(--fm-card)", borderColor: "var(--fm-line)" }}
-      >
+      <div className="b2-faq-cta mt-4">
         <p className="fs-14 font-semibold" style={{ color: "var(--fm-ink)" }}>
           还有别的问题？
         </p>
@@ -148,26 +152,10 @@ export default function FaqPage() {
           有这里没覆盖的疑问、功能建议或数据问题，欢迎通过设置页的联系方式反馈。我们通常会在两个工作日内回复。
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Link
-            href="/settings"
-            className="fm-hit inline-flex h-control items-center rounded-sm px-3 fs-14 font-semibold"
-            style={{ background: "var(--color-brand)", color: "var(--fm-on-accent)" }}
-          >
-            前往设置
-          </Link>
-          <Link
-            href="/lineup-builder"
-            className="fm-hit inline-flex h-control items-center rounded-sm border px-3 fs-14 font-semibold"
-            style={{
-              background: "var(--fm-hover)",
-              borderColor: "var(--fm-line)",
-              color: "var(--fm-ink-2)",
-            }}
-          >
-            试试阵容搭建器
-          </Link>
+          <Link href="/settings" className="b2-btn b2-btn-primary">前往设置</Link>
+          <Link href="/lineup-builder" className="b2-btn">试试阵容搭建器</Link>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Notice, PageShell } from "@/components/extra/Shell";
+import { RightRail } from "@/components/layout/b2/RightRail";
 import { EmptyState } from "@/components/ui/States";
 import { zhCountryOrCode } from "@/lib/zhCountries";
 import { zhLeague, zhTeam } from "@/lib/zhNames";
@@ -164,7 +165,19 @@ export default async function RefereePage({
   kvRows.push({ k: "收录场次", v: `${all.length} 场` });
 
   return (
-    <PageShell wide>
+    <PageShell wide rail={
+        <RightRail
+          title="相关入口"
+          code="REL"
+          src="EDGE · 导览"
+          items={[
+            { label: "全部联赛", href: "/all-leagues" },
+            { label: "世界新闻", href: "/news" },
+            { label: "转会与传闻", href: "/transfers" },
+            { label: "今日赛程", href: "/" },
+          ]}
+        />
+      }>
       <div className="b2-ref">
         {/* 频道头：方块「裁判」+ kicker + 姓名 + 常驻联赛 + KPI 计数行 */}
         <header className="b2-ref-chan">
