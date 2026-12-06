@@ -535,6 +535,11 @@ nav a[aria-current="page"] .t-nav {
 
 /* ── FAQ（B 面板行） ── */
 .b2-faq > div { border: 1px solid var(--b-line); background: var(--b-card); }
+.b2-faq-grid { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.b2-faq > .b2-faq-grid { border: 0; background: none; }
+.b2-faq-grid h2 { font-size: 13px; font-weight: 800; letter-spacing: .02em; }
+.b2-faq-col { display: grid; gap: 12px; align-content: start; min-width: 0; }
+@media (min-width: 1024px) { .b2-faq-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; } }
 .b2-faq-cta { border: 1px solid var(--b-line); background: var(--b-card); padding: 12px; }
 .b2-faq-cta p { margin: 0 0 6px; }
 .b2-btn { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--b-line-strong); background: var(--b-surface); color: var(--b-text); font-size: 13px; font-weight: 700; text-decoration: none; border-radius: var(--b-radius); }
@@ -558,16 +563,28 @@ nav a[aria-current="page"] .t-nav {
 .b2-topchn-slot { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; pointer-events: none; }
 .b2-topchn-slot > * { pointer-events: auto; }
 @media (min-width: 1024px) { .b2-topchn-slot { display: flex; } }
-.b2-topchn { position: relative; z-index: 1; display: flex; align-items: center; gap: 0; max-width: min(62vw, 760px); overflow: hidden; }
-.b2-topchn a, .b2-topchn button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 5px; border: 0; background: none; color: var(--b-text-2); font-size: 11px; font-weight: 700; letter-spacing: .02em; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.b2-topchn { position: relative; z-index: 1; display: flex; align-items: center; gap: 2px; max-width: min(64vw, 800px); overflow: hidden; }
+.b2-topchn a, .b2-topchn button { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 7px; border: 0; background: none; color: var(--b-text-2); font-size: 14px; font-weight: 700; letter-spacing: .02em; text-decoration: none; white-space: nowrap; cursor: pointer; }
 .b2-topchn a:hover, .b2-topchn button:hover { background: var(--b-surface-2); color: var(--b-text); }
-.b2-topchn i { font-style: normal; font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--b-text-4); }
+.b2-topchn i { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--b-text-4); }
 .b2-topchn a.is-on { color: var(--b-accent); background: var(--b-accent-tint); }
 .b2-topchn a.is-on i { color: var(--b-accent); }
 .b2-topchn-lbl { display: none; }
-/* 标签只在 ≥1440 出现：1280–1439 若带标签会与右侧操作组重叠（实测 1280 差 63px） */
-@media (min-width: 1440px) { .b2-topchn-lbl { display: inline; } }
-/* 日夜开关：1600 以下只显示两个 7px 色块（active 填充），1600+ 显示 DAY·NITE 文字 */
+/* 宽度三档：<1440 只显示编号；1440–1599 只显示文字（隐藏编号，给字号留空间）；≥1600 编号+文字 */
+@media (min-width: 1024px) and (max-width: 1439.98px) {
+  .b2-topchn-lbl { display: none; }
+}
+@media (max-width: 1439.98px) {
+  .b2-topchn a, .b2-topchn button { padding: 0 5px; }
+}
+@media (min-width: 1440px) {
+  .b2-topchn-lbl { display: inline; }
+}
+@media (min-width: 1440px) and (max-width: 1599.98px) {
+  .b2-topchn i { display: none; }
+}
+/* 日夜开关：与频道组之间留出可见间隔（挪到组右侧）；1600 以下只显示两个 7px 色块，1600+ 显示 DAY·NITE 文字 */
+.b2-topchn-theme { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--b-line); }
 .b2-topchn-theme span { display: inline-block; width: 7px; height: 7px; border: 1px solid currentColor; }
 .b2-topchn-theme span.is-on { background: var(--b-accent-fill); border-color: var(--b-accent-fill); color: var(--b-accent); }
 @media (min-width: 1600px) {

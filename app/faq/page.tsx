@@ -120,6 +120,7 @@ const GROUPS: FaqGroup[] = [
 export default function FaqPage() {
   return (
     <PageShell
+      maxWidth={1320}
       rail={
         <RightRail
           title="相关入口"

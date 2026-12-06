@@ -5,12 +5,15 @@ export function PageShell({
   children,
   wide = false,
   rail,
+  maxWidth,
 }: {
   children: ReactNode;
   /** 新闻流这类需要多列的页面用宽壳，其余边角页保持窄阅读宽度 */
   wide?: boolean;
   /** ≥1280 时右侧的上下文栏（B 控制台三栏的第三栏） */
   rail?: ReactNode;
+  /** 需要比 wide 更宽的内容页（如 FAQ 双列）用像素上限覆盖 */
+  maxWidth?: number;
 }) {
   return (
     <div className="b2-edge-wrap">
@@ -18,6 +21,7 @@ export function PageShell({
         className={`b2-edge mx-auto ${wide ? "b2-edge-wide" : "b2-edge-narrow"} ${
           rail ? "b2-rail-page" : ""
         }`}
+        style={maxWidth ? { maxWidth } : undefined}
       >
         {children}
         {rail}

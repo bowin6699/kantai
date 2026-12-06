@@ -201,6 +201,19 @@ export default function SettingsPage() {
           </div>
         </div>
       </div>
+
+      <RightRail
+        title="相关入口"
+        code="REL"
+        src="EDGE · 导览"
+        items={[
+          { label: "收藏台", href: "/favourites" },
+          { label: "全部联赛", href: "/all-leagues" },
+          { label: "设计规范", href: "/design-spec" },
+          { label: "常见问题", href: "/faq" },
+        ]}
+        more={[{ href: "/", label: "今日赛程" }]}
+      />
     </div>
   );
 }
@@ -269,19 +282,7 @@ function Segmented({
         >
           {o.label}
         </button>
-      ))}      <RightRail
-        title="相关入口"
-        code="REL"
-        src="EDGE · 导览"
-        items={[
-          { label: "收藏台", href: "/favourites" },
-          { label: "全部联赛", href: "/all-leagues" },
-          { label: "设计规范", href: "/design-spec" },
-          { label: "常见问题", href: "/faq" },
-        ]}
-        more={[{ href: "/", label: "今日赛程" }]}
-      />
-
+      ))}
     </div>
   );
 }

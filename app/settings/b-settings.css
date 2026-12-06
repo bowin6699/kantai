@@ -9,8 +9,8 @@
   --b2-settings-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
   min-width: 0;
-  /* 设置是文档型页面，比列表页窄一档，但比原来的 640 宽，桌面能两栏 */
-  max-width: 1080px;
+  /* 设置是文档型页面；16:9 桌面放宽到 1320，两栏各占一半 */
+  max-width: 1320px;
 }
 
 /* 页头兜底：b-console.css 的 .b2-ph 背景引用了未定义的 --b-card，页面级补成 --b-surface */
@@ -44,9 +44,14 @@
 }
 @media (min-width: 1024px) {
   .b2-settings-grid {
-    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-    gap: 16px;
+    gap: 20px;
+  }
+}
+@media (min-width: 1280px) {
+  .b2-settings-grid {
+    gap: 24px;
   }
 }
 .b2-settings-col {
