@@ -30,7 +30,8 @@
 
 ## 4. 部署记录（回填）
 
-- BUILD_ID：`slsUojMBBv7VO-5-cqiPx`
-- commit：见本轮 commit
-- 本地门禁：28/38（B2/B7c/B8c/B8d/E5a–E5d/G2-b/G3-c 为本地无生产 ISR 缓存导致的数据型失败，同前几轮口径）
-- 线上门禁：见线上运行记录
+- BUILD_ID：`slsUojMBBv7VO-5-cqiPx`（commit `96cc2d5`）
+- 本地门禁：**38/38 PASS（153.7s）**（新构建 + 全新端口 3110 实测；先前在 3101 上复测出现的 28/38 是旧构建进程占用端口造成的假失败）
+- 线上门禁：**38/38 PASS（161.2s）**，BUILD_ID 与本地一致
+- 线上验收：`/`、`/players/1071179/stats`、`/players/1071179/matches`、`/players/1071179/career`、`/match/5795511/lineups`、`/players/1200984/stats` 全 200；真实 Chrome 点 `EN` 后 `document.documentElement.lang=en`、cookie `fm-lang=en`、频道轨 `SCORES/NEWS/DEALS/LEAGUES`、页脚英文、筛选 chip `All/Live/Saved`，截图 `docs/round-51/shots/home-en-1440.png`
+- 回归：页面仍为静态/ISR（未因 i18n 引入 dynamic）；HLS 播放链路未改动。
