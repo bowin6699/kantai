@@ -56,6 +56,7 @@ function CueTile({
       src="CUE"
       title={lang === "zh" ? "预告" : "Up next"}
       meta={upcoming.length > 0 ? `${upcoming.length}` : undefined}
+      titleClassName="fs-20"
     >
       {upcoming.length === 0 ? (
         <div className="px-3 py-4 text-center fs-12 text-[var(--b-text-3)]">
@@ -73,13 +74,13 @@ function CueTile({
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5 fs-10 font-bold text-[var(--b-text-3)] tabular-nums">
+                  <span className="flex items-center gap-1.5 fs-12 font-bold text-[var(--b-text-3)] tabular-nums">
                     {hhmm(c.match.status.utcTime)}
                     <span className="truncate font-semibold text-[var(--b-text-4)]">· {c.league}</span>
                   </span>
-                  <span className="block truncate fs-13 font-semibold text-[var(--b-text)]">
+                  <span className="block fs-16 font-semibold leading-snug text-[var(--b-text)]">
                     {zhTeam(c.match.home.name, lang)}{" "}
-                    <span className="fs-10 text-[var(--b-text-4)]">v</span>{" "}
+                    <span className="fs-12 text-[var(--b-text-4)]">v</span>{" "}
                     {zhTeam(c.match.away.name, lang)}
                   </span>
                 </span>
@@ -95,15 +96,15 @@ function CueTile({
 /** 转会摘要：首页没有转会数据源（/api/fm/data/leagues 的 transfers 不在今日赛程里），如实给空态 */
 function DealTile({ lang }: { lang: string }) {
   return (
-    <Tile src="DEAL" title={lang === "zh" ? "转会" : "Transfers"}>
+    <Tile src="DEAL" title={lang === "zh" ? "转会" : "Transfers"} titleClassName="fs-20">
       <div className="flex flex-col items-center gap-1 px-3 py-5 text-center">
-        <span aria-hidden className="fs-16 text-[var(--b-text-4)]">
+        <span aria-hidden className="fs-20 text-[var(--b-text-4)]">
           ⇄
         </span>
-        <span className="fs-12 font-medium text-[var(--b-text-3)]">
+        <span className="fs-16 font-medium text-[var(--b-text-3)]">
           {lang === "zh" ? "暂无转会动态" : "No transfer news"}
         </span>
-        <span className="fs-10 text-[var(--b-text-4)]">
+        <span className="fs-12 text-[var(--b-text-4)]">
           {lang === "zh" ? "接入转会源后这里显示官宣进度" : "Wired to transfers once a source is connected"}
         </span>
       </div>

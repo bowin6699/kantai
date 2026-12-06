@@ -44,7 +44,7 @@ export function ScopeChips({
           aria-pressed={scope === it.key}
           disabled={it.disabled}
           onClick={() => onScope(it.key)}
-          className={`fm-hit inline-flex h-6 items-center gap-1.5 rounded-[4px] border px-2 fs-12 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+          className={`fm-hit inline-flex h-8 items-center gap-1.5 rounded-[4px] border px-2 fs-16 font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
             scope === it.key
               ? "border-[var(--b-inv)] bg-[var(--b-inv)] text-[var(--b-inv-text)]"
               : "border-line bg-card text-[var(--b-text-2)] hover:bg-hover"
@@ -52,7 +52,7 @@ export function ScopeChips({
         >
           {it.label}
           <span
-            className={`fs-10 tabular-nums ${
+            className={`fs-12 tabular-nums ${
               scope === it.key ? "opacity-70" : "text-[var(--b-text-3)]"
             }`}
           >
@@ -101,11 +101,11 @@ export function SourceList({
           active ? "bg-[var(--b-accent-tint)]" : "hover:bg-hover"
         }`}
       >
-        <span className="min-w-0 truncate fs-12 font-semibold text-[var(--b-text)]">
+        <span className="min-w-0 truncate fs-16 font-semibold text-[var(--b-text)]">
           {label}
           {extra ? <span className="ml-1 fs-10 font-medium text-[var(--b-text-4)]">{extra}</span> : null}
         </span>
-        <span className="flex items-center gap-1 fs-10 font-bold tabular-nums text-[var(--b-live)]">
+        <span className="flex items-center gap-1 fs-12 font-bold tabular-nums text-[var(--b-live)]">
           {live > 0 ? (
             <>
               <i aria-hidden className="fm-pulse inline-block size-1.5 rounded-full bg-[var(--b-live)]" />
@@ -113,7 +113,7 @@ export function SourceList({
             </>
           ) : null}
         </span>
-        <span className="min-w-5 text-right fs-10 font-bold tabular-nums text-[var(--b-text-3)]">
+        <span className="min-w-5 text-right fs-12 font-bold tabular-nums text-[var(--b-text-3)]">
           {count}
         </span>
       </button>

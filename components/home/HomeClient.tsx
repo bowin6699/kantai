@@ -725,6 +725,7 @@ export default function HomeClient({
                 src="SRC"
                 title={lang === "zh" ? t("inputSource") : "Sources"}
                 meta={liveCount > 0 ? `LIVE ${liveCount}` : `${totalAll} 场`}
+                titleClassName="fs-20"
               >
                 <SourceList
                   lang={lang}

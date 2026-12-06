@@ -21,6 +21,7 @@ export function Tile({
   children,
   className = "",
   bodyClassName = "",
+  titleClassName = "fs-13",
 }: {
   /** 左上角方差的频道缩写（SRC/RUN/PGM/KPI…），视觉等同原型 .tile-h > .src */
   src: string;
@@ -32,6 +33,8 @@ export function Tile({
   children: React.ReactNode;
   className?: string;
   bodyClassName?: string;
+  /** 标题字号（默认 fs-13；首页个别瓦片按需放大） */
+  titleClassName?: string;
 }) {
   const hid = useId();
   return (
@@ -48,7 +51,7 @@ export function Tile({
         </span>
         <h2
           id={hid}
-          className="min-w-0 flex-1 self-center truncate px-3 fs-13 font-bold text-[var(--b-text)]"
+          className={`min-w-0 flex-1 self-center truncate px-3 font-bold text-[var(--b-text)] ${titleClassName}`}
         >
           {title}
         </h2>
