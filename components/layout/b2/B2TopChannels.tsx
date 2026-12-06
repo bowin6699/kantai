@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/lib/i18n";
-import { useTheme } from "@/components/layout/ThemeProvider";
 import { isNavActive } from "@/components/layout/navMatch";
 
 /** B 控制台频道（号 + 中英标签），从原左侧频道轨平移到顶端居中导航后共用。 */
@@ -22,11 +21,11 @@ const FOOT = [
   { href: "/settings", code: "09", zh: "设置", en: "SET" },
 ];
 
-/** 顶端居中导航：频道 01–07 + 08 帮助 / 09 设置 + DAY·NITE。绝对定位居中，不改左右分组布局。 */
+/** 顶端居中导航：频道 01–07 + 08 帮助 / 09 设置。绝对定位居中，不改左右分组布局。
+ *  明暗切换已收敛到右侧操作组的月亮/太阳图标（唯一入口），此处不再重复。 */
 export function B2TopChannels() {
   const path = usePathname();
   const { lang } = useI18n();
-  const { theme, toggleTheme } = useTheme();
   const zh = lang === "zh";
 
   return (
@@ -49,16 +48,6 @@ export function B2TopChannels() {
           </Link>
         );
       })}
-      <button
-        type="button"
-        onClick={toggleTheme}
-        className="b2-topchn-theme"
-        aria-label={theme === "dark" ? "DAY" : "NITE"}
-        title={theme === "dark" ? "DAY" : "NITE"}
-      >
-        <span className={theme === "light" ? "is-on" : ""}>DAY</span>
-        <span className={theme === "dark" ? "is-on" : ""}>NITE</span>
-      </button>
     </nav>
   );
 }

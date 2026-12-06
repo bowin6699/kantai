@@ -277,50 +277,8 @@ nav a[aria-current="page"] .t-nav {
 }
 .fm-hero-card .fm-hero-stat-unit { opacity: 1 !important; }
 
-/* ---------- 8. B 壳层：频道轨 + 状态栏 ---------- */
-/* 频道轨已平移到顶端居中导航（B2TopChannels），控制台不再让出 76px 左边距 */
-/* 原左侧 76px 频道轨已平移到顶端居中导航；.b2-rail 现在只服务正文右栏（Round 51+），
-   宽度交给 .b2-rail-page 的 288px 网格列，不再设固定宽。 */
-:where(.b2-rail-brand) {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  gap: 6px;
-  height: 96px;
-  background: var(--b-accent-fill);
-  color: var(--b-on-accent);
-  text-align: center;
-}
-.b2-rail-brand b { font-size: 20px; line-height: 1.05; font-weight: 900; letter-spacing: 0.02em; }
-.b2-rail-brand small { font-size: 9px; font-weight: 800; letter-spacing: 0.16em; }
-.b2-rail-ch { display: flex; flex-direction: column; }
-.b2-rail-ch a,
-.b2-rail-mini {
-  position: relative;
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 6px;
-  min-height: 58px;
-  border-bottom: 1px solid var(--b-line);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--b-text-2);
-}
-.b2-rail-ch a i,
-.b2-rail-mini i { font-style: normal; font-size: 10px; letter-spacing: 0.1em; color: var(--b-text-4); }
-.b2-rail-ch a:hover,
-.b2-rail-mini:hover { background: var(--b-surface-2); color: var(--b-text); }
-.b2-rail-ch a.is-on { background: var(--b-accent-tint); color: var(--b-accent); }
-.b2-rail-ch a.is-on::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--b-accent-fill); }
-.b2-rail-ch a.is-on i { color: var(--b-accent); }
-.b2-rail-foot { margin-top: auto; display: flex; flex-direction: column; border-top: 1px solid var(--b-line); }
-.b2-rail-theme { display: grid; gap: 8px; justify-items: center; min-height: 62px; padding: 12px 0; border: 0; background: none; font-size: 10px; font-weight: 800; letter-spacing: 0.12em; color: var(--b-text-4); }
-.b2-rail-theme span { display: inline-flex; align-items: center; gap: 5px; }
-.b2-rail-theme span::before { content: ""; width: 7px; height: 7px; border: 1px solid currentColor; }
-.b2-rail-theme span.is-on { color: var(--b-accent); }
-.b2-rail-theme span.is-on::before { background: var(--b-accent-fill); border-color: var(--b-accent-fill); }
-
+/* ---------- 8. B 壳层：状态栏 + 正文右栏 ---------- */
+/* 原左侧频道轨已删除（频道在顶端居中导航）；明暗切换唯一入口是操作组的月亮/太阳图标。 */
 .b2-status {
   display: flex;
   height: 56px;
@@ -583,15 +541,7 @@ nav a[aria-current="page"] .t-nav {
 @media (min-width: 1440px) and (max-width: 1599.98px) {
   .b2-topchn i { display: none; }
 }
-/* 日夜开关：与频道组之间留出可见间隔（挪到组右侧）；1600 以下只显示两个 7px 色块，1600+ 显示 DAY·NITE 文字 */
-.b2-topchn-theme { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--b-line); }
-.b2-topchn-theme span { display: inline-block; width: 7px; height: 7px; border: 1px solid currentColor; }
-.b2-topchn-theme span.is-on { background: var(--b-accent-fill); border-color: var(--b-accent-fill); color: var(--b-accent); }
-@media (min-width: 1600px) {
-  .b2-topchn-theme span { display: inline; width: auto; height: auto; border: 0; }
-}
-/* 居中导航要占住中段：1600 以下收起「ON AIR / 日期 / 时间」这三个状态格；
-   左右两端的品牌块与操作组位置不动。 */
+/* 顶端居中导航要占住中段：1600 以下收起「ON AIR / 时间」；左右两端不动。 */
 @media (max-width: 1599.98px) {
   .b2-status-mid { display: none !important; }
 }

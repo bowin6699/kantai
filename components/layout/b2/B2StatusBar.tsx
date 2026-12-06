@@ -34,9 +34,6 @@ export function B2StatusBar() {
   const time = now
     ? new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", hour: "2-digit", minute: "2-digit", hour12: false }).format(now)
     : "--:--";
-  const date = now
-    ? new Intl.DateTimeFormat("zh-CN", { timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", weekday: "short" }).format(now)
-    : "";
   const themeLabel = theme === "dark" ? (zh ? "切换到浅色" : "Switch to light") : (zh ? "切换到深色" : "Switch to dark");
   const onHome = path === "/";
 
@@ -56,12 +53,11 @@ export function B2StatusBar() {
         <span className="b2-status-live">{onHome ? "ON AIR" : "STANDBY"}</span>
       </span>
 
-      <span className="b2-status-cell b2-status-tick hidden flex-1 md:flex" aria-hidden />
-
-      <span className="b2-status-cell b2-status-mid hidden text-[11px] text-ink-3 md:flex">{date}</span>
       <span className="b2-status-cell b2-status-mid hidden items-center gap-1 text-[12px] font-bold tabular-nums md:flex">
         {time}<small className="text-[10px] font-medium text-ink-3">UTC+08</small>
       </span>
+
+      <span className="b2-status-cell b2-status-tick hidden flex-1 md:flex" aria-hidden />
 
       <div className="b2-status-cell ml-auto flex items-center gap-1 border-l-0">
         <div className="hidden md:flex"><SearchBox /></div>
