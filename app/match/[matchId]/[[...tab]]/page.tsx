@@ -361,22 +361,22 @@ export default async function MatchPage({
         />
         <TabsBar tabs={tabs} active={active} stickyTop={56} numbered />
 
-        {/* 视频位：紧贴记分牌/页签下方，只做容器版式；播放器（封面 → 可播 → 失败）内部完全沿用 */}
-        {showVideo ? (
-          <div className="mcb-video">
-            <div className="mcb-th">
-              <span className="src">VID</span>
-              <b>视频</b>
-              <span className="meta">HLS · 集锦</span>
-            </div>
-            <Suspense fallback={null}>
-              <HighlightSection general={general} header={header} />
-            </Suspense>
-          </div>
-        ) : null}
-
         {active === "summary" && (
           <>
+            {/* 视频位归属第一个页签（01 赛况/概览）：只在这里出现，其他页签不再显示 */}
+            {showVideo ? (
+              <div className="mcb-video">
+                <div className="mcb-th">
+                  <span className="src">VID</span>
+                  <b>视频</b>
+                  <span className="meta">HLS · 集锦</span>
+                </div>
+                <Suspense fallback={null}>
+                  <HighlightSection general={general} header={header} />
+                </Suspense>
+              </div>
+            ) : null}
+
             <div className="mcb-grid two">
               {/* 主栏：时间轴 → 动量 → 射门图 → xG 走势 */}
               <div className="mcb-col">

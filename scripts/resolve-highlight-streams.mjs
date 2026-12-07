@@ -599,6 +599,46 @@ async function ensureCdp(browser, log) {
  * 解析单页：总预算从 navigate 起算（含 load/挑战/resolve/probe），
  * capture 到 videoIds 后探活 Worker master 并返回 variants。
  */
+/* 旧版 hoofoot（HFEnc 仍存在时）的兜底：等 checkInfo().ok 后 checkedGet('/api/resolve')。 */
+async function legacyResolve(cdp, sessionId, remaining, startedAt) {
+  if (typeof remaining !== "function") return null;
+  const deadline = Date.now() + 20_000;
+  while (Date.now() < deadline) {
+    const result = await cdp.send(
+      "Runtime.evaluate",
+      {
+        expression: `(async () => {
+          try {
+            if (typeof HFEnc === 'undefined' || !HFEnc.checkInfo) return { ready: false };
+            const info = HFEnc.checkInfo();
+            if (!info || !info.ok) return { ready: false };
+            const tokens = [...document.querySelectorAll('[data-token]')]
+              .map((el) => el.getAttribute('data-token') || '')
+              .filter(Boolean);
+            const r = tokens.filter((t) => t.startsWith('r2s:') || t.startsWith('r2:')).map((t) => t.replace(/^(?:r2s|r2|us):/, ''));
+            const u = tokens.filter((t) => t.startsWith('us:')).map((t) => t.replace(/^(?:r2s|r2|us):/, ''));
+            const params = new URLSearchParams();
+            if (r.length) params.set('r', r.join(','));
+            if (u.length) params.set('u', u.join(','));
+            const raw = await HFEnc.checkedGet('/api/resolve?' + params.toString());
+            return { ready: true, raw: typeof raw === 'string' ? raw : JSON.stringify(raw) };
+          } catch (error) {
+            return { ready: false };
+          }
+        })()`,
+        awaitPromise: true,
+        returnByValue: true,
+      },
+      sessionId,
+      20_000,
+    );
+    const value = result?.result?.value ?? {};
+    if (value.ready) return parseResolvePayload(value.raw);
+    await sleep(1200);
+  }
+  return null;
+}
+
 async function resolvePage(cdp, pageUrl, options) {
   const { proxyBase, timeoutMs, log } = options;
   const startedAt = Date.now();
@@ -676,7 +716,44 @@ async function resolvePage(cdp, pageUrl, options) {
       };
     }
 
-    // 2) 点首个 token 触发 hf-enc 检查
+    // 2) 点首个 token；2026-12-07 起站点改为 click → GET /api/resolve?r=… → POST /api/vl，
+    //    不再暴露 HFEnc（旧版第三步会一直 etc 到 turnstile_timeout）。先抓 resolve 响应。
+    await cdp.send("Network.enable", {}, sessionId, 10_000);
+    const waitResolveBody = async () => {
+      while (remaining() > 0) {
+        let event;
+        try {
+          event = await cdp.waitEvent(
+            "Network.responseReceived",
+            Math.min(20_000, remaining()),
+            sessionId,
+          );
+        } catch {
+          if (remaining() <= 0) return null;
+          continue;
+        }
+        const url = event?.response?.url ?? "";
+        if (!url.includes("/api/resolve")) continue;
+        try {
+          const body = await cdp.send(
+            "Network.getResponseBody",
+            { requestId: event.requestId },
+            sessionId,
+            8_000,
+          );
+          const raw = body?.body ?? "";
+          const text = body?.base64Encoded
+            ? Buffer.from(raw, "base64").toString("utf8")
+            : raw;
+          const parsed = parseResolvePayload(text);
+          if (parsed) return parsed;
+        } catch {
+          /* 响应体可能已释放：继续等下一次 resolve */
+        }
+      }
+      return null;
+    };
+    const resolveBodyPromise = waitResolveBody();
     await cdp.send(
       "Runtime.evaluate",
       {
@@ -690,69 +767,14 @@ async function resolvePage(cdp, pageUrl, options) {
       sessionId,
       10_000,
     );
-
-    // 3) 等 HFEnc.checkInfo() ok
-    let checkOk = false;
-    while (remaining() > 0) {
-      const result = await cdp.send(
-        "Runtime.evaluate",
-        {
-          expression: `(async () => {
-            try {
-              if (typeof HFEnc === 'undefined' || !HFEnc.checkInfo) return { ready: false };
-              const info = HFEnc.checkInfo();
-              return info && info.ok ? { ready: true } : { ready: false };
-            } catch (error) {
-              return { ready: false };
-            }
-          })()`,
-          awaitPromise: true,
-          returnByValue: true,
-        },
-        sessionId,
-        10_000,
-      );
-      if (result?.result?.value?.ready) {
-        checkOk = true;
-        break;
-      }
-      await sleep(Math.min(1200, remaining()));
-    }
-    if (!checkOk) return { ok: false, reason: "turnstile_timeout" };
-
-    // 4) 调 HFEnc.checkedGet('/api/resolve')，拿到 ids；带一次去前缀兜底
-    const callResolve = async (strip) => {
-      const result = await cdp.send(
-        "Runtime.evaluate",
-        {
-          expression: `(async () => {
-            const tokens = [...document.querySelectorAll('[data-token]')]
-              .map((el) => el.getAttribute('data-token') || '')
-              .filter(Boolean);
-            const strip = ${strip};
-            const fix = (t) => strip ? t.replace(/^(?:r2s|r2|us):/, '') : t;
-            const r = tokens.filter((t) => t.startsWith('r2s:') || t.startsWith('r2:')).map(fix);
-            const u = tokens.filter((t) => t.startsWith('us:')).map(fix);
-            const params = new URLSearchParams();
-            if (r.length) params.set('r', r.join(','));
-            if (u.length) params.set('u', u.join(','));
-            const raw = await HFEnc.checkedGet('/api/resolve?' + params.toString());
-            return typeof raw === 'string' ? raw : JSON.stringify(raw);
-          })()`,
-          awaitPromise: true,
-          returnByValue: true,
-        },
-        sessionId,
-        20_000,
-      );
-      return parseResolvePayload(result?.result?.value);
-    };
-    let payload = await callResolve(false);
+    let payload = await resolveBodyPromise;
     let ids = (payload?.ids ?? []).filter((id) => isVideoId(id));
     if (ids.length === 0) {
-      payload = await callResolve(true);
+      // 旧版（HFEnc 存在时）兜底：等 checkInfo 再 checkedGet
+      payload = await legacyResolve(cdp, sessionId, remaining, startedAt);
       ids = (payload?.ids ?? []).filter((id) => isVideoId(id));
     }
+
     if (ids.length === 0) {
       log(`[resolver] ${redactUrl(pageUrl)} /api/resolve 无有效 videoId`);
       return { ok: false, reason: "no_ids" };

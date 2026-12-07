@@ -86,7 +86,7 @@ const TEXT = {
     play: "播放比赛集锦",
     loading: "正在准备播放…",
     unavailable: "暂无法站内播放",
-    external: "去原站观看",
+    retry: "重试播放",
     quality: "清晰度",
     auto: "自动",
   },
@@ -95,7 +95,7 @@ const TEXT = {
     play: "Play match highlights",
     loading: "Preparing playback…",
     unavailable: "In-site playback unavailable",
-    external: "Watch on the original site",
+    retry: "Retry",
     quality: "Quality",
     auto: "Auto",
   },
@@ -484,9 +484,6 @@ export function HighlightPlayer({
    * 真请求失败时接口会返回 `ok:false`，仍会原地降级，不会黑屏。
    */
   const enabled = streamEnabled ?? true;
-  /* 降级外链只接受 http(s)，即使调用方（Card）已过滤过，这里再兜一层。 */
-  const externalHref = httpUrl(pageUrl);
-
   const [state, setState] = useState<PlayerState>(
     enabled ? "idle" : "fallback",
   );
@@ -1106,18 +1103,15 @@ export function HighlightPlayer({
               {t.unavailable}
             </div>
             <div className="mt-1">
-              {externalHref ? (
-                <a
-                  href={externalHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  data-no-hover=""
-                  className="fm-hit fs-12 underline underline-offset-2"
-                  style={{ color: "var(--hero-ink-2)" }}
-                >
-                  {t.external}
-                </a>
-              ) : null}
+              <button
+                type="button"
+                data-no-hover=""
+                onClick={handlePlay}
+                className="fm-hit fs-12 underline underline-offset-2"
+                style={{ color: "var(--hero-ink-2)" }}
+              >
+                {t.retry}
+              </button>
             </div>
           </div>
         </div>
