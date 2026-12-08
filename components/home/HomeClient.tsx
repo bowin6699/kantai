@@ -538,7 +538,7 @@ export default function HomeClient({
             (m) => favTeamIds.has(m.home.id) || favTeamIds.has(m.away.id),
           );
       return matches.length ? [{ ...lg, matches }] : [];
-    }) : allGroups;
+    }) : scoped;
     return base.flatMap((lg) => {
       const matches = lg.matches.filter(keep);
       return matches.length ? [{ ...lg, matches }] : [];
