@@ -402,6 +402,7 @@ function readProxyBase(): string | null {
  */
 export async function resolveHighlightStream(
   pageUrl: string,
+  opts: { fresh?: boolean } = {},
 ): Promise<HighlightStreamResult> {
   const page = typeof pageUrl === "string" ? pageUrl.trim() : "";
   if (!page.startsWith(HOOFOOT_PAGE_PREFIX)) {
@@ -414,8 +415,9 @@ export async function resolveHighlightStream(
   }
 
   // 1) SQLite 缓存：30 天内命中就直接返回，一次外网请求都不发（不重复探测）。
+  //    `fresh`（?refresh=1）跳过缓存：播放端遇到 403/412 时用它换一批新视频 id。
   try {
-    const row = getHighlightStreamRow(page);
+    const row = opts.fresh ? null : getHighlightStreamRow(page);
     if (row) {
       const preferred =
         row.variants.find((variant) => variant.videoId === row.videoId) ??

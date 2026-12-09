@@ -160,6 +160,24 @@ function pickMasterUrl(payload: unknown): string | null {
   return null;
 }
 
+/** 请求站内播放解析接口；`fresh` 带 `refresh=1` 绕过 30 天 SQLite 缓存（视频 id 轮换后取新一批）。 */
+async function requestStreamPayload(
+  pageUrl: string,
+  opts: { fresh?: boolean; signal?: AbortSignal } = {},
+): Promise<unknown> {
+  const query = `/api/highlights/stream?pageUrl=${encodeURIComponent(pageUrl)}${
+    opts.fresh ? "&refresh=1" : ""
+  }`;
+  const response = await fetch(query, {
+    method: "GET",
+    headers: { accept: "application/json" },
+    cache: "no-store",
+    signal: opts.signal,
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
 /** 自动播放被浏览器拦截时静默忽略：控件仍在，用户可手动播。 */
 function safePlay(video: HTMLVideoElement): void {
   const retryMuted = (): void => {
@@ -509,6 +527,10 @@ export function HighlightPlayer({
   const playbackGuardRef = useRef<PlaybackGuard | null>(null);
   /* 点击手势内已同步起播的 masterUrl：playing effect 看到它就不再重复赋 src（会打断起播）。 */
   const syncNativeStartRef = useRef<string | null>(null);
+  /** 「重试播放」或致命错误时跳过 30 天缓存，换一批新视频 id（视频 id 会随 Worker 侧轮换失效）。 */
+  const forceFreshRef = useRef(false);
+  /** 已经为哪个 masterUrl 做过一次自动 fresh 重试，避免循环。 */
+  const freshRetryRef = useRef<string | null>(null);
 
   /** 同一组件实例被换成另一场集锦时从头开始（兜底；调用方通常会给 key 强制重挂）。 */
   useEffect(() => {
@@ -629,19 +651,15 @@ export function HighlightPlayer({
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
     let cancelled = false;
 
+    const fresh = forceFreshRef.current;
+    forceFreshRef.current = false;
+
     const load = async () => {
       try {
-        const response = await fetch(
-          `/api/highlights/stream?pageUrl=${encodeURIComponent(pageUrl)}`,
-          {
-            method: "GET",
-            headers: { accept: "application/json" },
-            cache: "no-store",
-            signal: controller.signal,
-          },
-        );
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const payload: unknown = await response.json();
+        const payload = await requestStreamPayload(pageUrl, {
+          fresh,
+          signal: controller.signal,
+        });
         const url = pickMasterUrl(payload);
         if (cancelled) return;
         if (url) {
@@ -824,7 +842,27 @@ export function HighlightPlayer({
               hls = null;
             }
             hlsRef.current = null;
-            if (!disposed) setState("fallback");
+            if (disposed) return;
+            /*
+             * 403/404 最常见的原因是 Worker 侧视频 id 轮换：SQLite 里 30 天的旧 id 已失效。
+             * 每个 masterUrl 只自动换一次新 id（refresh=1），拿到新地址后 effect 会重启播放；
+             * 再失败才真正降级，避免无限重试。
+             */
+            if (freshRetryRef.current === masterUrl) {
+              setState("fallback");
+              return;
+            }
+            freshRetryRef.current = masterUrl;
+            void (async () => {
+              try {
+                const payload = await requestStreamPayload(pageUrl, { fresh: true });
+                const next = pickMasterUrl(payload);
+                if (!disposed && next && next !== masterUrl) setMasterUrl(next);
+                else if (!disposed) setState("fallback");
+              } catch {
+                if (!disposed) setState("fallback");
+              }
+            })();
           });
 
           hlsInstance.loadSource(masterUrl);
@@ -932,7 +970,9 @@ export function HighlightPlayer({
       return;
     }
 
-    const prefetched = prefetchedMasterUrl();
+    const fresh = state === "fallback";
+    if (fresh) freshRetryRef.current = null;
+    const prefetched = fresh ? null : prefetchedMasterUrl();
     if (prefetched && prefersNativeHls()) {
       let video: HTMLVideoElement | null = null;
       /*
@@ -975,6 +1015,7 @@ export function HighlightPlayer({
     }
 
     /* 原异步流程：loading 态 effect 负责请求；顺手中止还在路上的预取，避免重复解析。 */
+    if (fresh) forceFreshRef.current = true;
     const pending = prefetchRef.current;
     if (pending && pending.pageUrl === pageUrl && pending.status === "pending") {
       pending.controller?.abort();

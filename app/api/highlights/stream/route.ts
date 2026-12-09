@@ -43,7 +43,8 @@ export async function GET(request: Request): Promise<Response> {
       return jsonResponse({ ok: false, reason: "missing_page_url" }, 400);
     }
 
-    const result = await resolveHighlightStream(pageUrl);
+    const fresh = searchParams.get("refresh") === "1";
+    const result = await resolveHighlightStream(pageUrl, { fresh });
     return jsonResponse(result);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
