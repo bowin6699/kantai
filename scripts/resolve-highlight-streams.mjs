@@ -314,7 +314,8 @@ export function planCandidates(rows, options = {}) {
     if (row.cachedVideoId) {
       if (staleCached.length < half) staleCached.push(row);
       else extraCached.push(row);
-    } else if (row.matchStatus && ["FT", "AET", "Pen", "AW"].includes(row.matchStatus)) {
+    } else if (targeted || (row.matchStatus && ["FT", "AET", "Pen", "AW"].includes(row.matchStatus))) {
+      // 定向 --page-url / --match-id 不依赖 matches 状态（合成行没有 matchStatus）。
       noCache.push(row);
     }
   }
@@ -1064,8 +1065,27 @@ async function main() {
     let rows = [];
     if (args.pageUrl) {
       const row = findRowByPageUrl(db, args.pageUrl);
-      if (row) rows = [row];
-      else log(`[resolver] 定向页无 match_highlights 记录: ${redactUrl(args.pageUrl)}`);
+      if (row) {
+        rows = [row];
+      } else {
+        /*
+         * 没有 match_highlights 记录（未收录，或高光负缓存把 matched 写成了 false）时，
+         * 定向修复仍然继续：合成一行只为走到「浏览器解析 → 写 stream 行」，
+         * matchId 允许为空（只用于日志汇总）。
+         */
+        log(`[resolver] 定向页无 match_highlights 记录，按纯页解析: ${redactUrl(args.pageUrl)}`);
+        rows = [
+          {
+            matchId: null,
+            pageUrl: args.pageUrl,
+            cachedVideoId: null,
+            cachedUpdatedAt: null,
+            matchStatus: null,
+            utcTime: null,
+            fetchedAt: null,
+          },
+        ];
+      }
     } else if (args.matchId) {
       const row = findRowByMatchId(db, args.matchId);
       if (row) rows = [row];

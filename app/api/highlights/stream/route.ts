@@ -67,7 +67,7 @@ async function resolveInBrowser(pageUrl: string): Promise<void> {
           "--limit",
           "1",
           "--timeout-sec",
-          "25",
+          "60",
         ],
         { cwd: process.cwd(), env: process.env, stdio: "ignore" },
       );
@@ -78,7 +78,7 @@ async function resolveInBrowser(pageUrl: string): Promise<void> {
           /* 忽略：进程可能已退出 */
         }
         finish();
-      }, 60_000);
+      }, 90_000);
       child.on("exit", () => {
         clearTimeout(timer);
         finish();

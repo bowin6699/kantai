@@ -655,7 +655,7 @@ export function HighlightPlayer({
     /* refresh=1 时服务端可能拉起 headless 解析器（约 30s），给足时间，避免被 15s 超时打断。 */
     const timer = setTimeout(
       () => controller.abort(),
-      fresh ? 60_000 : REQUEST_TIMEOUT_MS,
+      fresh ? 90_000 : REQUEST_TIMEOUT_MS,
     );
 
     const load = async () => {
